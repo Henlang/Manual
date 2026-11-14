@@ -1,0 +1,30 @@
+/* Extra styling for the Hen manual. */
+
+/* "Design note" boxes: decisions and open questions about the language. */
+.admonition.design {
+    border-left-color: #8e5bd0;
+}
+.admonition.design > .admonition-title {
+    background-color: rgba(142, 91, 208, 0.14);
+}
+.admonition.design > .admonition-title::before {
+    background-color: #8e5bd0;
+}
+
+/* "To be written" boxes: placeholders for missing content. */
+.admonition.todo {
+    border-left-color: #8a8a8a;
+    border-left-style: dashed;
+}
+.admonition.todo > .admonition-title {
+    background-color: rgba(138, 138, 138, 0.14);
+}
+.admonition.todo > .admonition-title::before {
+    background-color: #8a8a8a;
+}
+
+/* Tables: keep type tables compact and readable. */
+table.docutils td code,
+table.docutils th code {
+    white-space: nowrap;
+}

@@ -1,0 +1,108 @@
+# The Hen Programming Language
+
+**A simple, modern, safe, low-level programming language.**
+
+Hen is built for writing drivers, libraries and native applications: the work
+C has always done, with a cleaner syntax and safety built into the compiler.
+
+```hen
+type sint as s032;    # -- sint is now another name for s032
+var LIMIT as 100;     # -- compile-time constant
+
+# -- ! Status register of the device.
+@(.volatile)
+u008 status;          # -- zero-initialized by default
+
+if status < LIMIT then
+    status += 1;
+end
+```
+
+:::{warning}
+Hen is still being designed. Syntax in this manual can change. Pages mark
+unsettled areas with a purple **Design note** box, and every open question is
+collected in [Design Notes](design_notes.md).
+:::
+
+## Where to start
+
+::::{grid} 1 2 2 2
+:gutter: 3
+
+:::{grid-item-card} New to Hen
+:link: introduction
+:link-type: doc
+
+What Hen is, what it is for, and how it compares to C.
+:::
+
+:::{grid-item-card} The basics
+:link: comment
+:link-type: doc
+
+Comments, literals, variables and attributes.
+:::
+
+:::{grid-item-card} Types
+:link: primitive_types
+:link-type: doc
+
+Integers, booleans, reals, raw data, structs, unions and enums.
+:::
+
+:::{grid-item-card} Macro programming
+:link: macro
+:link-type: doc
+
+Program the source code itself: constants, type aliases and `macro if`.
+:::
+::::
+
+```{toctree}
+:caption: Getting Started
+:maxdepth: 2
+:hidden:
+
+introduction
+```
+
+```{toctree}
+:caption: The Basics
+:maxdepth: 2
+:hidden:
+
+comment
+literal
+variable
+attribute
+control_flow
+```
+
+```{toctree}
+:caption: Types
+:maxdepth: 2
+:hidden:
+
+primitive_types
+complex_types
+other_types
+```
+
+```{toctree}
+:caption: Macro Programming
+:maxdepth: 2
+:hidden:
+
+macro
+compiler_instructions
+```
+
+```{toctree}
+:caption: Reference
+:maxdepth: 2
+:hidden:
+
+keywords
+design_notes
+writing_the_manual
+```
