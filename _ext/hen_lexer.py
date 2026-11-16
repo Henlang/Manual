@@ -26,17 +26,24 @@ from pygments.token import (
 __all__ = ['HenLexer']
 
 # Control flow and block structure.
-KEYWORDS = ('if', 'then', 'else', 'begin', 'end', 'struct', 'union', 'enum')
+KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'macro')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('def', 'sizeof', 'typeof', 'is', 'as', 'and', 'or', 'not')
+WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'as', 'of', 'and', 'or', 'not')
 
-CONSTANTS = ('none', 'true', 'false')
+CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void', 'data', 'rsrc', 'errn')
+SPECIAL_TYPES = ('void', 'rsrc', 'errn')
+
+# Compiler type defaults: weakly defined per platform, not built in.
+# Highlighted the same as the built-in types.
+TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
+
+# Second word of a compiler instruction: # import module, # line set ...
+INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'code', 'set')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'
@@ -44,11 +51,18 @@ PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'
 # "# --" opens every comment. Spaces around the dashes are tolerated.
 _C = r'#[ \t]*--[ \t]*'
 
+# Compiler instructions are commands, not comments. Keyword.Namespace gives
+# them their own colour (see _static/custom.css).
+Command = Keyword.Namespace
+
+# \c65\e, \c0xffeedd\e : a character by number, inside a string.
+_NUMERIC_ESCAPE = r'\\c[^\\"\s]*\\e'
+
 
 class HenLexer(RegexLexer):
     name = 'Hen'
     aliases = ['hen']
-    filenames = ['*.hen']
+    filenames = ['*.hen', '*.henx']
     mimetypes = ['text/x-hen']
     flags = re.MULTILINE
 
@@ -64,27 +78,34 @@ class HenLexer(RegexLexer):
             (_C + r'.*?$', Comment.Single),
 
             # -- compiler instructions --------------------------------------
-            (r'#[{}]', Comment.Preproc),
+            # The space after "#" is optional: "#import" == "#   import".
+            # "# import module", "# line set": two-word instructions first.
+            (r'(#)([ \t]*)([A-Za-z_]\w*)([ \t]+)('
+             + '|'.join(INSTRUCTION_SUBWORDS) + r')\b',
+             bygroups(Command, Whitespace, Command, Whitespace, Command)),
             (r'(#)([ \t]*)([A-Za-z_]\w*)',
-             bygroups(Comment.Preproc, Whitespace, Comment.Preproc)),
+             bygroups(Command, Whitespace, Command)),
 
             # -- attributes: @(.volatile, .rsrcprof="...") ------------------
             (r'@\(', Name.Decorator, 'attribute'),
 
             # -- literals ---------------------------------------------------
+            (r'"""', String.Double, 'block-string'),
+            (r'(\\r)("[^"\n]*")', bygroups(String.Affix, String.Double)),
             (r'\\f"', String.Affix, 'format-string'),
             (r'(0c)(")', bygroups(String.Affix, String.Char), 'string'),
             (r'"', String.Double, 'string'),
             (r'0x[0-9A-Fa-f_]+', Number.Hex),
             (r'0b[01_]+', Number.Bin),
             (r'0o[0-7_]+', Number.Oct),
-            (r'0u[0-9A-Fa-f]+', String.Char),
+            (r'0u[0-9A-Fa-f_]+', String.Char),
             (r'\d[\d_]*\.\d[\d_]*', Number.Float),
             (r'\d[\d_]*', Number.Integer),
 
             # -- words ------------------------------------------------------
             (PRIMITIVE_TYPE, Keyword.Type),
             (words(SPECIAL_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
+            (words(TYPE_DEFAULTS, prefix=r'\b', suffix=r'\b'), Keyword.Type),
             (words(DECLARATION_KEYWORDS, prefix=r'\b', suffix=r'\b'),
              Keyword.Declaration),
             (words(KEYWORDS, prefix=r'\b', suffix=r'\b'), Keyword),
@@ -94,6 +115,7 @@ class HenLexer(RegexLexer):
             (r'[A-Za-z_]\w*', Name),
 
             # -- symbols ----------------------------------------------------
+            (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),
             (r'[{}()\[\];,.:]', Punctuation),
         ],
@@ -121,12 +143,24 @@ class HenLexer(RegexLexer):
 
         'string': [
             (r'"', String.Double, '#pop'),
+            (_NUMERIC_ESCAPE, String.Escape),
             (r'\\.', String.Escape),
             (r'[^"\\]+', String.Double),
         ],
 
+        # """ ... """ keeps its line breaks; a trailing backslash removes one.
+        'block-string': [
+            (r'"""', String.Double, '#pop'),
+            (_NUMERIC_ESCAPE, String.Escape),
+            (r'\\\n', String.Escape),
+            (r'\\.', String.Escape),
+            (r'[^"\\]+', String.Double),
+            (r'"', String.Double),
+        ],
+
         'format-string': [
             (r'"', String.Affix, '#pop'),
+            (_NUMERIC_ESCAPE, String.Escape),
             (r'\\.', String.Escape),
             (r'\{[^}"]*\}', String.Interpol),
             (r'[^"\\{]+', String.Double),

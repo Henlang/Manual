@@ -39,11 +39,11 @@ myst_heading_anchors = 3  # auto-generate anchors for h1-h3 so [text](#heading) 
 
 templates_path = ['_templates']
 
-# lazyboy.md and draft.md are scratch pads for new ideas: they are not part of
-# the book. Write ideas there, then fold them into the real pages.
+# concept_designs.md is the scratch pad for reviews and new designs: it is not
+# part of the book. Write ideas there, then fold them into the real pages.
 exclude_patterns = [
     '_build', 'Thumbs.db', '.DS_Store',
-    'lazyboy.md', 'draft.md', 'README.md',
+    'concept_designs.md', 'README.md',
 ]
 
 # -- Options for HTML output -------------------------------------------------

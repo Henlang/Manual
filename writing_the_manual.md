@@ -17,8 +17,8 @@ Open `_build/html/index.html` in a browser.
 2. Add `my_page` to one of the `toctree` lists in `index.md`.
 
 :::{tip}
-Not ready to write a proper page? Put rough ideas in `draft.md` or
-`lazyboy.md`. Those two files are scratch pads and are left out of the book.
+Not ready to write a proper page? Put reviews and rough ideas in
+`concept_designs.md`. That file is a scratch pad and is left out of the book.
 :::
 
 ## Code blocks

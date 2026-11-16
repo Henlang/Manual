@@ -13,9 +13,9 @@ var LIMIT as 100;     # -- compile-time constant
 @(.volatile)
 u008 status;          # -- zero-initialized by default
 
-if status < LIMIT then
+if status < LIMIT {
     status += 1;
-end
+}
 ```
 
 :::{warning}
@@ -54,7 +54,7 @@ Integers, booleans, reals, raw data, structs, unions and enums.
 :link: macro
 :link-type: doc
 
-Program the source code itself: constants, type aliases and `macro if`.
+Constants, type aliases, compile-time logic and code generation.
 :::
 ::::
 
@@ -73,6 +73,7 @@ introduction
 
 comment
 literal
+range
 variable
 attribute
 control_flow
@@ -86,6 +87,7 @@ control_flow
 primitive_types
 complex_types
 other_types
+platform
 ```
 
 ```{toctree}
@@ -95,6 +97,7 @@ other_types
 
 macro
 compiler_instructions
+module
 ```
 
 ```{toctree}

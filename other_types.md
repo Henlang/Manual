@@ -6,7 +6,6 @@ These types do not fit the letter-and-width pattern of the
 | Type   | Description                                   |
 |--------|-----------------------------------------------|
 | `void` | no type and no size                           |
-| `data` | no type, but a size of 1 byte                 |
 | `rsrc` | resource: a special type tracked by the compiler |
 | `errn` | error: a special type for error branching     |
 
@@ -14,11 +13,14 @@ These types do not fit the letter-and-width pattern of the
 
 `void` has no type and no size.
 
-## data
+`void(_)` is also how you leave a variable
+[uninitialized](variable.md#uninitialized-variables).
 
-`data` has no type but is 1 byte in size. It is the base of the
-[raw data types](primitive_types.md#raw-data), and the type of string and
-character [literals](literal.md#data-literals).
+:::{note}
+`data` used to be listed here. It is now a
+[type default](platform.md#type-defaults), normally `d008`: no meaning
+attached, 1 byte in size.
+:::
 
 ## rsrc: resources
 

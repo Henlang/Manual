@@ -1,5 +1,24 @@
 /* Extra styling for the Hen manual. */
 
+/* Compiler instructions (# import, # line set ...) get their own "command"
+   colour in Hen code, separate from keywords and from comments. */
+body {
+    --hen-command: #9c27b0;
+}
+@media (prefers-color-scheme: dark) {
+    body:not([data-theme="light"]) {
+        --hen-command: #e9a0ff;
+    }
+}
+body[data-theme="dark"] {
+    --hen-command: #e9a0ff;
+}
+.highlight-hen .highlight .kn {
+    color: var(--hen-command);
+    font-weight: bold;
+    font-style: normal;
+}
+
 /* "Design note" boxes: decisions and open questions about the language. */
 .admonition.design {
     border-left-color: #8e5bd0;

@@ -1,11 +1,17 @@
 # Attributes
 
 Attributes attach extra information to a declaration. They are written as
-`@( ... )` on the line before it. Each attribute name starts with a dot.
+`@( ... )` before it. Each attribute name starts with a dot.
 
 ```hen
 @(.volatile, .register)
 s032 x;
+```
+
+The attributes do not need a line of their own. This is the same declaration:
+
+```hen
+@(.volatile, .register) s032 x;
 ```
 
 Some attributes take a value:

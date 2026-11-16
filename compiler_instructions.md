@@ -1,63 +1,216 @@
 # Compiler Instructions
 
 A compiler instruction starts with `#` and talks to the compiler directly.
-Compiler instructions are part of [macro programming](macro.md): they are
-carried out during compilation.
+Instructions are carried out during compilation.
 
-| Instruction  | Purpose |
-|--------------|---------|
-| `# --`       | [comment](comment.md) |
-| `# include`  | copy and paste another file here |
-| `# embed`    | embed data here |
-| `# line`     | give this line a label |
-| `# error`    | stop compilation with a message |
+| Instruction       | Purpose |
+|-------------------|---------|
+| `# --`            | [comment](comment.md) |
+| `# import module` | use a [module](module.md) |
+| `# import file`   | insert another source file |
+| `# import data`   | insert raw data |
+| `# import if`     | insert code chosen by a condition |
+| `# line`          | line management |
+| `# feature`       | request a [feature](platform.md#features) |
+| `# redefine`      | redefine a [type default](platform.md#redefining-a-type-default) |
+| `# print`         | print a message while compiling |
+| `# error`         | stop compilation with a message |
 
-## include
+## Writing an instruction
 
-Copies another file into this one, exactly as if you had pasted its contents.
+### Spacing
 
-## embed
-
-Embeds data into the program.
-
-## line
-
-Gives the current line a label that other instructions can refer to.
-
-```hen
-# line aa:
-sint z = a * b * c * y;
-```
-
-## error
-
-Stops compilation and reports a message. The message can be a
-[format string](literal.md#format-strings).
+The space between `#` and the command is optional. These are all the same
+instruction:
 
 ```hen
-# error \f"unable to define z see line {aa}"
+# import module "math" as math;
+#import module "math" as math;
+#     import module "math" as math;
 ```
 
-:::{tip}
-Pair `# error` with [`macro if`](macro.md#macro-if) to reject a configuration
-you do not support, with a clear message, at build time.
+:::{note}
+This manual writes one space after the `#`.
 :::
 
-:::{admonition} To be written
-:class: todo
+### Ending
 
-The exact syntax of `# include` and `# embed` (how the file is named, and
-what type embedded data has).
-:::
+An instruction ends with `;`, like a statement.
+
+```hen
+# import module "math" as math;
+# line set 40;
+```
+
+Comments are the exception. A `# --` comment ends at the end of the line.
 
 :::{admonition} Design note
 :class: design
 
-The scopeless block instructions `#{` and `#}` have been removed. See
-[Design Notes](design_notes.md#macro-if-blocks).
+Ending every instruction with `;` is a recommendation, not yet confirmed. See
+[Design Notes](design_notes.md#compiler-instructions-end-with-a-semicolon).
+:::
+
+## import
+
+`# import` brings in everything that comes from outside the current code. It
+has several features, named by the word that follows it.
+
+| Feature  | Brings in |
+|----------|-----------|
+| `module` | a module, under a local name |
+| `file`   | the contents of another source file |
+| `data`   | the contents of a file, as raw data |
+| `if`     | code chosen by a condition |
+
+### import module
+
+Makes a module available under a local name. See [Modules](module.md).
+
+```hen
+# import module "math" as math;
+```
+
+### import file
+
+Inserts another source file, exactly as if its contents were written here.
+
+```hen
+# import file "logic.henx";
+```
+
+### import data
+
+Inserts the contents of a file as raw data.
+
+```hen
+# import data "init.dat";
+```
+
+:::{note}
+`# import data` replaces the earlier `# embed` instruction.
+:::
+
+### import if: code generation
+
+`# import if` imports **code chosen by a condition**. Only the chosen branch
+is brought into the program. The other branch is discarded as if it had never
+been written.
+
+```hen
+# import if isdef x {
+    x = 5;      # -- this code is being inserted, not run
+} else {
+    sint x;     # -- same
+};
+```
+
+:::{important}
+`# import if` is a feature of **import**, not a kind of `if`. It does not
+branch while the program runs. It selects source code, and `if` is simply the
+most common way of selecting.
+
+Because the code is imported, **its braces have no scope**. Anything the
+chosen branch declares is still visible afterwards. This is the opposite of a
+regular [`if` block](control_flow.md#scope).
+:::
+
+`isdef` is true when a name is defined. Combine tests with `and` and `not`.
+Imported code mixes freely with regular code:
+
+```hen
+sint a = 1;
+sint b = 2;
+sint c = 3;
+
+if c == 3 then b *= 4;
+
+# import if isdef y {
+    a = b * y + c;
+} else {
+    sint y = 0;
+};
+
+y += a;
+
+# import if isdef b and not isdef z {
+    sint z = a * b * c * y;
+} else {
+    # error "unable to define z";
+};
+```
+
+Reading it from the top:
+
+1. `y` is not defined, so the first `# import if` brings in `sint y = 0;`.
+2. Because the braces have no scope, `y += a;` can use that `y`.
+3. `b` is defined and `z` is not, so the second `# import if` brings in the
+   declaration of `z`.
+
+:::{warning}
+Three constructs contain the word `if`. They do different jobs.
+
+| Construct | Job |
+|-----------|-----|
+| [`if`](control_flow.md#if) | decides while the program **runs** |
+| [`macro if`](macro.md#macro-if) | runs logic while the program **compiles** |
+| `# import if` | selects which code is **imported** |
+:::
+
+## line
+
+Line management. `# line set` changes the line number the compiler counts
+from, which keeps error messages pointing at the right place when the code
+was translated from something else.
+
+```hen
+# line set 40;
+# -- line numbering is now 40
+```
+
+## feature
+
+Requests a feature that is not on by default.
+
+```hen
+# feature USE_R080_TYPE;
+```
+
+See [Platforms and Features](platform.md#features).
+
+## redefine
+
+Redefines a type default for the current module.
+
+```hen
+# redefine sint=s032;
+```
+
+See [Platforms and Features](platform.md#redefining-a-type-default).
+
+## print
+
+Prints a message while compiling.
+
+```hen
+macro if foo() then # print "hello";
+```
+
+## error
+
+Stops compilation and reports a message.
+
+```hen
+# error "unable to define z";
+```
+
+:::{tip}
+Pair `# error` with `# import if` to reject a configuration you do not
+support, with a clear message, at build time.
 :::
 
 :::{seealso}
 - [Comments](comment.md)
 - [Macro Programming](macro.md)
+- [Modules](module.md)
 :::

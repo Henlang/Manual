@@ -4,7 +4,7 @@ Every comment starts with `# --`.
 
 :::{note}
 A lone `#` starts a [compiler instruction](compiler_instructions.md), such as
-`# include`. The `--` is what makes it a comment.
+`# import`. The `--` is what makes it a comment.
 :::
 
 ## Line comment

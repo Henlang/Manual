@@ -90,58 +90,49 @@ Also known as decimal or floating point numbers.
 ## Raw data
 
 Data types hold bytes with no meaning attached. String and character
-[literals](literal.md#data-literals) have a data type.
+[literals](literal.md#string-literals) have a data type.
 
 | Type   | Size     |
 |--------|----------|
-| `data` | 1 byte   |
 | `d008` | 1 byte   |
 | `d016` | 2 bytes  |
 | `d032` | 4 bytes  |
 | `d064` | 8 bytes  |
 | `d128` | 16 bytes |
 
+## Type defaults
+
+Names such as `sint`, `uint`, `real`, `bool` and `data` are not built-in
+types. They are **type defaults** that the compiler maps to one of the sized
+types above, depending on the platform.
+
+```hen
+sint count = 10;    # -- s032 on a typical desktop
+```
+
 :::{seealso}
-[Special Types](other_types.md) for more on `data`.
+[Platforms and Features](platform.md#type-defaults) for how the defaults are
+chosen and how to redefine them.
 :::
 
-## Platform restrictions
+## Platform support
 
-Hen tries to be platform agnostic, but not every platform supports every
-type. Two examples:
-
-- The language can support an 80-bit real, `r080`, but some systems cannot.
-- On a 16-bit embedded system, `s064` may not be available.
-
-Every type has a `HAVE_` define, so you can choose which types to use at build
-time.
-
-| Type   | Size     | Notes                                  |
-|--------|----------|----------------------------------------|
-| `r080` | 10 bytes | optional: check `HAVE_R080` before use |
+Not every platform supports every type. On a 16-bit embedded system, `s064`
+may not exist. Some types, such as the 80-bit real `r080`, are extras you
+have to request.
 
 :::{warning}
-Do not assume an optional type exists. Check its `HAVE_` define first, or your
-code will fail to build on platforms without it.
+Using a type the target platform does not support is a compile error.
 :::
-
-### Substituting a type
 
 You cannot redefine a primitive type in source code. This avoids confusion.
-
-You can, however, tell the compiler in the **build instructions** that one
-type should become another, for example that `r080` should become `r064`:
-
-- The compiler does not change your source code.
-- Everywhere it sees `r080`, it treats it as `r064`.
-- The generated module contains `r064` in place of `r080`.
-
-:::{note}
-You are always free to create your own types. See
-[type aliases](macro.md#constants-and-type-aliases).
-:::
+You can tell the compiler to substitute one type for another from the command
+line.
 
 :::{seealso}
+- [Platforms and Features](platform.md) for features, `--redefine` and the
+  `HAS_` feature enums.
 - [Complex Types](complex_types.md) for `struct`, `union` and `enum`.
-- [Macro Programming](macro.md#macro-if) for testing a define with `macro if def`.
+- [Macro Programming](macro.md#constants-and-type-aliases) for creating your
+  own type names.
 :::

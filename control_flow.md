@@ -2,59 +2,102 @@
 
 ## if
 
-`if` runs code only when a condition is true. The block starts at `then` and
-finishes at `end`.
+`if` runs code only when a condition is true. It comes in two forms.
+
+| Form             | Written as              | Runs |
+|------------------|-------------------------|------|
+| Block            | `if condition { ... }`  | every statement inside the braces |
+| Single statement | `if condition then ...;`| exactly one statement |
+
+### Block form
+
+Braces hold any number of statements.
 
 ```hen
-sint x = 10;
-sint y = 20;
-sint z = 0;
+# import module "math" as math;
+# import module "io" as io;
 
-if x < 20 then
-    z = 25;
-end
+sint x = math.random_sint();
+
+if x == 5 {
+    io.print("x is 5");
+}
+else if x == 12 {
+    io.print("x is 12");
+}
+else {
+    io.print("x is unknown");
+}
 ```
 
-A short form puts one statement on the same line:
+### Single statement form
+
+`then` is followed by exactly one statement. No braces are needed.
+
+```hen
+# import module "math" as math;
+# import module "io" as io;
+
+sint x = math.random_sint();
+
+if x == 5 then
+    io.print("x is 5");
+else if x == 12 then
+    io.print("x is 12");
+else then
+    io.print("x is unknown");
+```
+
+It also fits on one line:
 
 ```hen
 if c == 3 then b *= 4;
 ```
 
-:::{admonition} Design note
-:class: design
-
-Having both the `then ... end` form and the one-statement `then ...;` form
-makes it unclear where an `if` finishes. The recommendation is to always
-require `end`. See [Design Notes](design_notes.md#open-questions).
+:::{warning}
+`then` covers **one** statement only. If you need a second statement, switch
+to braces. Indenting a second line under `then` does not make it part of the
+`if`.
 :::
 
 ### Scope
 
-A regular `if` block has its own scope. A variable declared inside it is gone
-after `end`, and it can shadow an outer variable of the same name:
+A block has its own scope. A variable declared inside it is gone after the
+closing brace, and it can shadow an outer variable of the same name:
 
 ```hen
 sint z = 0;
 
-if x < 20 then
+if x < 20 {
     sint z = 25;    # -- a new z, visible only inside this block
-end
+}
 
 # -- here z is still 0
 ```
 
-:::{warning}
-`if` and [`macro if`](macro.md#macro-if) look alike but do different jobs.
+:::{admonition} Design note
+:class: design
 
-- `if` makes a decision **while the program runs**. Its block has scope.
-- `macro if` makes a decision **while the program compiles**. It inserts
-  source code and has no scope.
+Scope and shadowing for `if` blocks are assumed from an early draft and have
+not been confirmed. See [Design Notes](design_notes.md#open-questions).
 :::
+
+## Related constructs
+
+`if` decides **while the program runs**. Two look-alikes decide **while the
+program compiles**:
+
+| Construct      | What it does | See |
+|----------------|--------------|-----|
+| `macro if`     | runs logic at compile time | [Macro Programming](macro.md#running-logic-at-compile-time) |
+| `# import if` | chooses which source code is inserted; its braces have **no scope** | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 
 :::{admonition} To be written
 :class: todo
 
-`else` for regular `if`, loops, and error branching with
-[`errn`](other_types.md).
+Loops, and error branching with [`errn`](other_types.md).
+:::
+
+:::{seealso}
+[Modules](module.md) for the `# import module` lines in the examples.
 :::

@@ -1,21 +1,27 @@
 # Macro Programming
 
-Macro programming is **programming the source code**.
+Macro programming is work the compiler does **during compilation**, before
+the source is turned into binary. Nothing on this page costs anything while
+the program runs.
 
-Macros are resolved during compilation, before the source is turned into
-binary. Nothing on this page costs anything while the program runs.
+It covers three things:
+
+| Task | Tool |
+|------|------|
+| Name constants and types | `as`, `type` |
+| Run logic at compile time | `macro` |
+| Generate source code | [`# import if`](compiler_instructions.md#import-if-code-generation) |
 
 ## Macro keywords
 
 | Keyword  | Purpose |
 |----------|---------|
 | `type`   | declare a type name |
-| `def`    | test whether a name is defined |
+| `isdef`  | test whether a name is defined |
 | `sizeof` | the size of a type or value |
 | `typeof` | the type of a value |
-| `is`     | test a type |
 | `as`     | bind a name permanently (a constant) |
-| `macro`  | make the following construct run at compile time |
+| `macro`  | run the following construct at compile time |
 
 ## Constants and type aliases
 
@@ -35,6 +41,9 @@ float = r064;
 ### Values
 
 ```hen
+sint x as 10;
+real y as 7.9;
+
 var MAX as 100;
 var MIN as s016(20);
 ```
@@ -44,94 +53,63 @@ Prefer `as` unless you really need to rebind the name. A constant can never
 surprise the reader further down the file.
 :::
 
-## macro if
+## Running logic at compile time
 
-`macro if` chooses which **source code** gets compiled. The block opens with
-`begin` and closes with `end`.
+Put `macro` in front of a construct and it runs during compilation instead of
+in the finished program.
+
+### macro if
 
 ```hen
-macro if x == 40 begin
-sint a = 20;
-sint b = 40;
-else
-sint a = 5;
-sint b = 10;
-end
+macro if foo() then # print "hello";
 ```
-
-Only the chosen branch is inserted into the program. The other branch is
-discarded as if it had never been written.
 
 :::{important}
-**A `macro if` block has no scope.** The chosen code is inserted directly into
-the surrounding code, so anything it declares is still visible after `end`.
-In the example above, `a` and `b` can be used by the code that follows.
+`foo` must be a procedure the compiler can resolve **completely** at compile
+time.
 :::
 
-### Testing whether a name exists
-
-`def` is true when a name is defined. Combine tests with `and` and `not`.
+### macro call
 
 ```hen
-macro if def x begin
-x = 40;         # -- x exists: this line is inserted
-else
-sint x;         # -- x does not exist: this line is inserted
-end
+macro bar();
 ```
 
-### Working with regular code
+`bar` runs once, while compiling.
 
-A regular [`if`](control_flow.md#if) produces program logic. A `macro if`
-produces source code. They can be mixed freely:
+:::{note}
+`macro` is a demand. Without it, the compiler *may* still resolve a procedure
+at compile time by itself when the procedure is simple enough.
+:::
+
+## Generating code
+
+`macro` runs logic. To choose which **source code** ends up in the program,
+use `# import if` with `isdef`:
 
 ```hen
-sint a = 1;
-sint b = 2;
-sint c = 3;
-
-if c == 3 then b *= 4;
-
-macro if def y begin
-a = b * y + c;
-else
-sint y = 0;
-end
-
-y += a;
-
-macro if def b and not def z begin
-# line aa:
-sint z = a * b * c * y;
-else
-# error \f"unable to define z see line {aa}"
-end
+# import if isdef x {
+    x = 5;      # -- this code is being inserted, not run
+} else {
+    sint x;     # -- same
+};
 ```
 
-Reading it from the top:
-
-1. `y` is not defined, so the first `macro if` inserts `sint y = 0;`.
-2. Because the block has no scope, `y += a;` can use that `y`.
-3. `b` is defined and `z` is not, so the second `macro if` inserts the
-   declaration of `z`.
-
-:::{tip}
-Do not indent the body of a `macro if`. Keeping it at the same level as the
-code around it shows that it becomes part of that code.
+:::{seealso}
+[Compiler Instructions](compiler_instructions.md#import-if-code-generation)
+for the full description and a longer example.
 :::
 
 :::{admonition} Design note
 :class: design
 
-The `begin ... end` form replaces two earlier ideas: the scopeless block
-`#{ ... #}` and double braces `{{ ... }}`. The reasoning is in
-[Design Notes](design_notes.md#macro-if-blocks).
+`# import if` replaces the earlier `macro if ... begin ... end` code
+generation form, `def` became `isdef`, and `is` was removed. See
+[Design Notes](design_notes.md#decisions).
 :::
 
 :::{seealso}
-- [Compiler Instructions](compiler_instructions.md) for `# line`, `# error`,
-  `# include` and `# embed`.
 - [Control Flow](control_flow.md) for the regular `if`.
-- [Primitive Types](primitive_types.md#platform-restrictions) for the `HAVE_`
-  defines you can test with `def`.
+- [Platforms and Features](platform.md#feature-enums) for testing platform
+  features.
 :::

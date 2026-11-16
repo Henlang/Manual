@@ -36,9 +36,9 @@ s032 count;
 # -- Types say exactly how big they are: s032 is a signed 32-bit integer.
 u008 flags = 0b1010;
 
-if count == 0 then
+if count == 0 {
     count = 10;
-end
+}
 ```
 
 :::{seealso}
