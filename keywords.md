@@ -68,6 +68,6 @@ and `end`. `# include` is now `# import`.
 | `""" """` | block string | [Literals](literal.md#block-strings) |
 | `\r" "` | raw string | [Literals](literal.md#raw-strings) |
 | `\f" "` | format string | [Literals](literal.md#format-strings) |
-| `\c` … `\e` | character by number, inside a string | [Literals](literal.md#numeric-escapes) |
+| `\c[ ]` | character from escape sequence, inside a string | [Literals](literal.md#character-from-escape-sequence) |
 | `..` `..=` `..<` `..>` | range | [Ranges](range.md) |
 | `^` `[ ]` | pointer and array (under design) | [Special Types](other_types.md#pointers-and-arrays) |

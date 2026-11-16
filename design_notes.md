@@ -156,21 +156,26 @@ is a compiler instruction.
 **Decision:**
 
 - Numbers may contain `_` anywhere between digits.
-- `0c"..."` is a UTF-8 character as a number. When it does not fit in one
-  integer it acts as an array of integers.
+- `0c"..."` is a UTF-8 character. Officially it is `data`, and it can be cast
+  to an integer. When it does not fit in one integer it acts as an array of
+  integers.
+- `0u00A9` is a number, like the other numeric literals.
 - `"""` makes a block string that keeps its line breaks. A backslash at the
   end of a line removes that line break.
 - `\r"..."` is a raw string: no escapes, no `{ }` replacement.
-- `\c` number `\e` inserts a character by number inside a normal or format
-  string.
+- `\r` and `\f` work on block strings too.
+- `\c[65]` inserts a character from an escape sequence inside a string. A
+  grapheme lists its numbers: `\c[0uff,0ufe]`. This replaces the earlier
+  `\c65\e` form.
 
 ### Ranges
 
 **Status:** Settled
 
 **Decision:** `a..b` is an inclusive range. `..=` is the same, `..<` stops
-before the end, `..>` stops at the first value past the end. `of( ... )`
-gives context to the expression before it, such as a custom `iterate`.
+before the end, `..>` stops at the first value past the end. `of ( ... )`
+gives context to the expression before it. `of (.step=2)` is the shortcut
+for a fixed step, and `of(.iterate ( ... ))` is the explicit form.
 
 ## Open questions
 
@@ -239,39 +244,25 @@ These need an answer before the pages that mention them can be finished.
 14. **Attribute meanings.** `.volatile` and `.register` are documented with
     their usual C meanings. Confirm, and list the other attributes.
 
-15. **`0u` and `0c` literals.** Both are documented as numbers: `0u00A9`
-    is a code point, `0c"A"` is the character's UTF-8 value. Confirm that
-    `0c` is no longer `data`.
-
-16. **A shorter step for ranges.** You asked whether
-    `0..20 of(.iterate (.next = .current + 2))` is too verbose. For a fixed
-    step, yes: the reader has to decode a callback to learn "count in twos".
-    *Recommendation:* keep `.iterate` for unusual sequences and add a short
-    form for the common case:
-
-    ```hen
-    0..20 of(.step = 2);
-    ```
-
-17. **`..=` with a custom step.** The concept design says `..=` stops "at
+15. **`..=` with a custom step.** The concept design says `..=` stops "at
     exactly 20 (or less or first greater if it has a custom iterate logic
     that doesn't land exactly on 20)". Which is it when the step skips over
     20: stop below, or stop at the first value past it? As `..<` and `..>`
     already cover those two, the simplest rule is that `..` and `..=` never
     go past the end.
 
-18. **Other `# import` features.** The concept design lists `file`,
+16. **Other `# import` features.** An earlier concept design listed `file`,
     `module`, `code` "etc". What does `# import code` do, and is `if` written
     as `# import if ...` or `# import code if ...`? `# import data` is
     assumed to still exist.
 
-19. **Quotes in raw strings.** Since backslash means nothing in `\r"..."`,
-    a raw string cannot contain a double quote. Is there a way to write one,
-    for example a raw block string `\r"""..."""`?
+17. **Quotes in raw strings.** The manual says a raw block string
+    `\r"""..."""` can hold double quotes, since only `"""` ends it. Confirm.
 
-20. **Characters that do not fit.** `s032 a = 0c"😀";` fits in 32 bits.
-    What happens when a character or grapheme is assigned to an integer that
-    is too small: a compile error, or must the variable be an array?
+18. **Casting a character.** A character is `data` that can be cast to an
+    integer. Is `s032 a = 0c"😀";` an automatic cast, or should a cast be
+    written out? And what happens when the character does not fit: a compile
+    error, or must the variable be an array?
 
-21. **Numeric escapes.** `\c0xffeedd\e` and `\c0uddee1100\e` are
-    documented as written. Is the number a code point or raw UTF-8 bytes?
+19. **Numbers in `\c[ ]`.** `\c[0xffeedd]` and `\c[0uddee1100]` are
+    documented as written. Is each number a code point or raw UTF-8 bytes?

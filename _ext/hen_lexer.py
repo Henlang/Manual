@@ -55,8 +55,8 @@ _C = r'#[ \t]*--[ \t]*'
 # them their own colour (see _static/custom.css).
 Command = Keyword.Namespace
 
-# \c65\e, \c0xffeedd\e : a character by number, inside a string.
-_NUMERIC_ESCAPE = r'\\c[^\\"\s]*\\e'
+# \c[65], \c[0uff,0ufe] : a character from an escape sequence, in a string.
+_NUMERIC_ESCAPE = r'\\c\[[^\]"\n]*\]'
 
 
 class HenLexer(RegexLexer):
@@ -90,6 +90,11 @@ class HenLexer(RegexLexer):
             (r'@\(', Name.Decorator, 'attribute'),
 
             # -- literals ---------------------------------------------------
+            # Block forms first: \r""" and \f""" before \r" and \f".
+            (r'(\\r)(""")', bygroups(String.Affix, String.Double),
+             'raw-block-string'),
+            (r'(\\f)(""")', bygroups(String.Affix, String.Double),
+             'format-block-string'),
             (r'"""', String.Double, 'block-string'),
             (r'(\\r)("[^"\n]*")', bygroups(String.Affix, String.Double)),
             (r'\\f"', String.Affix, 'format-string'),
@@ -98,7 +103,7 @@ class HenLexer(RegexLexer):
             (r'0x[0-9A-Fa-f_]+', Number.Hex),
             (r'0b[01_]+', Number.Bin),
             (r'0o[0-7_]+', Number.Oct),
-            (r'0u[0-9A-Fa-f_]+', String.Char),
+            (r'0u[0-9A-Fa-f_]+', Number.Hex),
             (r'\d[\d_]*\.\d[\d_]*', Number.Float),
             (r'\d[\d_]*', Number.Integer),
 
@@ -156,6 +161,24 @@ class HenLexer(RegexLexer):
             (r'\\.', String.Escape),
             (r'[^"\\]+', String.Double),
             (r'"', String.Double),
+        ],
+
+        # \r""" ... """ : nothing is special except the closing quotes.
+        'raw-block-string': [
+            (r'"""', String.Double, '#pop'),
+            (r'[^"]+', String.Double),
+            (r'"', String.Double),
+        ],
+
+        # \f""" ... """ : a block string with { } replacement.
+        'format-block-string': [
+            (r'"""', String.Double, '#pop'),
+            (_NUMERIC_ESCAPE, String.Escape),
+            (r'\\\n', String.Escape),
+            (r'\\.', String.Escape),
+            (r'\{[^}"]*\}', String.Interpol),
+            (r'[^"\\{]+', String.Double),
+            (r'[{"]', String.Double),
         ],
 
         'format-string': [

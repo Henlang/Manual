@@ -3,18 +3,35 @@
 A compiler instruction starts with `#` and talks to the compiler directly.
 Instructions are carried out during compilation.
 
-| Instruction       | Purpose |
-|-------------------|---------|
-| `# --`            | [comment](comment.md) |
-| `# import module` | use a [module](module.md) |
-| `# import file`   | insert another source file |
-| `# import data`   | insert raw data |
-| `# import if`     | insert code chosen by a condition |
-| `# line`          | line management |
-| `# feature`       | request a [feature](platform.md#features) |
-| `# redefine`      | redefine a [type default](platform.md#redefining-a-type-default) |
-| `# print`         | print a message while compiling |
-| `# error`         | stop compilation with a message |
+## The instructions
+
+| Instruction  | Purpose | Features |
+|--------------|---------|----------|
+| `# --`       | [comment](comment.md) | |
+| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `if` |
+| [`# line`](#line)         | line management | `set` |
+| [`# feature`](#feature)   | request a [feature](platform.md#features) | |
+| [`# redefine`](#redefine) | redefine a [type default](platform.md#redefining-a-type-default) | |
+| [`# print`](#print)       | print a message while compiling | |
+| [`# error`](#error)       | stop compilation with a message | |
+
+Some instructions have **features**: a second word that picks what the
+instruction does. Each of those has its own table below.
+
+### Features of import
+
+| Written as        | Brings in |
+|-------------------|-----------|
+| [`# import module`](#import-module) | a [module](module.md), under a local name |
+| [`# import file`](#import-file)     | the contents of another source file |
+| [`# import data`](#import-data)     | the contents of a file, as raw data |
+| [`# import if`](#import-if-code-generation) | code chosen by a condition |
+
+### Features of line
+
+| Written as   | Does |
+|--------------|------|
+| [`# line set`](#line) | sets the line number the compiler counts from |
 
 ## Writing an instruction
 
@@ -54,14 +71,8 @@ Ending every instruction with `;` is a recommendation, not yet confirmed. See
 ## import
 
 `# import` brings in everything that comes from outside the current code. It
-has several features, named by the word that follows it.
-
-| Feature  | Brings in |
-|----------|-----------|
-| `module` | a module, under a local name |
-| `file`   | the contents of another source file |
-| `data`   | the contents of a file, as raw data |
-| `if`     | code chosen by a condition |
+has several [features](#features-of-import), named by the word that follows
+it.
 
 ### import module
 
@@ -159,8 +170,9 @@ Three constructs contain the word `if`. They do different jobs.
 
 ## line
 
-Line management. `# line set` changes the line number the compiler counts
-from, which keeps error messages pointing at the right place when the code
+Line management. It has one [feature](#features-of-line) so far.
+
+`# line set` changes the line number the compiler counts from, which keeps error messages pointing at the right place when the code
 was translated from something else.
 
 ```hen

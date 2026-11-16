@@ -12,8 +12,8 @@ A literal is a value written directly in the source code.
 | Binary             | `0b1010`          | integers                     |
 | Octal              | `0o077`           | integers                     |
 | Unicode code point | `0u00A9`          | integers                     |
-| Character          | `0c"A"`           | integers                     |
 | Real               | `40.5`            | real numbers                 |
+| Character          | `0c"A"`           | data                         |
 | String             | `"Hello"`         | data                         |
 | Block string       | `"""Hello"""`     | data                         |
 | Raw string         | `\r"C:\path"`     | data                         |
@@ -59,14 +59,15 @@ real b as 7.9;
 
 ## Character literals
 
-`0c"..."` is the numeric value of one character.
+`0c"..."` is one character. Officially a character is
+[data](primitive_types.md#raw-data), but it can be cast to an integer.
 
 ```hen
 s032 a = 0c"😀";
 ```
 
-Characters are UTF-8. One character takes up to 4 bytes, and a grapheme (what
-a reader sees as one symbol) can take more.
+Characters are UTF-8. One character can take up to 4 bytes, and many take
+fewer. A grapheme (what a reader sees as one symbol) can take more.
 
 :::{warning}
 A character does not always fit in a single integer. When it does not, it
@@ -83,21 +84,26 @@ A string is text between double quotes. Strings are
 "Hello"
 ```
 
-### Numeric escapes
+### Character from escape sequence
 
-Inside a normal or format string, `\c` inserts a character by its number and
-`\e` ends the number. Decimal, hexadecimal (`0x`) and unicode (`0u`) numbers
-are accepted.
+Inside a string, `\c[ ]` inserts a character by its number. Decimal,
+hexadecimal (`0x`) and unicode (`0u`) numbers are accepted.
 
 ```hen
-"\c65\elrick is my name";              # -- 65 is "A": Alrick is my name
-"Hello, I am \c0xffeedd\e years old";
-"I am \c0uddee1100\e years old";
+"\c[65]lrick is my name";              # -- 65 is "A": Alrick is my name
+"Hello, I am \c[0xffeedd] years old";
+"I am \c[0uddee1100] years old";
+```
+
+For a grapheme, list its numbers with commas:
+
+```hen
+"\c[0uff,0ufe]";
 ```
 
 :::{tip}
-The closing `\e` is what lets ordinary text follow straight after the number,
-as in `\c65\elrick`.
+The closing `]` marks where the number ends, so ordinary text can follow
+straight after it, as in `\c[65]lrick`.
 :::
 
 ### Block strings
@@ -151,7 +157,8 @@ every symbol stands for itself.
 
 :::{warning}
 Because backslash means nothing, `\"` does **not** put a quote inside a raw
-string. The quote ends it.
+string. The quote ends it. Use a raw block string when the text contains
+double quotes.
 :::
 
 ### Format strings
@@ -163,11 +170,29 @@ replaced by their values.
 # print \f"x is {x}";
 ```
 
+### Prefixes on block strings
+
+Block strings take the same `\r` and `\f` prefixes.
+
+```hen
+\r"""
+A raw block string.
+Backslash \ and "double quotes" mean nothing here.
+"""
+
+\f"""
+A format block string.
+x is {x}
+"""
+```
+
 ## Summary of string prefixes
+
+Each prefix works on a normal string and on a block string.
 
 | Prefix | Kind          | Escapes | `{ }` |
 |--------|---------------|---------|-------|
-| none   | normal string | yes     | plain text |
+| none   | plain string  | yes     | plain text |
 | `\f`   | format string | yes     | replaced by a value |
 | `\r`   | raw string    | no      | plain text |
 
