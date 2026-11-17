@@ -14,6 +14,9 @@ A quick reference to every reserved word and symbol in this manual.
 | `isdef`  | test whether a name is defined | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `macro`  | run a construct at compile time | [Macro Programming](macro.md#running-logic-at-compile-time) |
 | `of`     | give context to the expression before it | [Ranges](range.md#changing-the-step-with-of) |
+| `proc`   | procedure | [Static Arrays](array.md#storage-and-stack) |
+| `ptrof`  | address of a variable | [Pointers](pointer.md) |
+| `return` | return a value from a procedure | [Dynamic Types](dynamic_types.md#using-them-together) |
 | `not`    | negate a condition | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
 | `struct` | group of members | [Complex Types](complex_types.md#struct) |
@@ -39,6 +42,9 @@ and `end`. `# include` is now `# import`.
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
 | `void`, `rsrc`, `errn` | special types | [Special Types](other_types.md) |
 | `sint`, `uint`, `real`, `bool`, `data` | type defaults (not built in) | [Platforms and Features](platform.md#type-defaults) |
+| `[10 sint]`, `[_ sint]`, `[sint]` | static array | [Static Arrays](array.md) |
+| `^sint`, `^void` | pointer | [Pointers](pointer.md) |
+| `Array<T>`, `Pointer<T>` | dynamic types | [Dynamic Types](dynamic_types.md) |
 
 ## Compiler instructions
 
@@ -48,7 +54,8 @@ and `end`. `# include` is now `# import`.
 | `# -- !` | documentation comment | [Comments](comment.md#documentation-comments) |
 | `# import module` | use a module | [Modules](module.md) |
 | `# import file` | insert a source file | [Compiler Instructions](compiler_instructions.md#import-file) |
-| `# import data` | insert raw data | [Compiler Instructions](compiler_instructions.md#import-data) |
+| `# import data` | embed a string as data | [Compiler Instructions](compiler_instructions.md#import-data) |
+| `# import binary` | embed a file as data | [Compiler Instructions](compiler_instructions.md#import-binary) |
 | `# import if` | code generation | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
 | `# feature` | request a feature | [Platforms and Features](platform.md#features) |
@@ -70,4 +77,9 @@ and `end`. `# include` is now `# import`.
 | `\f" "` | format string | [Literals](literal.md#format-strings) |
 | `\c[ ]` | character from escape sequence, inside a string | [Literals](literal.md#character-from-escape-sequence) |
 | `..` `..=` `..<` `..>` | range | [Ranges](range.md) |
-| `^` `[ ]` | pointer and array (under design) | [Special Types](other_types.md#pointers-and-arrays) |
+| `{1, 2, 3}` | array values | [Static Arrays](array.md#declaring-and-initializing) |
+| `.[4]=` | set one element (or a range of them) | [Static Arrays](array.md#picking-out-elements) |
+| `...` | all the remaining elements | [Static Arrays](array.md#picking-out-elements) |
+| `^` | pointer type | [Pointers](pointer.md) |
+| `:` after a pointer | dereference | [Pointers](pointer.md#dereferencing) |
+| `5e10` | real with an exponent | [Literals](literal.md#exponents) |

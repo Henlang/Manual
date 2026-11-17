@@ -26,13 +26,14 @@ from pygments.token import (
 __all__ = ['HenLexer']
 
 # Control flow and block structure.
-KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum')
+KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'macro')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'as', 'of', 'and', 'or', 'not')
+WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'as', 'of', 'and', 'or',
+                  'not')
 
 CONSTANTS = ('true', 'false')
 
@@ -42,8 +43,12 @@ SPECIAL_TYPES = ('void', 'rsrc', 'errn')
 # Highlighted the same as the built-in types.
 TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
-# Second word of a compiler instruction: # import module, # line set ...
-INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'code', 'set')
+# Dynamic types: built-in equivalents of the low-level types.
+DYNAMIC_TYPES = ('Array', 'Pointer')
+
+# Feature words of a compiler instruction: # import module, # line set,
+# # import file data ...
+INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'code', 'set')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'
@@ -79,10 +84,11 @@ class HenLexer(RegexLexer):
 
             # -- compiler instructions --------------------------------------
             # The space after "#" is optional: "#import" == "#   import".
-            # "# import module", "# line set": two-word instructions first.
-            (r'(#)([ \t]*)([A-Za-z_]\w*)([ \t]+)('
-             + '|'.join(INSTRUCTION_SUBWORDS) + r')\b',
-             bygroups(Command, Whitespace, Command, Whitespace, Command)),
+            # "# import module", "# import file data": the feature words
+            # that follow the command are part of the command.
+            (r'(#)([ \t]*)([A-Za-z_]\w*)((?:[ \t]+(?:'
+             + '|'.join(INSTRUCTION_SUBWORDS) + r')\b)+)',
+             bygroups(Command, Whitespace, Command, Command)),
             (r'(#)([ \t]*)([A-Za-z_]\w*)',
              bygroups(Command, Whitespace, Command)),
 
@@ -104,13 +110,17 @@ class HenLexer(RegexLexer):
             (r'0b[01_]+', Number.Bin),
             (r'0o[0-7_]+', Number.Oct),
             (r'0u[0-9A-Fa-f_]+', Number.Hex),
-            (r'\d[\d_]*\.\d[\d_]*', Number.Float),
+            # Reals: 5.0  5.  5e10  5.e+10  5.0e-10  9E5
+            # "1..20" is a range, so a dot followed by a dot is not a real.
+            (r'\d[\d_]*\.(?!\.)(?:\d[\d_]*)?(?:[eE][+-]?\d+)?', Number.Float),
+            (r'\d[\d_]*[eE][+-]?\d+', Number.Float),
             (r'\d[\d_]*', Number.Integer),
 
             # -- words ------------------------------------------------------
             (PRIMITIVE_TYPE, Keyword.Type),
             (words(SPECIAL_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
             (words(TYPE_DEFAULTS, prefix=r'\b', suffix=r'\b'), Keyword.Type),
+            (words(DYNAMIC_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
             (words(DECLARATION_KEYWORDS, prefix=r'\b', suffix=r'\b'),
              Keyword.Declaration),
             (words(KEYWORDS, prefix=r'\b', suffix=r'\b'), Keyword),
@@ -120,6 +130,7 @@ class HenLexer(RegexLexer):
             (r'[A-Za-z_]\w*', Name),
 
             # -- symbols ----------------------------------------------------
+            (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),
             (r'[{}()\[\];,.:]', Punctuation),

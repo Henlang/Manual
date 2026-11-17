@@ -8,7 +8,7 @@ Instructions are carried out during compilation.
 | Instruction  | Purpose | Features |
 |--------------|---------|----------|
 | `# --`       | [comment](comment.md) | |
-| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `if` |
+| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `if` |
 | [`# line`](#line)         | line management | `set` |
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
 | [`# redefine`](#redefine) | redefine a [type default](platform.md#redefining-a-type-default) | |
@@ -24,7 +24,8 @@ instruction does. Each of those has its own table below.
 |-------------------|-----------|
 | [`# import module`](#import-module) | a [module](module.md), under a local name |
 | [`# import file`](#import-file)     | the contents of another source file |
-| [`# import data`](#import-data)     | the contents of a file, as raw data |
+| [`# import data`](#import-data)     | a string, as data |
+| [`# import binary`](#import-binary) | the contents of a file, as data |
 | [`# import if`](#import-if-code-generation) | code chosen by a condition |
 
 ### Features of line
@@ -92,14 +93,34 @@ Inserts another source file, exactly as if its contents were written here.
 
 ### import data
 
-Inserts the contents of a file as raw data.
+Embeds a string as data.
 
 ```hen
-# import data "init.dat";
+# import data "Hello World";    # -- embeds a string data
 ```
 
-:::{note}
-`# import data` replaces the earlier `# embed` instruction.
+### import binary
+
+Embeds the contents of a file as data. It works on text files and binary
+files alike, and acts like `#embed` in C.
+
+```hen
+# import binary "mydata.dat";
+```
+
+`# import binary` is a shortcut. The long form combines two features, `file`
+and `data`:
+
+```hen
+# import file data "mydata.bin";    # -- the same as # import binary
+```
+
+:::{admonition} Design note
+:class: design
+
+Having both spellings is under review. The recommendation is to keep only
+`# import binary`. See
+[Design Notes](design_notes.md#embedding-a-file-uses-import-binary).
 :::
 
 ### import if: code generation

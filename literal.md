@@ -12,7 +12,7 @@ A literal is a value written directly in the source code.
 | Binary             | `0b1010`          | integers                     |
 | Octal              | `0o077`           | integers                     |
 | Unicode code point | `0u00A9`          | integers                     |
-| Real               | `40.5`            | real numbers                 |
+| Real               | `40.5`, `5e10`    | real numbers                 |
 | Character          | `0c"A"`           | data                         |
 | String             | `"Hello"`         | data                         |
 | Block string       | `"""Hello"""`     | data                         |
@@ -57,6 +57,38 @@ r032 a = 40.5;
 real b as 7.9;
 ```
 
+The digits after the point can be left out, so `5.` is the real number five.
+
+### Exponents
+
+A real can carry an exponent, written `XeY`: the value `X` times ten to the
+power `Y`.
+
+```hen
+5e10
+5e-10
+5.
+5.e+10
+5.0e-10
+7e+2
+9E5       # -- capital E is the same
+```
+
+| Part | Can be |
+|------|--------|
+| `X`  | an integer (`5`), an integer with a trailing point (`5.`), or a real (`5.0`) |
+| `e`  | `e` or `E` |
+| `Y`  | an integer, with an optional `+` or `-` sign |
+
+:::{warning}
+`Y` must be an integer. `5e1.5` is not a real literal.
+:::
+
+:::{note}
+Two dots make a [range](range.md), not a real. `1..20` is the range from 1
+to 20, never `1.` followed by `.20`.
+:::
+
 ## Character literals
 
 `0c"..."` is one character. Officially a character is
@@ -68,6 +100,14 @@ s032 a = 0c"😀";
 
 Characters are UTF-8. One character can take up to 4 bytes, and many take
 fewer. A grapheme (what a reader sees as one symbol) can take more.
+
+A character literal is really a string with one extra rule enforced: it must
+hold a single character.
+
+:::{note}
+What counts as a single grapheme may depend on the libraries installed on
+your system. See the Unicode documentation for the details.
+:::
 
 :::{warning}
 A character does not always fit in a single integer. When it does not, it
@@ -199,13 +239,13 @@ Each prefix works on a normal string and on a block string.
 :::{admonition} To be written
 :class: todo
 
-- Exponents in real literals.
 - The full list of escape sequences.
 - Where format strings can be used outside compiler instructions.
 :::
 
 :::{seealso}
 - [Ranges](range.md) for `1..20`.
+- [Static Arrays](array.md) for `{1, 2, 3}`.
 - [Primitive Types](primitive_types.md) for the integer, real and data types.
 - [Variables](variable.md#uninitialized-variables) for leaving a variable
   uninitialized.

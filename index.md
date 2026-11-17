@@ -47,7 +47,7 @@ Comments, literals, variables and attributes.
 :link: primitive_types
 :link-type: doc
 
-Integers, booleans, reals, raw data, structs, unions and enums.
+Integers, booleans, reals, raw data, structs, arrays and pointers.
 :::
 
 :::{grid-item-card} Macro programming
@@ -86,6 +86,9 @@ control_flow
 
 primitive_types
 complex_types
+array
+pointer
+dynamic_types
 other_types
 platform
 ```
@@ -106,6 +109,7 @@ module
 :hidden:
 
 keywords
+glossary
 design_notes
 writing_the_manual
 ```

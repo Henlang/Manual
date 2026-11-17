@@ -160,6 +160,10 @@ is a compiler instruction.
   to an integer. When it does not fit in one integer it acts as an array of
   integers.
 - `0u00A9` is a number, like the other numeric literals.
+- Reals can carry an exponent, `XeY`. `X` is an integer, an integer with a
+  trailing point, or a real. `Y` is an integer with an optional sign. `e`
+  and `E` are the same.
+- A character literal is a string with a single-character rule enforced.
 - `"""` makes a block string that keeps its line breaks. A backslash at the
   end of a line removes that line break.
 - `\r"..."` is a raw string: no escapes, no `{ }` replacement.
@@ -176,6 +180,124 @@ is a compiler instruction.
 before the end, `..>` stops at the first value past the end. `of ( ... )`
 gives context to the expression before it. `of (.step=2)` is the shortcut
 for a fixed step, and `of(.iterate ( ... ))` is the explicit form.
+
+### Static arrays
+
+**Status:** Settled
+
+**Decision:** `[10 sint]` is a static array of fixed size. `[_ sint]` and
+`[sint]` take their size from the values. Values go in `{ }`, with `.[n]=`
+to pick an element, `.[a..b]=` to pick several and `...value` for all the
+remaining ones. Declared at the top of a module it is a storage array;
+declared in a procedure it is a stack array. A single unit and a one-element
+array are equivalent.
+
+### Equivalent types
+
+**Status:** Settled
+
+**Decision:** Low-level types (`[sint]`, `^sint`) are exactly their data, as
+in C, and are tracked by the compiler at compile time only. Each has a
+built-in dynamic equivalent (`Array<sint>`, `Pointer<sint>`) that keeps the
+tracked information in the compiled program. The two convert automatically.
+Exporting a low-level type is allowed, and then the programmer is
+responsible for it.
+
+**Why:** What you see is what you get. A low-level type never grows hidden
+fields, and safety across an export is something you opt into by choosing
+the dynamic type.
+
+### Pointers
+
+**Status:** Settled
+
+**Decision:** `^T` is a pointer to `T`, `ptrof(x)` takes an address, and
+`^void` points to something unknown. A pointer is a resource. The compiler
+tracks the pointed-to type and rejects assigning a pointer of one type to a
+pointer of another.
+
+### Pointer assignment passes the address
+
+**Status:** Recommended
+
+**The question:** Should `pi = pr;` pass the pointer value (the address),
+with a separate spelling for the value pointed to? Or should plain
+assignment dereference automatically, with a separate spelling for passing
+the address?
+
+**Decision:** Plain assignment passes the address. Reaching the value is
+always written out.
+
+**Why:**
+
+- A pointer variable holds an address. `pi = pr;` copying what the variable
+  holds is the same rule as every other variable. Automatic dereference
+  would make pointers the one exception.
+- What you see is what you get. A dereference reads or writes other memory.
+  That is the risky part, so it should be the visible part.
+- With automatic dereference, the type error you already designed
+  (`pi = pr;` is a compiler error) would silently become a value conversion
+  instead. The explicit form keeps that check.
+- It matches what C programmers expect, and they are the audience.
+
+**Spelling of dereference:** `pi.^` is recommended over `pi:`.
+
+| | `pi:` | `pi.^` |
+|-|-------|--------|
+| Easy to see | no, one small mark that looks like punctuation | yes |
+| Echoes the type | no | yes, `^sint` is declared with the same `^` |
+| Chains | unclear: `p:.field` | `p.^.field` |
+| Keeps `:` free | no | yes, for labels, struct fields or slices later |
+| Fits the style of Hen | | yes, like `.[4]` and `.step` |
+
+The manual shows `pi:` until this is confirmed.
+
+### Embedding a file uses import binary
+
+**Status:** Recommended
+
+**The question:** `# import binary "f"` or `# import file data "f"`?
+
+**Decision:** Keep `# import binary` only, and drop `# import file data`.
+
+**Why:**
+
+- Every other import feature is one word (`module`, `file`, `data`, `if`).
+  One two-word feature makes the grammar harder to describe and to parse.
+- `file` alone means "source code" and `data` alone means "a string". Put
+  together they mean a third thing, which the reader cannot work out from
+  the parts.
+- Two spellings for one job means every reader has to learn both.
+
+**Trade-off:** `binary` also embeds text files, so the name is slightly
+narrow. `# import embed` or `# import bytes` would avoid that if it bothers
+you.
+
+The manual documents both spellings for now, as in the concept design.
+
+### Runtime and dynamic are different words
+
+**Status:** Recommended
+
+**The question:** "Dynamic" was being used for two things: what happens
+while the program runs, and the dynamic equivalent types.
+
+**Decision:**
+
+| Meaning | Word |
+|---------|------|
+| while the compiler is working | compile time |
+| while the compiled program is running | runtime |
+| a type that carries tracked information into the program | dynamic type |
+| the matching type for a low-level type | dynamic equivalent |
+| a type that is exactly its data | low-level type |
+
+"Dynamic" is never used to mean "at runtime". The [Glossary](glossary.md)
+holds these definitions and the manual follows them.
+
+**If you want the word "dynamic" gone completely:** "carrier type" says what
+these types do, which is carry the compiler's information across the
+compile boundary. `Array<sint>` would be "the carrier type of `[sint]`".
 
 ## Open questions
 
@@ -235,8 +357,9 @@ These need an answer before the pages that mention them can be finished.
     have been shown. `type point as struct { ... };` would follow naturally
     from the `as` rule. Is that the plan?
 
-12. **Pointers and arrays.** `^[u008] x = "Hello World";` appears once. What
-    are the rules for `^` and `[ ]`? Does `[u008]` carry a length?
+12. **"Arrays that can not change".** The manual reads this as "the size
+    cannot change", since the examples assign to elements (`x[0] = 50;`).
+    Confirm.
 
 13. **Booleans from integers.** Signed integers convert to boolean
     automatically. Do unsigned integers convert as well?
@@ -251,10 +374,9 @@ These need an answer before the pages that mention them can be finished.
     already cover those two, the simplest rule is that `..` and `..=` never
     go past the end.
 
-16. **Other `# import` features.** An earlier concept design listed `file`,
-    `module`, `code` "etc". What does `# import code` do, and is `if` written
-    as `# import if ...` or `# import code if ...`? `# import data` is
-    assumed to still exist.
+16. **`# import code`.** An earlier concept design listed `code` among the
+    import features. What does it do, and is `if` written as
+    `# import if ...` or `# import code if ...`?
 
 17. **Quotes in raw strings.** The manual says a raw block string
     `\r"""..."""` can hold double quotes, since only `"""` ends it. Confirm.
@@ -266,3 +388,25 @@ These need an answer before the pages that mention them can be finished.
 
 19. **Numbers in `\c[ ]`.** `\c[0xffeedd]` and `\c[0uddee1100]` are
     documented as written. Is each number a code point or raw UTF-8 bytes?
+
+20. **Assigning a unit to a longer array.** `x = 44;` is shown for a
+    one-element array. Is it an error for `[10 sint]`, or does it set every
+    element?
+
+21. **`# import module "io";` without `as`.** The array example imports a
+    module with no local name. Is `as` optional, and what name is used then?
+
+22. **Procedures.** `proc { ... }` and `proc Array<sint> { return x; }`
+    appear without a name. How is a procedure named, and how are parameters
+    written?
+
+23. **Where does `^[data] x = "Hello World";` put the array?** It creates a
+    static array and points at it. Is that array storage or stack when the
+    line is inside a procedure?
+
+24. **`# import data "Hello World";`** How is the embedded string reached
+    afterwards? The example gives it no name.
+
+25. **Conversion in the other direction.** A static array converts to
+    `Array` automatically on export. Does an `Array` convert back to
+    `[sint]` automatically, and what is checked when it does?

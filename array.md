@@ -1,0 +1,147 @@
+# Static Arrays
+
+A static array is a fixed run of elements of one type. Its size is decided
+when it is declared and cannot change afterwards.
+
+The type is written in square brackets: the number of elements, then the
+element type.
+
+```hen
+[10 sint] y;    # -- ten sint, all 0
+```
+
+## Declaring and initializing
+
+| Written as | Result |
+|------------|--------|
+| `[10 sint] y;` | all ten elements are `0` |
+| `= {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}` | every element is given |
+| `= {1, 2, 3}` | the first three are given, the rest are `0` |
+| `= {.[4]=5}` | the fifth element is given, the rest are `0` |
+| `= 1..10` | filled from a [range](range.md) |
+| `= void(_)` | every element is left uninitialized |
+| `= {1, 2, 3, ...void(_)}` | the first three are given, the rest are uninitialized |
+| `= {1, 2, 3, .[3..9]=void(_)}` | the same, written out explicitly |
+
+```hen
+[10 sint] y;                                     # -- default to 0s
+[10 sint] z = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};   # -- each element
+[10 sint] a = {1, 2, 3};                         # -- first 3, remaining 0
+[10 sint] b = {.[4]=5};                          # -- the 5th element, remaining 0
+[10 sint] c = void(_);                           # -- all uninitialized
+[10 sint] d = 1..10;                             # -- from a range
+[10 sint] e = {1, 2, 3, ...void(_)};             # -- first 3, remaining uninitialized
+[10 sint] f = {1, 2, 3, .[3..9]=void(_)};        # -- the same, explicit
+```
+
+### Picking out elements
+
+Inside the braces, a dot and an index in brackets names the element to set.
+
+- `.[4]=5` sets one element. Indexes start at `0`, so this is the fifth.
+- `.[3..9]=void(_)` sets a [range](range.md) of elements.
+- `...` stands for **all the remaining elements**. It takes a value, here
+  `void(_)`.
+
+:::{note}
+Elements you do not mention are zero-initialized, the same as any
+[variable](variable.md#zero-by-default).
+:::
+
+:::{warning}
+An uninitialized element holds whatever was already in memory. Write it
+before you read it.
+:::
+
+### Letting the compiler count
+
+Leave the size out and the compiler sets it from the number of values.
+
+```hen
+[_ sint] g = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};    # -- size is 10
+[sint]   h = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};    # -- shortcut for the same
+```
+
+## Storage and stack
+
+Where you declare a static array decides where it lives. The syntax is the
+same in both places.
+
+| Declared in | Kind | Lives in |
+|-------------|------|----------|
+| the top scope of a module | storage array | the program's storage (`.bss` or `.data`) |
+| the scope of a procedure | stack array | the stack |
+
+```hen
+[sint] x = {5, 6};        # -- storage
+
+proc {
+    [sint] y = {7, 8};    # -- stack
+}
+```
+
+## What the compiler tracks
+
+Whenever it has the information, the compiler keeps track of what an array
+is: its length, its element type, its binary type and so on. It uses that to
+report an error when code does something unsafe with the array. This tracking
+is where the [resource](other_types.md#rsrc-resources) feature comes from.
+
+:::{important}
+`[10 sint]` is exactly `10 * sizeof(sint)` bytes. Nothing extra is stored
+next to it. The tracking happens inside the compiler, during compilation
+only. What you see is what you get.
+:::
+
+## One unit, one-element array
+
+The compiler treats a single unit and a one-element array as equivalent.
+
+```hen
+[sint] x = {5};
+sint y = x;     # -- equivalent
+
+x = 44;         # -- assign like a unit
+x[0] = 50;      # -- assign like an element
+x = {60};       # -- assign like an array
+
+y = {12};       # -- allowed, since there is only one element
+```
+
+## Exporting an array
+
+The compiler can only track an array while it is compiling the code that
+uses it. Once a `[10 sint]` is exported from a compiled binary, that
+knowledge is gone.
+
+:::{warning}
+If you export `[10 sint] x;` you are on your own. Keeping its use correct is
+your responsibility, low-level and direct, like C.
+:::
+
+To keep the safety across an export, use the **dynamic equivalent**,
+`Array`. Use the static array internally and export an `Array`. The compiler
+converts between the two for you.
+
+```hen
+[sint] x = {5};
+
+proc Array<sint> {
+    return x;    # -- auto conversion by the compiler
+}
+```
+
+:::{seealso}
+- [Dynamic Types](dynamic_types.md) for `Array` and how the conversion works.
+- [Pointers](pointer.md) for pointing at an array.
+- [Ranges](range.md)
+- [Variables](variable.md#uninitialized-variables) for `void(_)`.
+:::
+
+:::{admonition} To be written
+:class: todo
+
+- Reading elements and the rules for out-of-range indexes.
+- Arrays of arrays.
+- How procedures are written (`proc`).
+:::

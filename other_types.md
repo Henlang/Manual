@@ -24,8 +24,15 @@ attached, 1 byte in size.
 
 ## rsrc: resources
 
-A resource is a value the **compiler tracks** for you, such as a handle that
-must be released. The `.rsrcprof` [attribute](attribute.md) gives the
+A resource is something the **compiler tracks** for you during compilation,
+such as a handle that must be released. [Pointers](pointer.md) are resources,
+and the tracking the compiler does for [static arrays](array.md#what-the-compiler-tracks)
+is where the feature comes from.
+
+For a deployed program, where the compiler can no longer help, tracking is
+built around a resource with [dynamic types](dynamic_types.md).
+
+The `rsrc` type marks a value as a resource yourself. The `.rsrcprof` [attribute](attribute.md) gives the
 resource its profile: the rules the compiler enforces.
 
 ```hen
@@ -57,20 +64,9 @@ a resource is not released.
 How a function returns an `errn` and how the caller branches on it.
 :::
 
-## Pointers and arrays
-
-```hen
-^[u008] x = "Hello World";
-```
-
-:::{admonition} Design note
-:class: design
-
-Pointer (`^`) and array (`[ ]`) syntax appears in the drafts but has not been
-written up yet. See [Design Notes](design_notes.md#open-questions).
-:::
-
 :::{seealso}
+- [Static Arrays](array.md) and [Pointers](pointer.md)
+- [Dynamic Types](dynamic_types.md)
 - [Attributes](attribute.md)
 - [Control Flow](control_flow.md)
 :::
