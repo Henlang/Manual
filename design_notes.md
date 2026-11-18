@@ -68,7 +68,8 @@ is removed.
 **Status:** Settled
 
 **Decision:** `# include` is renamed `# import`. It has several features:
-`# import module`, `# import file`, `# import data` and `# import if`.
+`# import module`, `# import file`, `# import data`, `# import binary` and
+`# import if`.
 `# embed` is removed, and so is the original `import module "std::math" as
 math;` statement.
 
@@ -198,14 +199,18 @@ array are equivalent.
 
 **Decision:** Low-level types (`[sint]`, `^sint`) are exactly their data, as
 in C, and are tracked by the compiler at compile time only. Each has a
-built-in dynamic equivalent (`Array<sint>`, `Pointer<sint>`) that keeps the
+built-in high-level equivalent (`Array<sint>`, `Pointer<sint>`) that keeps the
 tracked information in the compiled program. The two convert automatically.
 Exporting a low-level type is allowed, and then the programmer is
 responsible for it.
 
 **Why:** What you see is what you get. A low-level type never grows hidden
 fields, and safety across an export is something you opt into by choosing
-the dynamic type.
+the high-level type.
+
+`var` infers the exact type; `Var` always infers the high-level type.
+High-level types cost CPU time and memory, and the compiler may keep using
+the low-level type under the hood until a conversion is needed.
 
 ### Pointers
 
@@ -213,91 +218,120 @@ the dynamic type.
 
 **Decision:** `^T` is a pointer to `T`, `ptrof(x)` takes an address, and
 `^void` points to something unknown. A pointer is a resource. The compiler
-tracks the pointed-to type and rejects assigning a pointer of one type to a
-pointer of another.
+tracks the pointed-to type, whether the memory can be written, and the length
+when it knows it.
 
-### Pointer assignment passes the address
+- `ptrof(10)` stores the value in a temporary and points at that.
+- `ptrof("text")` points at a copy on the stack. With `@(.direct)` it points
+  straight into the binary, and the compiler rejects writes through it.
+- `^[? sint]` says the length is unknown. Anything that needs the length is
+  a compile error.
+- `cast` makes the programmer the source of truth for memory the compiler
+  knows nothing about.
+- `# address 0x...` marks a literal memory address.
+
+### Resources are tracked with an attribute
+
+**Status:** Settled
+
+**Decision:** The `rsrc` type is removed. `@(.track="req_free=1;proc_free=sfree;")`
+asks the compiler to track a value, and `@(.free="sfree")` is the shortcut.
+This replaces `.rsrcprof`.
+
+### Pointers dereference automatically
+
+**Status:** Settled (in the concept designs as "thinking of")
+
+**Decision:** A pointer's name means the value it points to. `px:` means the
+pointer itself, including at initialization: `^sint px: = ptrof(x);`.
+`px := ...` is the same as `px: = ...`.
+
+This reverses the earlier recommendation, which was for plain assignment to
+pass the address.
+
+**Worth watching:**
+
+- **A forgotten `:` is silent.** `^sint px = ptrof(x);` would mean "store an
+  address into whatever `px` points to". The type check will catch most of
+  these (an address is not a `sint`), but not with `^^` pointers or
+  `^void`. A compiler warning for a pointer used before it is given an
+  address would cover the rest.
+- **`:=` reads as one operator.** In Go and Pascal `:=` means "declare" or
+  "assign". In Hen it is `:` then `=`. If `:=` is kept as a style, it is
+  worth making the formatter print one spelling.
+- **`pi = pr;` changes meaning.** It used to be the type error example. It is
+  now an allowed value conversion, and `pi: = pr:;` is the error. The
+  manual has been updated to match.
+
+**Why it can work well:** values are what code touches most often, so the
+common case is the short one, and every address operation is marked with
+`:`, which makes the risky part visible.
+
+### Naming the direct attribute
 
 **Status:** Recommended
 
-**The question:** Should `pi = pr;` pass the pointer value (the address),
-with a separate spelling for the value pointed to? Or should plain
-assignment dereference automatically, with a separate spelling for passing
-the address?
+**The question:** Is `.direct` a good name for "point straight at the
+literal in the binary"?
 
-**Decision:** Plain assignment passes the address. Reaching the value is
-always written out.
+**Decision:** `.nocopy`.
 
-**Why:**
+**Why:** What `.direct` changes is that the string is **not copied** to the
+stack. `.nocopy` says exactly that, and the read-only rule follows from it
+naturally: there is no copy of your own to write to. `.direct` could be
+read as "direct memory access" or "no indirection", which is the opposite
+of a pointer.
 
-- A pointer variable holds an address. `pi = pr;` copying what the variable
-  holds is the same rule as every other variable. Automatic dereference
-  would make pointers the one exception.
-- What you see is what you get. A dereference reads or writes other memory.
-  That is the risky part, so it should be the visible part.
-- With automatic dereference, the type error you already designed
-  (`pi = pr;` is a compiler error) would silently become a value conversion
-  instead. The explicit form keeps that check.
-- It matches what C programmers expect, and they are the audience.
+| Name | Says |
+|------|------|
+| `.direct` | unclear: direct to what? |
+| `.nocopy` | the behaviour: no stack copy is made |
+| `.rodata` | the location, for readers who know binary sections |
+| `.readonly` | the consequence, but not why |
 
-**Spelling of dereference:** `pi.^` is recommended over `pi:`.
-
-| | `pi:` | `pi.^` |
-|-|-------|--------|
-| Easy to see | no, one small mark that looks like punctuation | yes |
-| Echoes the type | no | yes, `^sint` is declared with the same `^` |
-| Chains | unclear: `p:.field` | `p.^.field` |
-| Keeps `:` free | no | yes, for labels, struct fields or slices later |
-| Fits the style of Hen | | yes, like `.[4]` and `.step` |
-
-The manual shows `pi:` until this is confirmed.
+The manual uses `.direct` until this is confirmed.
 
 ### Embedding a file uses import binary
 
+**Status:** Settled
+
+**Decision:** `# import binary "f"` embeds a file as data, like `#embed` in C.
+`# import file data` is removed.
+
+### import module without as
+
+**Status:** Settled
+
+**Decision:** `as` is optional. Without it, the module's labels are
+imported into the same space as the importing code, and names can clash.
+
+### High-level types
+
 **Status:** Recommended
 
-**The question:** `# import binary "f"` or `# import file data "f"`?
+**The question:** Rename "dynamic type" to "high-level type", or have both
+names?
 
-**Decision:** Keep `# import binary` only, and drop `# import file data`.
+**Decision:** Use **high-level type** only.
 
 **Why:**
 
-- Every other import feature is one word (`module`, `file`, `data`, `if`).
-  One two-word feature makes the grammar harder to describe and to parse.
-- `file` alone means "source code" and `data` alone means "a string". Put
-  together they mean a third thing, which the reader cannot work out from
-  the parts.
-- Two spellings for one job means every reader has to learn both.
-
-**Trade-off:** `binary` also embeds text files, so the name is slightly
-narrow. `# import embed` or `# import bytes` would avoid that if it bothers
-you.
-
-The manual documents both spellings for now, as in the concept design.
-
-### Runtime and dynamic are different words
-
-**Status:** Recommended
-
-**The question:** "Dynamic" was being used for two things: what happens
-while the program runs, and the dynamic equivalent types.
-
-**Decision:**
+- It pairs with "low-level type", which the manual already uses. The two
+  names explain each other.
+- It frees "dynamic" and "dynamically" to mean "at runtime", which is how
+  you use them in the concept designs.
+- Two names for one thing means readers wonder whether they are different
+  things.
 
 | Meaning | Word |
 |---------|------|
 | while the compiler is working | compile time |
-| while the compiled program is running | runtime |
-| a type that carries tracked information into the program | dynamic type |
-| the matching type for a low-level type | dynamic equivalent |
+| while the compiled program is running | runtime, or dynamically |
 | a type that is exactly its data | low-level type |
+| a type that carries tracked information into the program | high-level type |
+| the matching type for a low-level type | high-level equivalent |
 
-"Dynamic" is never used to mean "at runtime". The [Glossary](glossary.md)
-holds these definitions and the manual follows them.
-
-**If you want the word "dynamic" gone completely:** "carrier type" says what
-these types do, which is carry the compiler's information across the
-compile boundary. `Array<sint>` would be "the carrier type of `[sint]`".
+The [Glossary](glossary.md) holds these definitions.
 
 ## Open questions
 
@@ -393,16 +427,18 @@ These need an answer before the pages that mention them can be finished.
     one-element array. Is it an error for `[10 sint]`, or does it set every
     element?
 
-21. **`# import module "io";` without `as`.** The array example imports a
-    module with no local name. Is `as` optional, and what name is used then?
+21. **Clashing labels.** When a module is imported without `as` and one of
+    its labels has the same name as another, is that an error, or does one
+    win?
 
 22. **Procedures.** `proc { ... }` and `proc Array<sint> { return x; }`
     appear without a name. How is a procedure named, and how are parameters
     written?
 
-23. **Where does `^[data] x = "Hello World";` put the array?** It creates a
-    static array and points at it. Is that array storage or stack when the
-    line is inside a procedure?
+23. **Pointer conversions at initialization.** The concept designs wrote
+    `Pointer<Array<data>> pz = py;`, `Var pz = py;` and
+    `^[10 sint] py = cast(px);` without `:`. With automatic dereference the
+    manual writes them as `pz: = py:;` and `py: = cast(px:);`. Confirm.
 
 24. **`# import data "Hello World";`** How is the embedded string reached
     afterwards? The example gives it no name.
@@ -410,3 +446,15 @@ These need an answer before the pages that mention them can be finished.
 25. **Conversion in the other direction.** A static array converts to
     `Array` automatically on export. Does an `Array` convert back to
     `[sint]` automatically, and what is checked when it does?
+
+26. **`ptrof` on a string inside a procedure.** `ptrof("Hello World!")`
+    copies the string into a temporary on the stack. Outside any procedure,
+    at the top of a module, is the temporary in storage instead?
+
+27. **The `.track` settings.** `req_free=1` and `proc_free=sfree` are the
+    only two shown. What else can be tracked (closing, unlocking, use after
+    free)?
+
+28. **Writing through a guarded `Pointer`.** When `Var pz: = py:;` wraps a
+    read-only pointer and the program writes through it, what happens at
+    runtime: an `errn`, or the program stops?

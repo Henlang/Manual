@@ -8,6 +8,7 @@ A quick reference to every reserved word and symbol in this manual.
 |----------|----------|-----|
 | `and`    | combine conditions | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `as`     | bind a constant, name a module | [Macro Programming](macro.md#constants-and-type-aliases) |
+| `cast`   | tell the compiler what unknown memory is | [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know) |
 | `else`   | the other branch | [Control Flow](control_flow.md#if) |
 | `enum`   | set of named values | [Complex Types](complex_types.md#enum) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
@@ -15,8 +16,8 @@ A quick reference to every reserved word and symbol in this manual.
 | `macro`  | run a construct at compile time | [Macro Programming](macro.md#running-logic-at-compile-time) |
 | `of`     | give context to the expression before it | [Ranges](range.md#changing-the-step-with-of) |
 | `proc`   | procedure | [Static Arrays](array.md#storage-and-stack) |
-| `ptrof`  | address of a variable | [Pointers](pointer.md) |
-| `return` | return a value from a procedure | [Dynamic Types](dynamic_types.md#using-them-together) |
+| `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
+| `return` | return a value from a procedure | [High-Level Types](high_level_types.md#using-them-together) |
 | `not`    | negate a condition | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
 | `struct` | group of members | [Complex Types](complex_types.md#struct) |
@@ -24,11 +25,14 @@ A quick reference to every reserved word and symbol in this manual.
 | `type`   | declare a type name | [Macro Programming](macro.md#constants-and-type-aliases) |
 | `typeof` | type of a value | [Macro Programming](macro.md#macro-keywords) |
 | `union`  | members sharing storage | [Complex Types](complex_types.md#union) |
-| `var`    | infer a type | [Variables](variable.md#type-inference) |
+| `var`    | infer the exact type | [Variables](variable.md#type-inference) |
+| `Var`    | infer the high-level type | [High-Level Types](high_level_types.md#var-and-var) |
 
 :::{note}
-Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`
-and `end`. `# include` is now `# import`.
+Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
+`end` and `rsrc` (use [`.track`](attribute.md#tracking-resources)).
+`# include` is now `# import`, and `# import file data` is now
+`# import binary`.
 :::
 
 ## Type names
@@ -40,11 +44,11 @@ and `end`. `# include` is now `# import`.
 | `bNNN` | boolean | [Primitive Types](primitive_types.md#booleans) |
 | `rNNN` | real number | [Primitive Types](primitive_types.md#real-numbers) |
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
-| `void`, `rsrc`, `errn` | special types | [Special Types](other_types.md) |
+| `void`, `errn` | special types | [Special Types](other_types.md) |
 | `sint`, `uint`, `real`, `bool`, `data` | type defaults (not built in) | [Platforms and Features](platform.md#type-defaults) |
-| `[10 sint]`, `[_ sint]`, `[sint]` | static array | [Static Arrays](array.md) |
+| `[10 sint]`, `[_ sint]`, `[? sint]`, `[sint]` | static array | [Static Arrays](array.md) |
 | `^sint`, `^void` | pointer | [Pointers](pointer.md) |
-| `Array<T>`, `Pointer<T>` | dynamic types | [Dynamic Types](dynamic_types.md) |
+| `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
 
 ## Compiler instructions
 
@@ -62,6 +66,7 @@ and `end`. `# include` is now `# import`.
 | `# redefine` | redefine a type default | [Platforms and Features](platform.md#redefining-a-type-default) |
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
 | `# error` | stop compilation | [Compiler Instructions](compiler_instructions.md#error) |
+| `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 
 ## Symbols
 
@@ -81,5 +86,6 @@ and `end`. `# include` is now `# import`.
 | `.[4]=` | set one element (or a range of them) | [Static Arrays](array.md#picking-out-elements) |
 | `...` | all the remaining elements | [Static Arrays](array.md#picking-out-elements) |
 | `^` | pointer type | [Pointers](pointer.md) |
-| `:` after a pointer | dereference | [Pointers](pointer.md#dereferencing) |
+| `:` after a pointer | the pointer itself, not its value | [Pointers](pointer.md#the-pointer-and-its-value) |
+| `?` in array brackets | length unknown | [Pointers](pointer.md#arrays-of-unknown-length) |
 | `5e10` | real with an exponent | [Literals](literal.md#exponents) |

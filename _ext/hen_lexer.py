@@ -29,25 +29,24 @@ __all__ = ['HenLexer']
 KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return')
 
 # Keywords that introduce a name.
-DECLARATION_KEYWORDS = ('type', 'var', 'macro')
+DECLARATION_KEYWORDS = ('type', 'var', 'Var', 'macro')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'as', 'of', 'and', 'or',
-                  'not')
+WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'cast', 'as', 'of', 'and',
+                  'or', 'not')
 
 CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void', 'rsrc', 'errn')
+SPECIAL_TYPES = ('void', 'errn')
 
 # Compiler type defaults: weakly defined per platform, not built in.
 # Highlighted the same as the built-in types.
 TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
-# Dynamic types: built-in equivalents of the low-level types.
-DYNAMIC_TYPES = ('Array', 'Pointer')
+# High-level types: built-in equivalents of the low-level types.
+HIGH_LEVEL_TYPES = ('Array', 'Pointer')
 
-# Feature words of a compiler instruction: # import module, # line set,
-# # import file data ...
+# Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'code', 'set')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
@@ -84,7 +83,7 @@ class HenLexer(RegexLexer):
 
             # -- compiler instructions --------------------------------------
             # The space after "#" is optional: "#import" == "#   import".
-            # "# import module", "# import file data": the feature words
+            # "# import module", "# line set": the feature words
             # that follow the command are part of the command.
             (r'(#)([ \t]*)([A-Za-z_]\w*)((?:[ \t]+(?:'
              + '|'.join(INSTRUCTION_SUBWORDS) + r')\b)+)',
@@ -92,7 +91,7 @@ class HenLexer(RegexLexer):
             (r'(#)([ \t]*)([A-Za-z_]\w*)',
              bygroups(Command, Whitespace, Command)),
 
-            # -- attributes: @(.volatile, .rsrcprof="...") ------------------
+            # -- attributes: @(.volatile, .free="sfree") ------------------
             (r'@\(', Name.Decorator, 'attribute'),
 
             # -- literals ---------------------------------------------------
@@ -120,7 +119,7 @@ class HenLexer(RegexLexer):
             (PRIMITIVE_TYPE, Keyword.Type),
             (words(SPECIAL_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
             (words(TYPE_DEFAULTS, prefix=r'\b', suffix=r'\b'), Keyword.Type),
-            (words(DYNAMIC_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
+            (words(HIGH_LEVEL_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
             (words(DECLARATION_KEYWORDS, prefix=r'\b', suffix=r'\b'),
              Keyword.Declaration),
             (words(KEYWORDS, prefix=r'\b', suffix=r'\b'), Keyword),
@@ -133,7 +132,7 @@ class HenLexer(RegexLexer):
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),
-            (r'[{}()\[\];,.:]', Punctuation),
+            (r'[{}()\[\];,.:?]', Punctuation),
         ],
 
         'comment-block': [

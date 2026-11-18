@@ -14,6 +14,7 @@ Instructions are carried out during compilation.
 | [`# redefine`](#redefine) | redefine a [type default](platform.md#redefining-a-type-default) | |
 | [`# print`](#print)       | print a message while compiling | |
 | [`# error`](#error)       | stop compilation with a message | |
+| [`# address`](#address)   | mark a number as a literal memory address | |
 
 Some instructions have **features**: a second word that picks what the
 instruction does. Each of those has its own table below.
@@ -108,19 +109,9 @@ files alike, and acts like `#embed` in C.
 # import binary "mydata.dat";
 ```
 
-`# import binary` is a shortcut. The long form combines two features, `file`
-and `data`:
-
-```hen
-# import file data "mydata.bin";    # -- the same as # import binary
-```
-
-:::{admonition} Design note
-:class: design
-
-Having both spellings is under review. The recommendation is to keep only
-`# import binary`. See
-[Design Notes](design_notes.md#embedding-a-file-uses-import-binary).
+:::{note}
+An earlier long form, `# import file data`, has been removed.
+`# import binary` is the only spelling.
 :::
 
 ### import if: code generation
@@ -220,6 +211,25 @@ Redefines a type default for the current module.
 ```
 
 See [Platforms and Features](platform.md#redefining-a-type-default).
+
+## address
+
+Marks a number as a literal memory address. It is written inside an
+expression, in front of the number.
+
+```hen
+^void p: = # address 0x5588ff55;
+```
+
+This is most useful in embedded programming, where hardware registers sit at
+fixed addresses.
+
+:::{warning}
+The compiler cannot know what is at a fixed address. Make sure the address
+is right for the device you are compiling for.
+:::
+
+See [Pointers](pointer.md#pointing-at-a-fixed-address).
 
 ## print
 

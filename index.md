@@ -88,7 +88,7 @@ primitive_types
 complex_types
 array
 pointer
-dynamic_types
+high_level_types
 other_types
 platform
 ```

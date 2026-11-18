@@ -1,6 +1,6 @@
 # Glossary
 
-The manual uses each of these words for one thing only.
+The words this manual uses, and what each one means.
 
 ## Time
 
@@ -11,6 +11,10 @@ Compile time
 
 Runtime
 : While the compiled program is running. The compiler is no longer involved.
+
+Dynamically
+: At runtime. Something that happens dynamically happens while the program
+  runs.
 
 ## Types
 
@@ -26,24 +30,18 @@ Low-level type
 : A type that is exactly its data and nothing more, like its C equivalent.
   `[10 sint]` and `^sint` are low-level types.
 
-Dynamic type
+High-level type
 : A built-in type that keeps, inside the compiled program, the information
   the compiler tracked about a low-level type. `Array` and `Pointer` are
-  dynamic types. See [Dynamic Types](dynamic_types.md).
+  high-level types. See [High-Level Types](high_level_types.md).
 
-Dynamic equivalent
-: The dynamic type that matches a low-level type. `Array<sint>` is the
-  dynamic equivalent of `[sint]`.
+High-level equivalent
+: The high-level type that matches a low-level type. `Array<sint>` is the
+  high-level equivalent of `[sint]`.
 
 Equivalent types
-: A low-level type and its dynamic equivalent. The compiler converts between
-  them automatically.
-
-:::{important}
-"Dynamic" never means "at runtime" in this manual. It is used only for
-dynamic types. For things that happen while the program runs, the word is
-always "runtime".
-:::
+: A low-level type and its high-level equivalent. The compiler converts
+  between them automatically.
 
 ## Memory
 
@@ -64,10 +62,18 @@ Unit
 Pointer
 : An address to something else. See [Pointers](pointer.md).
 
+Dereference
+: Reach the value a pointer points to. Hen pointers dereference
+  automatically; `px:` means the pointer itself.
+
 Resource
 : Something the compiler tracks for you during compilation, such as a
-  pointer or a handle that must be released. See
-  [Special Types](other_types.md#rsrc-resources).
+  pointer or a handle that must be freed. See
+  [Attributes](attribute.md#tracking-resources).
+
+Source of truth
+: Whoever the compiler believes about a value. Normally the compiler itself;
+  after a `cast`, you. See [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know).
 
 ## Text
 

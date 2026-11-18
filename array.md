@@ -85,7 +85,7 @@ proc {
 Whenever it has the information, the compiler keeps track of what an array
 is: its length, its element type, its binary type and so on. It uses that to
 report an error when code does something unsafe with the array. This tracking
-is where the [resource](other_types.md#rsrc-resources) feature comes from.
+is where the [resource](attribute.md#tracking-resources) feature comes from.
 
 :::{important}
 `[10 sint]` is exactly `10 * sizeof(sint)` bytes. Nothing extra is stored
@@ -119,7 +119,7 @@ If you export `[10 sint] x;` you are on your own. Keeping its use correct is
 your responsibility, low-level and direct, like C.
 :::
 
-To keep the safety across an export, use the **dynamic equivalent**,
+To keep the safety across an export, use the **high-level equivalent**,
 `Array`. Use the static array internally and export an `Array`. The compiler
 converts between the two for you.
 
@@ -132,7 +132,8 @@ proc Array<sint> {
 ```
 
 :::{seealso}
-- [Dynamic Types](dynamic_types.md) for `Array` and how the conversion works.
+- [High-Level Types](high_level_types.md) for `Array` and how the conversion
+  works.
 - [Pointers](pointer.md) for pointing at an array.
 - [Ranges](range.md)
 - [Variables](variable.md#uninitialized-variables) for `void(_)`.
