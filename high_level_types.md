@@ -45,7 +45,7 @@ that fills in the high-level type for you.
 ```hen
 [sint] x = {5};
 
-proc Array<sint> {
+proc get as () Array<sint> {
     return x;    # -- auto conversion by the compiler
 }
 ```

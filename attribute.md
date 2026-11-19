@@ -21,15 +21,34 @@ Some attributes take a value:
 sint x = 0x0005;
 ```
 
+## Switching an attribute on
+
+Many attributes are booleans: they are either on or off. Writing the name
+alone is the shortcut for setting it to `true`. These three lines are the
+same:
+
+```hen
+^[data] py: = @(.direct=true) ptrof("Hello World!");
+^[data] py: = @(.direct=1) ptrof("Hello World!");
+^[data] py: = @(.direct) ptrof("Hello World!");
+```
+
+:::{note}
+This is not special to attributes. Anywhere a struct member is a boolean,
+naming the member alone sets it to `true`.
+:::
+
 ## Known attributes
 
-| Attribute    | Value  | Meaning |
-|--------------|--------|---------|
-| `.volatile`  | none   | The value can change outside the program's control. Every read and write must really happen. |
-| `.register`  | none   | Ask the compiler to keep the variable in a CPU register. |
-| `.track`     | string | Track the value as a [resource](#tracking-resources). |
-| `.free`      | string | Shortcut for `.track` when the value must be freed. |
-| `.direct`    | none   | On `ptrof` of a literal: point straight into the binary, with no copy. See [Pointers](pointer.md#pointing-into-the-binary). |
+| Attribute    | Value   | Meaning |
+|--------------|---------|---------|
+| `.volatile`  | boolean | The value can change outside the program's control. Every read and write must really happen. |
+| `.register`  | boolean | Ask the compiler to keep the variable in a CPU register. |
+| `.track`     | string  | Track the value as a [resource](#tracking-resources). |
+| `.free`      | string  | Shortcut for `.track` when the value must be freed. |
+| `.direct`    | boolean | On `ptrof` of a literal: point straight into the binary, with no copy. See [Pointers](pointer.md#pointing-into-the-binary). |
+| `.seal`      | boolean | On a procedure: no global variables unless passed in. See [Procedures](procedure.md#seal-procedures). |
+| `.pure`      | boolean | On a procedure: a mathematically pure function. See [Procedures](procedure.md#pure-procedures). |
 
 ## Tracking resources
 
@@ -79,12 +98,13 @@ sfree(x);
 :class: todo
 
 - The full list of attributes.
-- What attributes can be attached to (variables, struct members, functions,
-  expressions).
+- What attributes can be attached to (variables, struct members,
+  procedures, expressions).
 :::
 
 :::{seealso}
 - [Pointers](pointer.md) for `.direct`.
+- [Procedures](procedure.md#kinds-of-procedure) for `.seal` and `.pure`.
 - [High-Level Types](high_level_types.md) for tracking that continues at
   runtime.
 :::

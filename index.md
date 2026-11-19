@@ -40,7 +40,7 @@ What Hen is, what it is for, and how it compares to C.
 :link: comment
 :link-type: doc
 
-Comments, literals, variables and attributes.
+Comments, literals, variables, attributes and procedures.
 :::
 
 :::{grid-item-card} Types
@@ -77,6 +77,7 @@ range
 variable
 attribute
 control_flow
+procedure
 ```
 
 ```{toctree}

@@ -26,7 +26,8 @@ from pygments.token import (
 __all__ = ['HenLexer']
 
 # Control flow and block structure.
-KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return')
+KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
+            'coroutine', 'yield')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var', 'macro')
@@ -129,6 +130,7 @@ class HenLexer(RegexLexer):
             (r'[A-Za-z_]\w*', Name),
 
             # -- symbols ----------------------------------------------------
+            (r'\$\d+', Name.Variable.Magic),     # $0 return value, $1 parameter
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),

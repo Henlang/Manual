@@ -9,24 +9,26 @@ A quick reference to every reserved word and symbol in this manual.
 | `and`    | combine conditions | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `as`     | bind a constant, name a module | [Macro Programming](macro.md#constants-and-type-aliases) |
 | `cast`   | tell the compiler what unknown memory is | [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know) |
+| `coroutine` | procedure that keeps its state between calls | [Procedures](procedure.md#coroutines) |
 | `else`   | the other branch | [Control Flow](control_flow.md#if) |
 | `enum`   | set of named values | [Complex Types](complex_types.md#enum) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
 | `isdef`  | test whether a name is defined | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `macro`  | run a construct at compile time | [Macro Programming](macro.md#running-logic-at-compile-time) |
 | `of`     | give context to the expression before it | [Ranges](range.md#changing-the-step-with-of) |
-| `proc`   | procedure | [Static Arrays](array.md#storage-and-stack) |
+| `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
-| `return` | return a value from a procedure | [High-Level Types](high_level_types.md#using-them-together) |
+| `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `not`    | negate a condition | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
 | `struct` | group of members | [Complex Types](complex_types.md#struct) |
-| `then`   | single statement `if` | [Control Flow](control_flow.md#single-statement-form) |
+| `then`   | single statement `if` or procedure | [Control Flow](control_flow.md#single-statement-form) |
 | `type`   | declare a type name | [Macro Programming](macro.md#constants-and-type-aliases) |
 | `typeof` | type of a value | [Macro Programming](macro.md#macro-keywords) |
 | `union`  | members sharing storage | [Complex Types](complex_types.md#union) |
 | `var`    | infer the exact type | [Variables](variable.md#type-inference) |
 | `Var`    | infer the high-level type | [High-Level Types](high_level_types.md#var-and-var) |
+| `yield`  | hand back a value and save the coroutine's state | [Procedures](procedure.md#coroutines) |
 
 :::{note}
 Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
@@ -87,5 +89,8 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `...` | all the remaining elements | [Static Arrays](array.md#picking-out-elements) |
 | `^` | pointer type | [Pointers](pointer.md) |
 | `:` after a pointer | the pointer itself, not its value | [Pointers](pointer.md#the-pointer-and-its-value) |
+| `() {}` | procedure | [Procedures](procedure.md#the-core-procedure) |
+| `$0` `$1` | return value, parameter, by position | [Procedures](procedure.md#reaching-values-by-number) |
+| `\|` | pipe, between pure procedures | [Procedures](procedure.md#piping) |
 | `?` in array brackets | length unknown | [Pointers](pointer.md#arrays-of-unknown-length) |
 | `5e10` | real with an exponent | [Literals](literal.md#exponents) |

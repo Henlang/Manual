@@ -157,7 +157,7 @@ is a compiler instruction.
 **Decision:**
 
 - Numbers may contain `_` anywhere between digits.
-- `0c"..."` is a UTF-8 character. Officially it is `data`, and it can be cast
+- `0c"A"` is a UTF-8 character. Officially it is `data`, and it can be cast
   to an integer. When it does not fit in one integer it acts as an array of
   integers.
 - `0u00A9` is a number, like the other numeric literals.
@@ -333,6 +333,129 @@ names?
 
 The [Glossary](glossary.md) holds these definitions.
 
+### Attributes that are booleans
+
+**Status:** Settled
+
+**Decision:** `.direct` is a boolean: `.direct=true` or `.direct=1`. Naming
+a boolean member alone is the shortcut for setting it to `true`, so
+`@(.direct)` is the same. This works for any boolean struct member, not only
+attributes.
+
+### Procedures
+
+**Status:** Settled
+
+**Decision:** The core procedure is `() {}`: parameters in the parentheses,
+return values after them, code in the braces. `proc foo as () {}` gives it a
+name. `then` replaces the braces for a single statement. `void` can be left
+out, and parameters can be unnamed. `$1`, `$2` ... reach the parameters and
+`$0` the first return value. A return value can be named. `return` is only
+needed when nothing else sets the return value. `proc foo as ();` declares
+the signature only. `() {}();` runs an unnamed procedure. The semicolon after
+the closing brace is optional.
+
+There are three kinds: regular, `@(.seal)` and `@(.pure)`. Regular calls
+anything; seal reaches globals only through parameters and calls seal and
+pure; pure has no global state at all and calls only pure. Pure procedures
+can be piped. `coroutine` and `yield` make a procedure that keeps its state.
+
+### Naming a procedure with as
+
+**Status:** Recommended
+
+**The question:** Is `as` too much? Should `proc foo as () {}` be
+`proc foo () {}`?
+
+**Decision:** Keep `as`.
+
+**Why:**
+
+- **It is the rule you already have.** `as` binds a compile-time constant:
+  `sint x as 10;`, `type sint as s032;`, `# import module "io" as io;`. A
+  named procedure is exactly that, a name bound for good to a value. Taking
+  `as` away makes procedures the one exception.
+- **It leaves room for `=`.** By the same rule, `proc handler = foo;` would
+  be a procedure *variable* that can be changed later, which is what a
+  driver callback or a function pointer needs. `as` and `=` then mean the
+  same thing for procedures as they do everywhere else.
+- **The core stays one thing.** `() {}` is a procedure on its own, with or
+  without a name. `proc foo as` in front just names it. With
+  `proc foo () {}` the parentheses become part of the declaration, and an
+  unnamed procedure looks like a different construct.
+- **`foo ()` reads as a call.** `proc foo ();` is one space away from
+  calling `foo`. `proc foo as ();` cannot be mistaken for one.
+
+The cost is three characters per procedure, which is small for the
+consistency it buys.
+
+### The pipe operator
+
+**Status:** Recommended
+
+**The question:** Pure procedures are piped with `|`:
+`4 | double | add25 | sum 7`.
+
+**Decision:** Use `|>` instead, and keep the parentheses on the last call:
+`4 |> double |> add25 |> sum(7)`.
+
+**Why:**
+
+- **`|` is bitwise or.** Hen is for drivers, where `flags | ENABLE` is on
+  every other line. With `|` meaning both, `x | f` depends on whether `f`
+  happens to be a pure procedure, and the reader has to look it up.
+- **`|>` is what readers know.** F#, OCaml, Elixir and R all pipe with
+  `|>`, and it cannot be confused with anything else.
+- **`sum 7` is a new kind of call.** Everywhere else a call has parentheses.
+  `sum(7)`, meaning "`sum` with the piped value first, then `7`", keeps the
+  one rule. Elixir does exactly this.
+
+The manual shows your `|` and `sum 7` until this is confirmed.
+
+### Coroutine state
+
+**Status:** Recommended
+
+**The question:** Is a coroutine's state global and shared, or local? What
+happens when a global coroutine is called from several threads?
+
+**Decision:** Give each coroutine **value** its own state, and treat that
+state like any other variable.
+
+| Option | Good | Bad |
+|--------|------|-----|
+| one state per coroutine, shared by every caller (like a C `static` local) | simple | two callers take turns from the same sequence; not safe across threads |
+| one state per value that holds the coroutine | callers do not interfere; follows existing rules | needs a way to make a new value |
+
+**Why:**
+
+- A coroutine's state is data. If it lives in a value, the questions about
+  it are the ones Hen already answers for data: a value in a procedure is
+  on the stack and belongs to that call; a value at the top of a module is a
+  global, shared like every other global.
+- **Threads then need no special rule.** A global coroutine is a global
+  variable, and whatever Hen decides for globals shared between threads
+  applies to it as well. A per-thread coroutine is simply a local one.
+- The procedure kinds fit without change: a seal procedure cannot reach a
+  global coroutine unless it is passed in, and a pure procedure can never
+  call a coroutine, because a coroutine has state.
+
+A possible spelling, following the `as` and `=` rule:
+
+```hen
+proc count as coroutine () sint { yield 1; yield 2; return 3; };
+
+proc c1 = count;    # -- c1 has its own state
+proc c2 = count;    # -- so does c2
+
+c1();    # -- 1
+c1();    # -- 2
+c2();    # -- 1, not 3
+```
+
+Calling `count()` directly would use one shared state of its own, at module
+level.
+
 ## Open questions
 
 These need an answer before the pages that mention them can be finished.
@@ -431,9 +554,11 @@ These need an answer before the pages that mention them can be finished.
     its labels has the same name as another, is that an error, or does one
     win?
 
-22. **Procedures.** `proc { ... }` and `proc Array<sint> { return x; }`
-    appear without a name. How is a procedure named, and how are parameters
-    written?
+22. **A colon before the return type.** The first procedure example is
+    `proc foo as () : void {}`; every later one has no colon
+    (`proc bar as (real a, data b) void`). The manual uses no colon. `:`
+    now means "the pointer itself", so a colon here would give it a second
+    meaning.
 
 23. **Pointer conversions at initialization.** The concept designs wrote
     `Pointer<Array<data>> pz = py;`, `Var pz = py;` and
@@ -458,3 +583,35 @@ These need an answer before the pages that mention them can be finished.
 28. **Writing through a guarded `Pointer`.** When `Var pz: = py:;` wraps a
     read-only pointer and the program writes through it, what happens at
     runtime: an `errn`, or the program stops?
+
+29. **`proc bar;`** A procedure declared with no value. Is it a procedure
+    variable that starts empty, like a zero pointer? What happens when it is
+    called before it is given a procedure?
+
+30. **Several return values.** `$0` is the first return value and `$1` the
+    first parameter. If a procedure returns two values, the second return
+    value cannot be `$1`. Are several return values allowed, and if so how
+    are they numbered?
+
+31. **Changing parameters.** The examples assign `$1 = 10;`. Is a parameter
+    a local copy that can be changed freely, and is the caller's value left
+    untouched?
+
+32. **Constants in seal and pure procedures.** A compile-time constant
+    (`var MAX as 100;`) at module level is not state. Can seal and pure
+    procedures read it? The natural answer is yes.
+
+33. **Coroutine parameters.** `proc foo as coroutine (sint a, sint b) sint`
+    takes parameters. Are they read only on the first call, or on every
+    call? What happens if a later call passes different values?
+
+34. **Seal coroutines.** Can a coroutine be `@(.seal)`? It cannot be pure,
+    because it has state.
+
+35. **A missing semicolon before `}`.** The pure examples were written
+    `{ return $1 * 2 }` and `sint x = sum(...)` with no `;`. The manual adds
+    one. Is the last statement in braces allowed to leave it out?
+
+36. **Other boolean attributes.** The manual treats `.volatile`,
+    `.register`, `.seal` and `.pure` as booleans like `.direct`, so
+    `.volatile=false` is valid. Confirm.

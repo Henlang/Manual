@@ -75,7 +75,7 @@ same in both places.
 ```hen
 [sint] x = {5, 6};        # -- storage
 
-proc {
+proc foo as () {
     [sint] y = {7, 8};    # -- stack
 }
 ```
@@ -126,7 +126,7 @@ converts between the two for you.
 ```hen
 [sint] x = {5};
 
-proc Array<sint> {
+proc get as () Array<sint> {
     return x;    # -- auto conversion by the compiler
 }
 ```
@@ -144,5 +144,4 @@ proc Array<sint> {
 
 - Reading elements and the rules for out-of-range indexes.
 - Arrays of arrays.
-- How procedures are written (`proc`).
 :::

@@ -91,8 +91,9 @@ to 20, never `1.` followed by `.20`.
 
 ## Character literals
 
-`0c"..."` is one character. Officially a character is
-[data](primitive_types.md#raw-data), but it can be cast to an integer.
+A character literal, such as `0c"A"`, holds one character. Officially a
+character is [data](primitive_types.md#raw-data), but it can be cast to an
+integer.
 
 ```hen
 s032 a = 0c"😀";

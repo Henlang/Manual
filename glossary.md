@@ -75,6 +75,28 @@ Source of truth
 : Whoever the compiler believes about a value. Normally the compiler itself;
   after a `cast`, you. See [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know).
 
+## Procedures
+
+Procedure
+: A small block of code that can be run, written `() {}`. See
+  [Procedures](procedure.md).
+
+Regular procedure
+: A procedure with no restrictions. It can reach global state and call any
+  procedure.
+
+Seal procedure
+: A procedure that reaches global variables only through its parameters.
+  Marked `@(.seal)`.
+
+Pure procedure
+: A procedure that behaves like a mathematical function: same parameters,
+  same result, nothing else changed. Marked `@(.pure)`.
+
+Coroutine
+: A procedure that saves its state at each `yield` and carries on from
+  there on the next call. It is a high-level procedure.
+
 ## Text
 
 Character
