@@ -64,6 +64,7 @@ Constants, type aliases, compile-time logic and code generation.
 :hidden:
 
 introduction
+quick_reference
 ```
 
 ```{toctree}
@@ -90,6 +91,7 @@ complex_types
 array
 pointer
 high_level_types
+cast
 other_types
 platform
 ```
@@ -101,6 +103,7 @@ platform
 
 macro
 compiler_instructions
+automation
 module
 ```
 

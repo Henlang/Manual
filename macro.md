@@ -4,13 +4,14 @@ Macro programming is work the compiler does **during compilation**, before
 the source is turned into binary. Nothing on this page costs anything while
 the program runs.
 
-It covers three things:
+It covers four things:
 
 | Task | Tool |
 |------|------|
 | Name constants and types | `as`, `type` |
-| Run logic at compile time | `macro` |
+| Run logic at compile time | [`# run`](compiler_instructions.md#run) |
 | Generate source code | [`# import if`](compiler_instructions.md#import-if-code-generation) |
+| Have the compiler write glue code | [`# macro`](automation.md) |
 
 ## Macro keywords
 
@@ -21,7 +22,6 @@ It covers three things:
 | `sizeof` | the size of a type or value |
 | `typeof` | the type of a value |
 | `as`     | bind a name permanently (a constant) |
-| `macro`  | run the following construct at compile time |
 
 ## Constants and type aliases
 
@@ -55,36 +55,44 @@ surprise the reader further down the file.
 
 ## Running logic at compile time
 
-Put `macro` in front of a construct and it runs during compilation instead of
-in the finished program.
+`# run` runs code during compilation instead of in the finished program.
 
-### macro if
+### Running a procedure with run
 
 ```hen
-macro if foo() then # print "hello";
+# run bar();
 ```
+
+`bar` runs once, while compiling.
+
+### run if
+
+```hen
+# run if foo() then # print "hello";
+```
+
+The condition is worked out while compiling. Here, if `foo()` is true, the
+compiler prints `hello`.
 
 :::{important}
 `foo` must be a procedure the compiler can resolve **completely** at compile
 time.
 :::
 
-### macro call
-
-```hen
-macro bar();
-```
-
-`bar` runs once, while compiling.
+:::{note}
+`# run` is a demand. Without it, the compiler *may* still resolve a
+procedure at compile time by itself when the procedure is simple enough.
+:::
 
 :::{note}
-`macro` is a demand. Without it, the compiler *may* still resolve a procedure
-at compile time by itself when the procedure is simple enough.
+The `macro` keyword has been removed. `macro bar();` is now `# run bar();`,
+and `macro if` is now `# run if`. The word lives on in
+[`# macro`](automation.md), which declares an automation.
 :::
 
 ## Generating code
 
-`macro` runs logic. To choose which **source code** ends up in the program,
+`# run` runs logic. To choose which **source code** ends up in the program,
 use `# import if` with `isdef`:
 
 ```hen
@@ -110,6 +118,7 @@ generation form, `def` became `isdef`, and `is` was removed. See
 
 :::{seealso}
 - [Control Flow](control_flow.md) for the regular `if`.
+- [Automations](automation.md) for `# macro object` and `# macro proc`.
 - [Platforms and Features](platform.md#feature-enums) for testing platform
   features.
 :::

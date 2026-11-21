@@ -33,6 +33,11 @@ compiler could see, and safety is checked dynamically, at runtime, as well.
 High-level types are built in. They behave like
 [structs](complex_types.md#struct).
 
+Not every high-level type has a low-level equivalent. `Allocator` is a
+built-in high-level type for memory allocators; see
+[Automations](automation.md#building-on-a-built-in-allocator). A
+[coroutine](procedure.md#coroutines) is a high-level procedure.
+
 ## Using them together
 
 Use the low-level type inside your code, where the compiler guarantees
@@ -118,5 +123,6 @@ decides it is necessary, for example when the value is exported.
 
 - What each high-level type stores.
 - The full list of high-level types.
+- What `Allocator` requires of an allocator.
 - How exporting a label is written.
 :::

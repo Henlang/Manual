@@ -41,14 +41,14 @@ points this out wherever the two meet. It is worth keeping an eye on whether
 it confuses people in practice.
 :::
 
-### macro means run at compile time
+### Running at compile time is separate from generating code
 
 **Status:** Settled
 
-**Decision:** `macro` in front of a construct (`macro if foo() then ...;`,
-`macro bar();`) runs it during compilation. The procedures involved must be
-fully resolvable at compile time. `macro` no longer generates code; that is
-the job of `# import if`.
+**Decision:** `# run` (formerly `macro`) runs code during compilation. The
+procedures involved must be fully resolvable at compile time. It does not
+generate code; that is the job of `# import if`. See
+[Running code at compile time](#running-code-at-compile-time).
 
 ### Macro keyword changes
 
@@ -97,7 +97,7 @@ exception.
   the line" cannot be the rule.
 - One rule for statements and instructions is easier to learn than two.
 - An instruction can share a line with other code, as in
-  `macro if foo() then # print "hello";`.
+  `# run if foo() then # print "hello";`.
 
 The concept designs wrote some instructions without `;` (`# line set 40`,
 `# feature USE_R080_TYPE`, `# redefine sint=s032`). The manual adds it.
@@ -414,47 +414,130 @@ The manual shows your `|` and `sum 7` until this is confirmed.
 
 ### Coroutine state
 
+**Status:** Settled
+
+**Decision:** A coroutine's name holds the procedure's address, and the
+compiler keeps its state in hidden variables that go with that name. The
+state lives where the name is declared: global at the top of a module, local
+inside a procedure. `proc bar as foo;` gives `bar` a copy of the state, so
+the same logic runs with a separate state. `proc bar as coroutine (foo);`
+says so explicitly.
+
+This is the per-value state the previous recommendation asked for, with the
+name itself as the value.
+
+What happens when several threads call a global coroutine is still open.
+
+### Writing the kind of a procedure out
+
+**Status:** Settled
+
+**Decision:** `proc ( ... )` and `coroutine ( ... )` state the kind of a
+value explicitly, like a cast: `proc (() {});`, `proc (coroutine () {});`.
+
+### import label
+
+**Status:** Settled (`from` is under consideration)
+
+**Decision:** `# import label "name": declaration;` brings in one label from
+an external binary. `from "math.lib"` names the binary.
+
+**Note on `from`:** worth keeping. Without it, the linker has to search
+every library for the name, and two libraries with the same label give a
+confusing error at link time instead of a clear one at compile time.
+
+### Running code at compile time
+
+**Status:** Settled
+
+**Decision:** The `macro` keyword is removed. `macro foo();` is now
+`# run foo();` and `macro if foo() then ...;` is now
+`# run if foo() then ...;`. Running code during compilation is talking to
+the compiler, so it belongs with the other compiler instructions.
+
+### Naming a complex type
+
+**Status:** Settled
+
+**Decision:** Name first: `type Color as struct { real r, g, b, a; };`, the
+same order as `type sint as s032;`. Members of one type can share a
+declaration.
+
+### Inheriting a struct
+
+**Status:** Settled
+
+**Decision:** `# inherit Pos;` inside a struct places `Pos`'s members
+directly in it. The struct can then be cast to `Pos`, and the compiler picks
+out the members from where they sit.
+
+### Casting between structs
+
+**Status:** Settled, with a recommendation
+
+**Decision:** `Pos(d)` is a type cast, for related types only. `cast(d)`
+also maps unrelated structs: name and type first, then type only when there
+is no clash, then name only. `@(.from="data", .type="bitcasting") cast(x)`
+changes how the cast is done.
+
+**Recommendation:** drop the type-only step, or put it behind an attribute
+such as `@(.match="type")`.
+
+**Why:** with type-only matching, a struct `{sint count; real r;}` cast to
+`Pos {sint x; sint y;}` finds one `sint` for two members, which is a clash
+and an error, so that case is safe. But `{sint count;}` cast to
+`{sint x;}` quietly pairs `count` with `x`. And adding a second `sint` to
+a struct later turns a working cast into a compile error far from the
+change. Matching by name is what a reader expects; matching by type is a
+surprise. Making it opt-in keeps the power and removes the surprise.
+
+**Also:** `.from` and `.type` take strings. A type name and a word would let
+the compiler check them: `@(.from=data, .type=.bitcast)`.
+
+### Automations
+
+**Status:** Settled
+
+**Decision:** There are two kinds.
+
+- **Object automation**, `# macro object Name { }`: data, the methods that
+  act on it, and how to start and stop it. Data is private unless marked
+  `# .public`. Members cannot be initialized where they are declared; that
+  is `# .init`'s job. `# .init` and `# .quit` are optional. `# .method`
+  declares a method, or aliases an existing procedure. Procedures declared
+  inside without `# .method` are for the methods only. `# inherit` and
+  `@(.override)` build on another automation, such as the built-in
+  `Allocator`.
+- **Procedure automation**, `# macro proc name # .call {a, b, c};`: one
+  name for several procedures. Every signature in the list must be unique.
+  This is Hen's only form of overloading.
+
+### Naming the automation
+
 **Status:** Recommended
 
-**The question:** Is a coroutine's state global and shared, or local? What
-happens when a global coroutine is called from several threads?
+**The question:** `# automation`, `# auto` or `# macro`? (Earlier: or
+`# class`?)
 
-**Decision:** Give each coroutine **value** its own state, and treat that
-state like any other variable.
+**Decision:** `# macro`, as the latest concept designs already write it.
 
-| Option | Good | Bad |
-|--------|------|-----|
-| one state per coroutine, shared by every caller (like a C `static` local) | simple | two callers take turns from the same sequence; not safe across threads |
-| one state per value that holds the coroutine | callers do not interfere; follows existing rules | needs a way to make a new value |
+| Word | For | Against |
+|------|-----|---------|
+| `# macro` | an automation is the compiler writing code for you, which is what "macro" means in C, Rust and Lisp; it sits with the rest of Macro Programming; the word was freed when the `macro` keyword was dropped | C programmers may first think of `#define` text replacement |
+| `# auto` | short | `auto` means type inference in C++ and a storage class in C. Hen already has `var` for inference, so the word would mean something unrelated to what readers expect |
+| `# automation` | describes the feature | long; in embedded work it suggests industrial control |
+| `# class` | familiar | brings the object-oriented picture with it |
 
-**Why:**
+`# macro object` and `# macro proc` read well: "a compiler-made object",
+"a compiler-made procedure". The manual still calls the feature an
+**automation** in prose, the way it calls `proc` a procedure.
 
-- A coroutine's state is data. If it lives in a value, the questions about
-  it are the ones Hen already answers for data: a value in a procedure is
-  on the stack and belongs to that call; a value at the top of a module is a
-  global, shared like every other global.
-- **Threads then need no special rule.** A global coroutine is a global
-  variable, and whatever Hen decides for globals shared between threads
-  applies to it as well. A per-thread coroutine is simply a local one.
-- The procedure kinds fit without change: a seal procedure cannot reach a
-  global coroutine unless it is passed in, and a pure procedure can never
-  call a coroutine, because a coroutine has state.
-
-A possible spelling, following the `as` and `=` rule:
-
-```hen
-proc count as coroutine () sint { yield 1; yield 2; return 3; };
-
-proc c1 = count;    # -- c1 has its own state
-proc c2 = count;    # -- so does c2
-
-c1();    # -- 1
-c1();    # -- 2
-c2();    # -- 1, not 3
-```
-
-Calling `count()` directly would use one shared state of its own, at module
-level.
+**Is Hen object-oriented?** The earlier answer still holds. It depends on
+when an override is chosen. Resolve overrides at compile time, and allow a
+runtime choice only through a high-level type such as `Allocator`. Then Hen
+is not object-oriented: object automations are data with procedures
+attached, and private data is a compile-time rule only, with no runtime
+cost.
 
 ## Open questions
 
@@ -503,16 +586,15 @@ These need an answer before the pages that mention them can be finished.
 8. **`else then`.** In the single statement form the last branch is written
    `else then ...;`. Is `then` required after `else`, or optional?
 
-9. **`macro if` with a block.** Only `macro if ... then ...;` is shown. Does
-   `macro if ... { ... }` exist as well?
+9. **Answered.** (`macro if` is now `# run if`; see question 38.)
 
 10. **Using a variable before it is declared.** An early draft wrote
     `var x = y;` one line *before* `s032 y = 5;`. Is declaration order meant
     to be free? The manual shows `y` declared first.
 
-11. **Naming complex types.** Only anonymous `struct`, `union` and `enum`
-    have been shown. `type point as struct { ... };` would follow naturally
-    from the `as` rule. Is that the plan?
+11. **Clashing inherited members.** If two inherited structs, or an
+    inherited struct and the struct itself, have a member with the same
+    name, is that an error?
 
 12. **"Arrays that can not change".** The manual reads this as "the size
     cannot change", since the examples assign to elements (`x[0] = 50;`).
@@ -615,3 +697,45 @@ These need an answer before the pages that mention them can be finished.
 36. **Other boolean attributes.** The manual treats `.volatile`,
     `.register`, `.seal` and `.pure` as booleans like `.direct`, so
     `.volatile=false` is valid. Confirm.
+
+37. **Global coroutines and threads.** A coroutine at module level has one
+    shared state. What happens when two threads call it? The simplest rule
+    is the one for any global variable, once that is decided.
+
+38. **`# run if` with a block.** Only `# run if ... then ...;` is shown.
+    Does `# run if ... { ... }` exist as well, and does `else` work with it?
+
+39. **Return types in the new examples.** `proc add as (Param) { return
+    $1.a + $1.b; }` returns a value but declares no return type, and
+    `alloc` returns nothing. The manual writes `(Param) sint` and
+    `(s032 size) ^void`. Confirm.
+
+40. **Is `Pos(d)` the same kind of cast as `s016(20)`?** The manual
+    assumes a type cast works the same for primitive types and structs.
+
+41. **Struct values with `;`.** The concept design writes
+    `c = {.a = 1;}`. Array and struct values elsewhere separate items with
+    `,` (`{.[4]=5}`, `{1, 2, 3}`). The manual writes `{.a = 1}`. Confirm.
+
+42. **`# method` or `# .method`.** The latest design writes `# .method`,
+    with a dot like `# .init`. The manual uses `# .method` everywhere,
+    including for aliases (`# .method add(c);`). Confirm.
+
+43. **Private methods.** Data is private unless `# .public`. Is a
+    `# .method` always public, and is a procedure declared inside without
+    `# .method` the way to make a private one?
+
+44. **Creating an object automation.** An earlier design wrote
+    `Sum s = ();`, but `()` on its own is also an empty procedure signature.
+    The manual writes `Coloring paint;`, which runs the `# .init` with no
+    parameters. How are arguments for another `# .init` passed?
+    `Coloring paint = Coloring(1.0);` would match the type cast form.
+
+45. **Public members and private ones with the same name.** `Coloring` has
+    a private `c` with `c.r`, and a public `r`. Is the public `r` its own
+    value, or a way to reach `c.r` from outside? The manual treats it as its
+    own value.
+
+46. **Procedure automations and procedure kinds.** Can the procedures
+    behind one name be of different kinds, for example one `@(.pure)` and
+    one regular? Can a procedure automation be piped?

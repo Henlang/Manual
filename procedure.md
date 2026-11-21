@@ -284,10 +284,47 @@ between calls.
 :::{admonition} Design note
 :class: design
 
-Where a coroutine's state lives, and what happens when several threads call
-the same coroutine, is not decided yet. See
-[Design Notes](design_notes.md#coroutine-state).
+What happens when several threads call the same global coroutine is not
+decided yet. See [Design Notes](design_notes.md#coroutine-state).
 :::
+
+### Where the state lives
+
+The name of a coroutine holds the procedure's address, like any other
+`proc`. The compiler keeps the state in hidden variables that go with that
+name, so the state lives **where the name is declared**.
+
+| `proc foo as coroutine () {};` declared | Its state is |
+|------------------------------------------|--------------|
+| at the top of a module | global: one state, shared by every caller |
+| inside a procedure | local to that call of the procedure |
+
+### Copying a coroutine
+
+To get the same logic with a separate state, bind a new name to it. You do
+not rewrite the code.
+
+```hen
+proc foo as coroutine () sint { yield 1; yield 2; return 3; };
+proc bar as foo;    # -- bar gets a copy of the state, not foo's own
+
+foo();    # -- 1
+foo();    # -- 2
+bar();    # -- 1: bar has its own state
+```
+
+## Writing the kind out
+
+Some forms make the kind of a value explicit. They work like a
+[cast](cast.md).
+
+```hen
+proc (() {});                    # -- this is a procedure
+proc (coroutine () {});          # -- this is a procedure, and a coroutine
+proc bar as coroutine (foo);     # -- foo is a coroutine: its state is copied too
+```
+
+The last line says outright what `proc bar as foo;` does under the hood.
 
 :::{seealso}
 - [Attributes](attribute.md) for `.pure` and `.seal`.

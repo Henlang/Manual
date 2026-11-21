@@ -43,6 +43,30 @@ Equivalent types
 : A low-level type and its high-level equivalent. The compiler converts
   between them automatically.
 
+Type cast
+: A conversion written with the type's name, `Pos(d)`. It only works
+  between related types. See [Casting](cast.md).
+
+Inherit
+: Place the members of one struct directly inside another, with
+  `# inherit`. Nothing happens at runtime. See
+  [Complex Types](complex_types.md#inheriting-a-struct).
+
+Automation
+: Glue code the compiler writes for you, declared with `# macro`. See
+  [Automations](automation.md).
+
+Object automation
+: Data tied to the procedures that act on it, with how to start and stop
+  it. Declared with `# macro object`.
+
+Procedure automation
+: One name for several procedures with different parameters. Declared with
+  `# macro proc`.
+
+Method
+: A procedure that is called on an object automation, as `value.method()`.
+
 ## Memory
 
 Static array

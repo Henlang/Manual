@@ -30,11 +30,11 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
             'coroutine', 'yield')
 
 # Keywords that introduce a name.
-DECLARATION_KEYWORDS = ('type', 'var', 'Var', 'macro')
+DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
 WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'cast', 'as', 'of', 'and',
-                  'or', 'not')
+                  'or', 'not', 'from')
 
 CONSTANTS = ('true', 'false')
 
@@ -45,10 +45,11 @@ SPECIAL_TYPES = ('void', 'errn')
 TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
-HIGH_LEVEL_TYPES = ('Array', 'Pointer')
+HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator')
 
 # Feature words of a compiler instruction: # import module, # line set ...
-INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'code', 'set')
+INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label', 'code',
+                        'set', 'object', 'proc')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'
@@ -90,6 +91,9 @@ class HenLexer(RegexLexer):
              + '|'.join(INSTRUCTION_SUBWORDS) + r')\b)+)',
              bygroups(Command, Whitespace, Command, Command)),
             (r'(#)([ \t]*)([A-Za-z_]\w*)',
+             bygroups(Command, Whitespace, Command)),
+            # "# .init", "# .quit": the special procedures of an automation.
+            (r'(#)([ \t]*)(\.[A-Za-z_]\w*)',
              bygroups(Command, Whitespace, Command)),
 
             # -- attributes: @(.volatile, .free="sfree") ------------------

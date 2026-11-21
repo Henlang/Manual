@@ -8,13 +8,13 @@ A quick reference to every reserved word and symbol in this manual.
 |----------|----------|-----|
 | `and`    | combine conditions | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `as`     | bind a constant, name a module | [Macro Programming](macro.md#constants-and-type-aliases) |
-| `cast`   | tell the compiler what unknown memory is | [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know) |
+| `cast`   | convert a value, map a struct, or describe unknown memory | [Casting](cast.md) |
 | `coroutine` | procedure that keeps its state between calls | [Procedures](procedure.md#coroutines) |
 | `else`   | the other branch | [Control Flow](control_flow.md#if) |
 | `enum`   | set of named values | [Complex Types](complex_types.md#enum) |
+| `from`   | name the binary in `# import label` | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
 | `isdef`  | test whether a name is defined | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
-| `macro`  | run a construct at compile time | [Macro Programming](macro.md#running-logic-at-compile-time) |
 | `of`     | give context to the expression before it | [Ranges](range.md#changing-the-step-with-of) |
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
@@ -33,6 +33,8 @@ A quick reference to every reserved word and symbol in this manual.
 :::{note}
 Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 `end` and `rsrc` (use [`.track`](attribute.md#tracking-resources)).
+`macro` is gone: `macro foo();` is now `# run foo();` and `macro if` is now
+`# run if`. `# automation` is now `# macro object`.
 `# include` is now `# import`, and `# import file data` is now
 `# import binary`.
 :::
@@ -50,7 +52,7 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `sint`, `uint`, `real`, `bool`, `data` | type defaults (not built in) | [Platforms and Features](platform.md#type-defaults) |
 | `[10 sint]`, `[_ sint]`, `[? sint]`, `[sint]` | static array | [Static Arrays](array.md) |
 | `^sint`, `^void` | pointer | [Pointers](pointer.md) |
-| `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
+| `Array<T>`, `Pointer<T>`, `Allocator` | high-level types | [High-Level Types](high_level_types.md) |
 
 ## Compiler instructions
 
@@ -69,6 +71,15 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
 | `# error` | stop compilation | [Compiler Instructions](compiler_instructions.md#error) |
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
+| `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
+| `# run`, `# run if` | run code while compiling | [Macro Programming](macro.md#running-logic-at-compile-time) |
+| `# inherit` | place another struct's members inside this one | [Complex Types](complex_types.md#inheriting-a-struct) |
+| `# macro object` | object automation: data with its methods | [Automations](automation.md#object-automations) |
+| `# macro proc` | procedure automation: one name, several procedures | [Automations](automation.md#procedure-automations) |
+| `# .init`, `# .quit` | start and stop an automation | [Automations](automation.md#starting-and-stopping) |
+| `# .method` | something an automation can call | [Automations](automation.md#methods) |
+| `# .public` | a member reachable from outside | [Automations](automation.md#data-is-private) |
+| `# .call` | the procedures behind a procedure automation | [Automations](automation.md#procedure-automations) |
 
 ## Symbols
 
@@ -89,6 +100,7 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `...` | all the remaining elements | [Static Arrays](array.md#picking-out-elements) |
 | `^` | pointer type | [Pointers](pointer.md) |
 | `:` after a pointer | the pointer itself, not its value | [Pointers](pointer.md#the-pointer-and-its-value) |
+| `Pos(d)` | type cast | [Casting](cast.md#type-casts) |
 | `() {}` | procedure | [Procedures](procedure.md#the-core-procedure) |
 | `$0` `$1` | return value, parameter, by position | [Procedures](procedure.md#reaching-values-by-number) |
 | `\|` | pipe, between pure procedures | [Procedures](procedure.md#piping) |

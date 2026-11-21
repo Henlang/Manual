@@ -89,7 +89,7 @@ program compiles**:
 
 | Construct      | What it does | See |
 |----------------|--------------|-----|
-| `macro if`     | runs logic at compile time | [Macro Programming](macro.md#running-logic-at-compile-time) |
+| `# run if`     | runs logic at compile time | [Macro Programming](macro.md#run-if) |
 | `# import if` | chooses which source code is inserted; its braces have **no scope** | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 
 :::{admonition} To be written

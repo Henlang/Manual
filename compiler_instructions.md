@@ -8,13 +8,20 @@ Instructions are carried out during compilation.
 | Instruction  | Purpose | Features |
 |--------------|---------|----------|
 | `# --`       | [comment](comment.md) | |
-| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `if` |
+| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `label`, `if` |
 | [`# line`](#line)         | line management | `set` |
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
 | [`# redefine`](#redefine) | redefine a [type default](platform.md#redefining-a-type-default) | |
 | [`# print`](#print)       | print a message while compiling | |
 | [`# error`](#error)       | stop compilation with a message | |
 | [`# address`](#address)   | mark a number as a literal memory address | |
+| [`# run`](#run)           | run code while compiling | `if` |
+| [`# inherit`](#inherit)   | place another struct's members inside this one | |
+| [`# macro`](#macro)       | declare an [automation](automation.md) | `object`, `proc` |
+
+Inside an object automation, instructions that start with a dot describe
+its parts: `# .init`, `# .quit`, `# .method` and `# .public`. A procedure
+automation uses `# .call`. See [Automations](automation.md).
 
 Some instructions have **features**: a second word that picks what the
 instruction does. Each of those has its own table below.
@@ -27,6 +34,7 @@ instruction does. Each of those has its own table below.
 | [`# import file`](#import-file)     | the contents of another source file |
 | [`# import data`](#import-data)     | a string, as data |
 | [`# import binary`](#import-binary) | the contents of a file, as data |
+| [`# import label`](#import-label)   | one label from an external binary |
 | [`# import if`](#import-if-code-generation) | code chosen by a condition |
 
 ### Features of line
@@ -114,6 +122,41 @@ An earlier long form, `# import file data`, has been removed.
 `# import binary` is the only spelling.
 :::
 
+### import label
+
+Brings in one label from an external binary, such as a library written in
+another language. The string is the label's name in the binary. After the
+colon comes how Hen sees it.
+
+```hen
+# import label "x": sint x;
+# import label "foo": proc foo as (sint);
+```
+
+The general form is:
+
+```text
+# import label <name in the binary> : <declaration>;
+```
+
+The binary to look in can be named with `from`:
+
+```hen
+# import label "foo" from "math.lib": proc foo as (sint) sint;
+```
+
+:::{admonition} Design note
+:class: design
+
+`from` is still being considered. See
+[Design Notes](design_notes.md#import-label).
+:::
+
+:::{warning}
+The compiler cannot see inside the binary. The declaration after the colon
+is what it believes, so make sure it matches the real label.
+:::
+
 ### import if: code generation
 
 `# import if` imports **code chosen by a condition**. Only the chosen branch
@@ -176,7 +219,7 @@ Three constructs contain the word `if`. They do different jobs.
 | Construct | Job |
 |-----------|-----|
 | [`if`](control_flow.md#if) | decides while the program **runs** |
-| [`macro if`](macro.md#macro-if) | runs logic while the program **compiles** |
+| [`# run if`](macro.md#run-if) | runs logic while the program **compiles** |
 | `# import if` | selects which code is **imported** |
 :::
 
@@ -231,12 +274,57 @@ is right for the device you are compiling for.
 
 See [Pointers](pointer.md#pointing-at-a-fixed-address).
 
+## run
+
+Runs code while compiling.
+
+```hen
+# run foo();
+# run if foo() then # print "hello";
+```
+
+See [Macro Programming](macro.md#running-logic-at-compile-time).
+
+## inherit
+
+Inside a struct, places the members of another struct directly in this one.
+
+```hen
+struct {
+    # inherit Pos;
+    sint w;
+    sint h;
+} size;
+```
+
+See [Complex Types](complex_types.md#inheriting-a-struct).
+
+## macro
+
+Declares an [automation](automation.md). It has two features.
+
+| Written as | Declares |
+|------------|----------|
+| `# macro object` | an [object automation](automation.md#object-automations): data with its methods |
+| `# macro proc` | a [procedure automation](automation.md#procedure-automations): one name for several procedures |
+
+```hen
+# macro object Coloring
+{
+    Color c;
+    # .init () { c = {.a = 1}; }
+    # .method proc white as () { c.r = 1; c.g = 1; c.b = 1; }
+}
+
+# macro proc bar # .call {bar1, bar2, bar3};
+```
+
 ## print
 
 Prints a message while compiling.
 
 ```hen
-macro if foo() then # print "hello";
+# run if foo() then # print "hello";
 ```
 
 ## error
@@ -256,4 +344,5 @@ support, with a clear message, at build time.
 - [Comments](comment.md)
 - [Macro Programming](macro.md)
 - [Modules](module.md)
+- [Automations](automation.md)
 :::

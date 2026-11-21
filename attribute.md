@@ -49,6 +49,9 @@ naming the member alone sets it to `true`.
 | `.direct`    | boolean | On `ptrof` of a literal: point straight into the binary, with no copy. See [Pointers](pointer.md#pointing-into-the-binary). |
 | `.seal`      | boolean | On a procedure: no global variables unless passed in. See [Procedures](procedure.md#seal-procedures). |
 | `.pure`      | boolean | On a procedure: a mathematically pure function. See [Procedures](procedure.md#pure-procedures). |
+| `.override`  | boolean | In an automation: replaces the part it inherited. See [Automations](automation.md#building-on-a-built-in-allocator). |
+| `.from`      | string  | On `cast`: the type to pass through. See [Casting](cast.md#changing-how-a-cast-is-done). |
+| `.type`      | string  | On `cast`: the kind of cast, such as `"bitcasting"`. See [Casting](cast.md#changing-how-a-cast-is-done). |
 
 ## Tracking resources
 
