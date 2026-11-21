@@ -1,0 +1,142 @@
+# Enums
+
+An enum is a set of allowed values. A variable of an enum type can only
+hold one of the values the enum lists.
+
+## Integer enums
+
+With an integer type, an enum behaves like C. Values count up from `0`, or
+from the last value set explicitly.
+
+```hen
+type Color as enum sint {
+    RED = 0,
+    BLUE,     # -- 1
+    GREEN     # -- 2
+};
+
+type Feeling as enum sint {
+    RED = 6,
+    BLUE = 7,
+    GREEN = 10
+};
+```
+
+## Using a value
+
+| Written as | Form |
+|------------|------|
+| `Color c = RED;` | implicit: the compiler takes `RED` from the type being assigned to |
+| `Color d = Color.BLUE;` | explicit |
+
+```hen
+Color c = RED;              # -- Color.RED
+Feeling e = GREEN;          # -- Feeling.GREEN
+Feeling f = Feeling.BLUE;
+```
+
+Two enums can use the same labels, as `Color` and `Feeling` do. The type on
+the left decides which one is meant.
+
+## Enumerating literals
+
+An enum can list plain values instead of labels.
+
+```hen
+type Size as enum s016 {
+    8,
+    16,
+    32
+};
+
+Size s = 16;    # -- ok
+Size t = 40;    # -- compile error: 40 is not in Size
+```
+
+## Labels and literals together
+
+How labels and literals are combined matters.
+
+**Listed separately**, a literal is a value of its own, even if a label has
+the same number:
+
+```hen
+type Color as enum sint {
+    RED = 0,
+    BLUE,
+    GREEN,
+    0,    # -- a different value from RED
+    1,
+    2
+};
+```
+
+:::{warning}
+This is allowed, but it is bad practice. The values of an enum should be
+unique, even though the compiler does not insist on it.
+:::
+
+**Joined with `or`**, a label and a literal are the **same** value:
+
+```hen
+type Color as enum sint {
+    RED or 0,
+    BLUE or 1,
+    GREEN or 2,
+    PURPLE or,    # -- the number is filled in: 3
+};
+
+Color c = RED;
+Color d = 0;    # -- the same as RED
+Color e = 4;    # -- compile error
+```
+
+`RED or 0` sets `RED` to `0`, as `=` would, and also lets `0` be written
+for it.
+
+## Enums of other types
+
+An enum can hold values of any type, such as a struct. The compiler then
+needs to know how to tell two values apart, so the enum must give a
+**match procedure** with `# .match`.
+
+```hen
+# import module "string" as string;
+
+type Book as struct {
+    [20 data] name;
+    sint id;
+};
+
+type BookType as enum Book {
+    # .match (Book, Book) bool {
+        return string.compare($1.name, $2.name);
+    }
+
+    ALFRED = {"alfred", 1},
+    FRANK  = {"frank", 2}
+};
+```
+
+The match procedure:
+
+- takes two values of the enum's type, or pointers to them,
+- returns a `bool`,
+- must be [pure](procedure.md#pure-procedures), and cannot allocate
+  resources.
+
+:::{warning}
+The compiler does not check that the values are unique. It only calls your
+match procedure. If two values match each other, that is your mistake to
+avoid.
+:::
+
+:::{note}
+Enums cannot be [templates](template.md).
+:::
+
+:::{seealso}
+- [Control Flow](control_flow.md#which-and-when) for choosing by an enum
+  value.
+- [Complex Types](complex_types.md)
+:::

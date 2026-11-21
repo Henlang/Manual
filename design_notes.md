@@ -568,38 +568,189 @@ reachable only through basic destructuring.
 
 **Status:** Settled, with recommendations
 
-**Decision:** `errn` is removed. `Error` is a built-in struct with one
-32-bit `code`. `&Error` after the return type means "may return an error".
-The caller handles it with `try value`, `try other()`, or
-`try(Error e) { }`. An unhandled error stops the program. Custom errors
-inherit from `Error`, with `Error` first. `$-1` is proposed for the error
-value.
+**Decision:** `errn` is removed. `Error` is a built-in high-level struct with
+one 32-bit `code`, plus a hidden boolean the compiler sets when the error is
+returned; that flag decides the branch. `&Error` after the return type means
+"may return an error". The caller handles it with:
+
+- `try value`: the value's type must match the return type;
+- `try other()`: its return type must match, unless the call returns
+  nothing;
+- `try(Error e) { }`: any value `set` in it must match.
+
+`return Error({code})` inside a `try` block passes the error on (a throw).
+An error returned up the chain is cast to the outer procedure's error type.
+`return foo();` is allowed between procedures that return nothing. An
+unhandled error stops the program. Custom errors inherit from `Error`, with
+`Error` first. `$-1` is proposed for the error value.
+
+**Keep `code` in `Error`** (the question was: empty struct, or keep it).
+
+- **Every error then says something.** Passing an error up casts it to a
+  smaller type, down to `Error` at the top. If `Error` were empty, an error
+  that reached the top would say nothing at all: not what failed, not what
+  to log.
+- **C and hardware speak in codes.** `errno`, driver status registers and
+  OS error numbers are all integers. A `code` maps straight onto them in
+  both directions, which matters for 100% C compatibility.
+- **`which e.code` works everywhere,** for any custom error, because
+  every one of them starts with the code.
+- An empty `Error` would save four bytes, and only on the error path.
 
 **On custom errors:** keep `# inherit Error;` as the rule, rather than "any
 struct that starts with a 32-bit integer". With the loose rule, every struct
 that happens to start with a `sint` is an error type by accident, such as
-`Pos { sint x; sint y; }`, and the compiler cannot tell a mistake from an
-intent. With `# inherit Error;` the intent is written down, it costs
-nothing at runtime, and the struct is laid out exactly the same.
+`Pos { sint x; sint y; }`. With `# inherit Error;` the intent is written
+down, and the layout is exactly the same.
 
-**On `$-1`:** it fits. `$` numbers already follow position, the error is
-"before" the return value, and it reads as one token. The highlighter
-treats it as one.
-
-**On "nothing under the hood":** the check the compiler adds for an
-unhandled error is the same `if` you would have written by hand, so the
-claim holds. It is worth saying in the manual exactly what happens on a
-panic (stop, report, or a handler you can set), since drivers often cannot
-simply stop.
+**On `$-1`:** it fits. `$` numbers already follow position, the error sits
+"before" the return value, and it reads as one token.
 
 ### Enums
 
 **Status:** Settled
 
-**Decision:** Integer enums behave like C, with explicit values allowed
-(`FAILURE = -1`). An enum of any other type needs a pure match procedure,
-`# .match (T, T) bool { }`, taking two values or pointers to them. The
-compiler does not check uniqueness.
+**Decision:** Integer enums behave like C, with explicit values allowed.
+A value is written `RED` when the target type tells the compiler which enum
+it is, or `Color.RED` explicitly. An enum can list literals
+(`enum s016 {8, 16, 32}`). A literal listed separately is its own value;
+`RED or 0` makes the label and the literal the same value. A variable of an
+enum type only accepts the enum's values. An enum of any other type needs a
+pure match procedure, `# .match (T, T) bool { }`. The compiler does not
+check uniqueness. Enums cannot be templates.
+
+### Struct layout and unions
+
+**Status:** Settled
+
+**Decision:** `@(.pack)` removes padding and `@(.align=16)` sets the
+alignment of a struct. Unions can have unnamed members. Unions are **tagged**
+by default: a hidden field, as small as possible, records which member was
+assigned. `@(.untag)` removes it.
+
+**Worth deciding:** a union declared in `# import label`, or shared with C
+in any other way, has to be untagged to match C's layout. The compiler
+could require `@(.untag)` there, or apply it automatically.
+
+### which and when
+
+**Status:** Settled, with a recommendation
+
+**Decision:** `which x when 0 then ...; else then ...;` is Hen's
+`switch`. It is bare, low-level branching. With `set` it gives a value:
+`sint y = which x when 0 then set 5; else then set 9;`.
+
+**Make `set` a keyword** (the question was: keyword, or `# set`).
+
+- Compiler instructions talk to the compiler, and run while compiling.
+  `set` does its work while the program runs. `# set` would be the only
+  instruction that does.
+- `set` sits next to `return` and `yield`: all three hand a value back from
+  where they are. Those are keywords.
+- `# line set` already uses `set` as a feature word, which stays as it is;
+  the two do not clash.
+
+**Also worth deciding:** whether a `when` falls through to the next one as
+in C. The recommendation is no, which removes C's most common `switch`
+bug. Instead, allow several values and ranges: `when 1, 2 then ...;` and
+`when 3..9 then ...;`.
+
+### Strings and arrays
+
+**Status:** Settled
+
+**Decision:** A string copied into an array does not bring a null
+terminator, and no room is made for one. `"text\0"` stores it as part of
+the string; `"text" 0` makes room for a terminating zero without it being
+part of the string.
+
+### ArrayView and offset
+
+**Status:** Settled
+
+**Decision:** `ArrayView` is a built-in high-level type holding an offset
+and a length; an array converts to it automatically. `offset` moves a
+pointer by bytes, or by elements with a template argument
+(`offset<sint>(p:, 1)`), and also works on arrays and structs. `main` is
+the program's entry point, with the shortcut `main { }`.
+
+### Templates
+
+**Status:** Settled, with a recommendation
+
+**Decision:** `<type T>` (or `<T>`) makes a procedure or a complex type a
+template: `proc foo as <type T> () {}`, `type Box as <type T> struct { T a; };`.
+Several placeholders and defaults are allowed. Placeholders without a
+default are filled first; `foo<.T=real>()` names the one to set. Enums
+cannot be templates.
+
+**Put defaults last.** With
+`<type T = sint, type K>`, `foo<real>()` sets `K`, the second placeholder.
+That is a special rule the reader has to know. If placeholders with a
+default must come after those without (as in C++ and Rust), arguments
+simply fill from the left, and `foo<real>()` means the first. Named
+arguments, `foo<.T=real>()`, still cover any other case.
+
+### Memory safety
+
+**Status:** Settled, with two questions
+
+**Decision:** Hen does not try to prevent every unsafe operation. It marks
+where information is lost or memory is cast from the unknown, so bugs can
+be found there. Spatial safety is checked at compile time when the size and
+index are known, and at runtime through `Array`. Type safety: strongly
+typed, invalid casts panic, explicit `cast` is marked. Every variable starts
+at zero. Temporal safety: the compiler tracks use after free. Data-race
+safety is not a goal yet. Pointers know what memory they point at (stack,
+heap, binary read-only, binary read-write); losing that information when
+passing a pointer is a compile error unless written as `cast`.
+
+**Pointers that pass a reference.** The concept design says a pointer
+"under the hood passes a reference to the pointer", so freeing it in one
+place updates it everywhere. That is a second level of indirection and a
+shared cell, which a `^sint` cannot have and still be "exactly an address,
+like C". The recommendation is to give this behaviour to `Pointer<T>` only,
+where hidden cost is expected, and to keep `^T` plain, checked by the
+compiler at compile time.
+
+**Invalid casts.** "An invalid cast causes a panic": at compile time (an
+error) or at runtime (the program stops)? Both make sense for different
+casts, so the manual should say which is which.
+
+### Under consideration
+
+**Status:** Not planned yet
+
+- **Inline assembly.** A low-level language should have it, as C does.
+- **Inline C.** Hen aims at full compatibility with C, so C code could be
+  written directly inside Hen.
+
+### Compared with C: what is still missing
+
+**The question:** Does Hen have all the features of a complete low-level
+language? What does C have that Hen does not?
+
+**Answer:** Hen already covers most of C, and adds a lot. These are the
+gaps, most important first.
+
+| Missing | Why it matters |
+|---------|----------------|
+| **Loops** (`while`, `for`, `break`, `continue`) | the biggest gap. Ranges exist, but nothing iterates over them yet |
+| **Operators** | arithmetic, comparison, bitwise (`& \| ^ ~ << >>`) and their precedence are used in examples but never defined |
+| **Integer overflow** | wrap, trap, or undefined? Signed and unsigned shifts? C leaves this murky; Hen should say |
+| **Procedure pointers** | callbacks and driver tables need them. `proc handler = foo;` and `proc bar;` are sketched but not defined |
+| **Atomics and memory fences** | even without data-race safety, drivers and lock-free code need atomic operations and ordering |
+| **Calling conventions and exporting** | `# import label` brings labels in; nothing yet sends them out, or says how a procedure looks to C (calling convention, name) |
+| **Variadic procedures** | needed to call `printf`-style C functions |
+| **Interrupts and placement** | attributes for an interrupt handler, a procedure with no prologue, or a variable in a given section |
+| **Bit fields** | for hardware registers; on the to-do list already |
+| **`alignof` and byte order** | `sizeof` and `.align` exist; the matching query and control over endianness do not |
+| **Runtime read-only values** | `as` is compile-time. A read-only parameter, like C's `const char *`, has no spelling yet |
+| **Inline assembly** | under consideration |
+
+Not needed, because Hen already covers them another way: the preprocessor
+(`# import if`, `# run`), `offsetof` (`offset`), `goto` for cleanup
+(`defer` and `try`), and `switch` (`which`).
 
 ### defer
 
@@ -846,12 +997,12 @@ These need an answer before the pages that mention them can be finished.
     `sNNN`. Is `i` a new name for signed integers, or a slip? The manual
     keeps `s032`.
 
-48. **`which` and `when`.** They appear once, in a `try` block:
+48. **Answered.** (See [which and when](#which-and-when).) Was: **`which` and `when`.** They appear once, in a `try` block:
     `which e.code when FAILURE { # set 0; } ;`. Is this a general way of
     choosing by value (like `switch`)? Can it have several `when`, an
     `else`, and what is the `;` at the end for?
 
-49. **`# set` in a `try` block.** It gives the expression its value, because
+49. **Answered.** (`set`; see [which and when](#which-and-when).) Was: **`# set` in a `try` block.** It gives the expression its value, because
     `return` and `$0` would mean the procedure. Is `# set` the final
     spelling? It is a compiler instruction doing runtime work, which nothing
     else does.
@@ -885,3 +1036,37 @@ These need an answer before the pages that mention them can be finished.
 56. **What a panic does.** An unhandled error "either crashes the program or
     reports". Which one, and can a program choose? A driver usually cannot
     simply stop.
+
+57. **`:pi` or `pi:`.** The pointer arithmetic example writes
+    `offset(:pi, sizeof(sint))`, with the colon in front. Everywhere else it
+    comes after (`pi:`). The manual writes `offset(pi:, ...)`.
+
+58. **What `offset` gives.** On a pointer it gives a moved pointer. On an
+    array, `offset(s, 1)` prints `e`, the element. Is the array result the
+    element, or an address of it? And on a struct, is it a member's byte
+    offset, like C's `offsetof`?
+
+59. **`return;` in a procedure that returns a value.** The `which` example
+    has `when 1 then return;` inside `() sint { }`. The manual returns a
+    value there.
+
+60. **`ArrayView` and its element type.** Is it `ArrayView<data>`, like
+    `Array<data>`, or does it take the type from what it views?
+
+61. **Template call spelling.** The concept design wrote `proc();`,
+    `proc(real);` and `proc(real, real);` for calls. The manual writes
+    `foo();`, `foo<real>();` and `foo<real, real>();`.
+
+62. **`type Size enum s016`.** Two enum examples leave out `as`. The manual
+    adds it.
+
+63. **`or` in an enum.** `RED or 0` reuses the logical `or`. Inside an enum
+    there is no condition, so it cannot be misread, but a reader skimming
+    may wonder. Keep it?
+
+64. **`"text" 0`.** Is `0` the only value allowed after a string, or can it
+    be any value (`"text" 0xff`)?
+
+65. **How `sint &Error` is returned.** The procedure gives back a `sint` or
+    an `Error`, plus the hidden flag. What does that look like to C, through
+    `# import label`?

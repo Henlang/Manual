@@ -35,6 +35,23 @@ struct {
 } n;
 ```
 
+### Packing and alignment
+
+By default the compiler lays out a struct the way the platform prefers,
+with padding between members where needed. Attributes change that.
+
+```hen
+@(.pack) struct {        # -- no padding between members
+    s032;
+    s064;
+} x;
+
+@(.align=16) struct {    # -- the struct starts on a 16-byte boundary
+    s032;
+    s064;
+} y;
+```
+
 ## Union
 
 A union holds **one** of its members at a time. All members share the same
@@ -47,69 +64,57 @@ union {
 };
 ```
 
+Members can be unnamed, like struct members:
+
+```hen
+union {
+    real _;
+    sint _;
+} x;
+
+union {    # -- short form
+    real;
+    sint;
+} y;
+```
+
+### Tagged by default
+
+A union is **tagged**: the compiler adds a hidden field, as small as
+possible, that records which member was last assigned, if any. That lets
+the compiler catch reading the wrong member.
+
+`@(.untag)` leaves the tag out. Then the union is exactly as big as its
+largest member, like a C union, and keeping track is up to you.
+
+```hen
+@(.untag) union {
+    real _;
+    sint _;
+} x;
+```
+
 :::{warning}
-Writing one member of a union overwrites the others. Only read the member you
-last wrote.
+In an untagged union, writing one member overwrites the others. Only read
+the member you last wrote.
+:::
+
+:::{tip}
+Use `@(.untag)` for unions shared with C code or laid over hardware
+registers, where the layout must be exact.
 :::
 
 ## Enum
 
-An enum is a set of named values.
-
-### Integer enums
-
-With an integer type, an enum behaves just like C. Values count up from
-`0`, and can be set explicitly.
+An enum is a set of allowed values. Enums have [their own page](enum.md).
 
 ```hen
-enum s064 {
-    A,
-    B,
-    C
-};
-
-type ErrorType as enum s032 {
-    FAILURE = -1,
-    SUCCESS =  0
+type Color as enum sint {
+    RED = 0,
+    BLUE,
+    GREEN
 };
 ```
-
-### Enums of other types
-
-An enum can hold values of any type, such as a struct. The compiler then
-needs to know how to tell two values apart, so the enum must give a
-**match procedure** with `# .match`.
-
-```hen
-# import module "string" as string;
-
-type Book as struct {
-    [20 data] name;
-    sint id;
-};
-
-type BookType as enum Book {
-    # .match (Book, Book) bool {
-        return string.compare($1.name, $2.name);
-    }
-
-    ALFRED = {"alfred", 1},
-    FRANK  = {"frank", 2}
-};
-```
-
-The match procedure:
-
-- takes two values of the enum's type, or pointers to them,
-- returns a `bool`,
-- must be [pure](procedure.md#pure-procedures), and cannot allocate
-  resources.
-
-:::{warning}
-The compiler does not check that the values are unique. It only calls your
-match procedure. If two values match each other, that is your mistake to
-avoid.
-:::
 
 ## Naming a complex type
 

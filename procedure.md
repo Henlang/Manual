@@ -187,6 +187,21 @@ An unnamed procedure can be run straight away by putting `()` after it.
 }();    # -- runs the procedure
 ```
 
+### main
+
+`main` is where the program starts. It is not a keyword, but as in C, the
+label is treated specially. It has a shortcut:
+
+```hen
+main {
+    sint x = 5;
+}
+
+proc main as () {    # -- the same, written out
+    sint x = 5;
+}
+```
+
 ## defer
 
 `defer` puts off a statement or a block until the procedure leaves. Every

@@ -27,25 +27,25 @@ __all__ = ['HenLexer']
 
 # Control flow and block structure.
 KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
-            'coroutine', 'yield', 'defer', 'try', 'which', 'when')
+            'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
 WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'cast', 'as', 'of', 'and',
-                  'or', 'not', 'from')
+                  'or', 'not', 'from', 'offset')
 
 CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void', 'Error')
+SPECIAL_TYPES = ('void',)
 
 # Compiler type defaults: weakly defined per platform, not built in.
 # Highlighted the same as the built-in types.
 TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
-HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator')
+HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label', 'code',

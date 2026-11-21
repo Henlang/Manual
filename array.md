@@ -62,6 +62,26 @@ Leave the size out and the compiler sets it from the number of values.
 [sint]   h = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};    # -- shortcut for the same
 ```
 
+## Strings in arrays
+
+A string copied into an array does **not** bring a null terminator with it,
+and the array does not make room for one.
+
+| Written as | Array holds |
+|------------|-------------|
+| `[data] s = "Hello World";` | 11 bytes: the text only |
+| `[data] s = "Hello World\0";` | 12 bytes: the `\0` is part of the string |
+| `[data] s = "Hello World" 0;` | 12 bytes: the text, then room for a terminating `0` |
+
+The last form is Hen's way of asking for a terminator without writing it
+into the string.
+
+:::{tip}
+Add the terminator when the text goes to C code, or anywhere the length may
+get lost along the way. Converting to [`Array`](high_level_types.md) keeps
+the length instead.
+:::
+
 ## Storage and stack
 
 Where you declare a static array decides where it lives. The syntax is the

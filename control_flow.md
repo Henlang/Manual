@@ -82,6 +82,45 @@ Scope and shadowing for `if` blocks are assumed from an early draft and have
 not been confirmed. See [Design Notes](design_notes.md#open-questions).
 :::
 
+## which and when
+
+`which` and `when` are Hen's `switch` and `case`. They branch on one value,
+and are as bare as branching gets: in most cases faster than a chain of
+`if` and `else`.
+
+```hen
+which x
+when 0 then return 5;
+when 1 then return 7;
+else then return 9;
+```
+
+Each `when` is followed by a value, then the code to run, in the
+[single statement](#single-statement-form) form. `else` catches every other
+value.
+
+### Choosing a value: set
+
+`which` can also give a value. `set` says what the value is.
+
+```hen
+sint y = which x
+    when 0 then set 5;
+    when 1 then set 7;
+    else then set 9;
+```
+
+`set` is also how a [`try` block](error_handling.md#handling-an-error-try)
+gives its value.
+
+:::{admonition} Design note
+:class: design
+
+Whether `set` is a keyword or a compiler instruction (`# set`) is still
+open. The manual recommends a keyword. See
+[Design Notes](design_notes.md#which-and-when).
+:::
+
 ## Related constructs
 
 `if` decides **while the program runs**. Two look-alikes decide **while the
@@ -95,8 +134,7 @@ program compiles**:
 :::{admonition} To be written
 :class: todo
 
-Loops, and `which` / `when`. For errors, see
-[Error Handling](error_handling.md).
+Loops. For errors, see [Error Handling](error_handling.md).
 :::
 
 :::{seealso}

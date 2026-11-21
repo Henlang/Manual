@@ -65,6 +65,7 @@ Constants, type aliases, compile-time logic and code generation.
 
 introduction
 quick_reference
+memory_safety
 ```
 
 ```{toctree}
@@ -89,7 +90,9 @@ error_handling
 
 primitive_types
 complex_types
+enum
 destructuring
+template
 array
 pointer
 high_level_types

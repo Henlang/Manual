@@ -33,9 +33,19 @@ compiler could see, and safety is checked dynamically, at runtime, as well.
 High-level types are built in. They behave like
 [structs](complex_types.md#struct).
 
-Not every high-level type has a low-level equivalent. `Allocator` is a
-built-in high-level type for memory allocators; see
-[Automations](automation.md#building-on-a-built-in-allocator). A
+Not every high-level type has a low-level equivalent:
+
+| Type | Is |
+|------|----|
+| `ArrayView` | a view into an array: an offset and a length |
+| `Allocator` | a memory allocator; see [Automations](automation.md#building-on-a-built-in-allocator) |
+| `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
+
+```hen
+[data] s = "Hello World";
+ArrayView v = s;    # -- auto conversion: a view of the whole array
+```
+ A
 [coroutine](procedure.md#coroutines) is a high-level procedure.
 
 ## Using them together

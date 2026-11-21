@@ -73,7 +73,15 @@ Destructuring
 
 Match procedure
 : The pure procedure an enum of a non-integer type uses to compare its
-  values. See [Complex Types](complex_types.md#enums-of-other-types).
+  values. See [Enums](enum.md#enums-of-other-types).
+
+Tagged union
+: A union with a hidden field recording which member is in use. Hen unions
+  are tagged unless marked `@(.untag)`.
+
+Template
+: A type or procedure with a placeholder, such as `<type T>`, filled in
+  where it is used. See [Templates](template.md).
 
 ## Errors
 
@@ -111,6 +119,11 @@ Resource
 : Something the compiler tracks for you during compilation, such as a
   pointer or a handle that must be freed. See
   [Attributes](attribute.md#tracking-resources).
+
+Information loss
+: Passing a value somewhere that cannot hold everything the compiler knows
+  about it. The compiler reports it unless it is made explicit with `cast`.
+  See [Memory Safety](memory_safety.md#losing-information).
 
 Source of truth
 : Whoever the compiler believes about a value. Normally the compiler itself;

@@ -12,15 +12,18 @@ A quick reference to every reserved word and symbol in this manual.
 | `coroutine` | procedure that keeps its state between calls | [Procedures](procedure.md#coroutines) |
 | `else`   | the other branch | [Control Flow](control_flow.md#if) |
 | `defer`  | run at the end of the procedure | [Procedures](procedure.md#defer) |
-| `enum`   | set of named values | [Complex Types](complex_types.md#enum) |
+| `enum`   | set of allowed values | [Enums](enum.md) |
 | `from`   | name the binary in `# import label` | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
 | `isdef`  | test whether a name is defined | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `offset` | move a pointer, or reach into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
 | `of`     | give context to the expression before it | [Ranges](range.md#changing-the-step-with-of) |
+| `or`     | either condition; in an enum, join a label and a literal | [Enums](enum.md#labels-and-literals-together) |
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `not`    | negate a condition | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
 | `struct` | group of members | [Complex Types](complex_types.md#struct) |
 | `try`    | handle an error | [Error Handling](error_handling.md#handling-an-error-try) |
@@ -29,7 +32,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `typeof` | type of a value | [Macro Programming](macro.md#macro-keywords) |
 | `union`  | members sharing storage | [Complex Types](complex_types.md#union) |
 | `var`    | infer the exact type | [Variables](variable.md#type-inference) |
-| `which`, `when` | choose by value (sketched) | [Error Handling](error_handling.md#handling-an-error-try) |
+| `which`, `when` | choose by value, like `switch` | [Control Flow](control_flow.md#which-and-when) |
 | `Var`    | infer the high-level type | [High-Level Types](high_level_types.md#var-and-var) |
 | `yield`  | hand back a value and save the coroutine's state | [Procedures](procedure.md#coroutines) |
 
@@ -42,6 +45,11 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 `# import binary`.
 :::
 
+:::{note}
+`main` is not a keyword, but the label is treated specially, as in C. See
+[Procedures](procedure.md#main).
+:::
+
 ## Type names
 
 | Name | Meaning | See |
@@ -52,7 +60,9 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `rNNN` | real number | [Primitive Types](primitive_types.md#real-numbers) |
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
 | `void` | special type | [Special Types](other_types.md) |
-| `Error` | built-in error struct | [Error Handling](error_handling.md#the-error-type) |
+| `Error` | built-in error struct (high-level) | [Error Handling](error_handling.md#the-error-type) |
+| `ArrayView` | a view into an array | [High-Level Types](high_level_types.md) |
+| `<type T>`, `Box<sint>` | template | [Templates](template.md) |
 | `&Error` | may return an error | [Error Handling](error_handling.md#returning-an-error) |
 | `sint`, `uint`, `real`, `bool`, `data` | type defaults (not built in) | [Platforms and Features](platform.md#type-defaults) |
 | `[10 sint]`, `[_ sint]`, `[? sint]`, `[sint]` | static array | [Static Arrays](array.md) |
@@ -84,8 +94,7 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `# .init`, `# .quit` | start and stop an automation | [Automations](automation.md#starting-and-stopping) |
 | `# .method` | something an automation can call | [Automations](automation.md#methods) |
 | `# .public` | a member reachable from outside | [Automations](automation.md#data-is-private) |
-| `# .match` | how an enum compares its values | [Complex Types](complex_types.md#enums-of-other-types) |
-| `# set` | the value of a `try` block | [Error Handling](error_handling.md#handling-an-error-try) |
+| `# .match` | how an enum compares its values | [Enums](enum.md#enums-of-other-types) |
 | `# .call` | the procedures behind a procedure automation | [Automations](automation.md#procedure-automations) |
 
 ## Symbols
@@ -113,5 +122,6 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `\|` | pipe, between pure procedures | [Procedures](procedure.md#piping) |
 | `_` as a member | unnamed member, or skip when destructuring | [Destructuring](destructuring.md) |
 | `var { }` `var ${ }` | destructuring, by order and by name | [Destructuring](destructuring.md) |
+| `"text" 0` | room for a terminating zero | [Static Arrays](array.md#strings-in-arrays) |
 | `?` in array brackets | length unknown | [Pointers](pointer.md#arrays-of-unknown-length) |
 | `5e10` | real with an exponent | [Literals](literal.md#exponents) |

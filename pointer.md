@@ -215,6 +215,37 @@ in embedded programming, where hardware lives at fixed addresses.
 [Compiler Instructions](compiler_instructions.md#address)
 :::
 
+## Pointer arithmetic
+
+`offset` moves a pointer. Without a template argument it counts in bytes,
+and you must give the exact number. With one, it counts in elements of that
+type.
+
+```hen
+^[sint] pi  := # address 0xff;
+^[sint] pi2 := offset(pi:, sizeof(sint));    # -- one sint further, in bytes
+^[sint] pi3 := offset<sint>(pi:, 1);         # -- the same, in elements
+```
+
+`offset` works on arrays and structs as well:
+
+```hen
+[data] s = "Hello World";
+# print offset(s, 1);    # -- e
+```
+
+:::{seealso}
+[Templates](template.md) for the `<sint>` in `offset<sint>`.
+:::
+
+## Losing information
+
+The compiler tracks what kind of memory a pointer points at: the stack, the
+heap, or the binary (read-only or read-write). If passing a pointer to a
+parameter would lose that information, the compiler stops with an error.
+Change the parameter's type, or use `cast` to say the loss is intended. See
+[Memory Safety](memory_safety.md#losing-information).
+
 ## The high-level equivalent
 
 A `^sint` is just an address. Everything the compiler knows about it exists
@@ -245,6 +276,5 @@ Var pz2: = py:;                    # -- shortcut: Var always gives the high-leve
 :class: todo
 
 - What a pointer holds before it is given an address.
-- Pointer arithmetic, if any.
 - Pointers to struct members.
 :::
