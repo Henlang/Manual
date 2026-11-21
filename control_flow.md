@@ -95,7 +95,8 @@ program compiles**:
 :::{admonition} To be written
 :class: todo
 
-Loops, and error branching with [`errn`](other_types.md).
+Loops, and `which` / `when`. For errors, see
+[Error Handling](error_handling.md).
 :::
 
 :::{seealso}

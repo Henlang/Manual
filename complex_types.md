@@ -22,6 +22,19 @@ Members of the same type can share one declaration:
 type Color as struct { real r, g, b, a; };
 ```
 
+### Unnamed members
+
+A member can be left without a name, written `_` or with the type alone.
+It can only be reached through [destructuring](destructuring.md#unnamed-members).
+
+```hen
+struct {
+    bool choice;
+    real _;
+    sint;      # -- the same, short form
+} n;
+```
+
 ## Union
 
 A union holds **one** of its members at a time. All members share the same
@@ -41,16 +54,62 @@ last wrote.
 
 ## Enum
 
-An enum is a set of named values. The type after `enum` is the integer type
-used to store them.
+An enum is a set of named values.
+
+### Integer enums
+
+With an integer type, an enum behaves just like C. Values count up from
+`0`, and can be set explicitly.
 
 ```hen
-enum s032 {
-    a,
-    b,
-    c,
+enum s064 {
+    A,
+    B,
+    C
+};
+
+type ErrorType as enum s032 {
+    FAILURE = -1,
+    SUCCESS =  0
 };
 ```
+
+### Enums of other types
+
+An enum can hold values of any type, such as a struct. The compiler then
+needs to know how to tell two values apart, so the enum must give a
+**match procedure** with `# .match`.
+
+```hen
+# import module "string" as string;
+
+type Book as struct {
+    [20 data] name;
+    sint id;
+};
+
+type BookType as enum Book {
+    # .match (Book, Book) bool {
+        return string.compare($1.name, $2.name);
+    }
+
+    ALFRED = {"alfred", 1},
+    FRANK  = {"frank", 2}
+};
+```
+
+The match procedure:
+
+- takes two values of the enum's type, or pointers to them,
+- returns a `bool`,
+- must be [pure](procedure.md#pure-procedures), and cannot allocate
+  resources.
+
+:::{warning}
+The compiler does not check that the values are unique. It only calls your
+match procedure. If two values match each other, that is your mistake to
+avoid.
+:::
 
 ## Naming a complex type
 
@@ -132,12 +191,12 @@ where they came from.
 :::{admonition} To be written
 :class: todo
 
-- How enum values are numbered and how to set a value explicitly.
 - Sub-byte members (bit fields) inside a struct.
 - What happens when two inherited structs have a member with the same name.
 :::
 
 :::{seealso}
+- [Destructuring](destructuring.md) for taking a struct apart.
 - [Casting](cast.md) for casting between structs that are not related.
 - [Automations](automation.md) for tying procedures to a struct.
 - [Primitive Types](primitive_types.md) for member types.

@@ -79,6 +79,7 @@ variable
 attribute
 control_flow
 procedure
+error_handling
 ```
 
 ```{toctree}
@@ -88,6 +89,7 @@ procedure
 
 primitive_types
 complex_types
+destructuring
 array
 pointer
 high_level_types

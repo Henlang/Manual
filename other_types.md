@@ -1,12 +1,11 @@
 # Special Types
 
-These types do not fit the letter-and-width pattern of the
+This type does not fit the letter-and-width pattern of the
 [primitive types](primitive_types.md).
 
 | Type   | Description                               |
 |--------|-------------------------------------------|
 | `void` | no type and no size                       |
-| `errn` | error: a special type for error branching |
 
 ## void
 
@@ -22,14 +21,9 @@ These types do not fit the letter-and-width pattern of the
 attached, 1 byte in size.
 :::
 
-## errn: errors
-
-`errn` is a special type for error branching.
-
-:::{admonition} To be written
-:class: todo
-
-How a function returns an `errn` and how the caller branches on it.
+:::{note}
+The `errn` type has been removed. Errors use the built-in
+[`Error`](error_handling.md#the-error-type) struct.
 :::
 
 :::{note}

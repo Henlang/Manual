@@ -27,7 +27,7 @@ __all__ = ['HenLexer']
 
 # Control flow and block structure.
 KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
-            'coroutine', 'yield')
+            'coroutine', 'yield', 'defer', 'try', 'which', 'when')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
@@ -38,7 +38,7 @@ WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'cast', 'as', 'of', 'and
 
 CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void', 'errn')
+SPECIAL_TYPES = ('void', 'Error')
 
 # Compiler type defaults: weakly defined per platform, not built in.
 # Highlighted the same as the built-in types.
@@ -134,7 +134,9 @@ class HenLexer(RegexLexer):
             (r'[A-Za-z_]\w*', Name),
 
             # -- symbols ----------------------------------------------------
-            (r'\$\d+', Name.Variable.Magic),     # $0 return value, $1 parameter
+            (r'\$-?\d+', Name.Variable.Magic),   # $-1 error, $0 return, $1 parameter
+            (r'\$[A-Za-z_]\w*', Name.Variable.Magic),  # $x: a member target
+            (r'\$(?=\{)', Punctuation),       # var ${ }: targeted destructuring
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),

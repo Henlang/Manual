@@ -1,7 +1,7 @@
 # Procedures
 
 A procedure is a small block of code that can be run. It takes parameters
-and gives back return values.
+and gives back a return value.
 
 ```hen
 proc sum as (sint a, sint b) sint {
@@ -14,7 +14,7 @@ sint x = sum(3, 4);    # -- x is 7
 ## The core procedure
 
 At its core, a procedure is written `() {}`. The parentheses hold the
-parameters, the return values come after them, and the braces hold the
+parameters, the return value comes after them, and the braces hold the
 code.
 
 ```hen
@@ -62,7 +62,8 @@ proc foo as (sint, sint) sint;
 
 ## Parameters and return values
 
-Parameters go inside the parentheses. Return values come after them.
+Parameters go inside the parentheses. The return value comes after them.
+A procedure has at most **one** return value.
 
 ```hen
 proc bar as (real a, data b) void {
@@ -96,12 +97,13 @@ proc foo as (sint, real, data) {
 
 ### Reaching values by number
 
-`$` followed by a number reaches a parameter or a return value by its
+`$` followed by a number reaches a parameter or the return value by its
 position, whether it has a name or not.
 
 | Written as | Means |
 |------------|-------|
-| `$0` | the first return value |
+| `$-1` | the [error](error_handling.md), if the procedure can return one (proposed) |
+| `$0` | the return value |
 | `$1` | the first parameter |
 | `$2` | the second parameter |
 | `$3` | the third parameter, and so on |
@@ -116,12 +118,12 @@ proc foo as (sint, real, data) bool {
 ```
 
 :::{note}
-Parameters count from `1`. Return values count from `0`.
+Parameters count from `1`. The return value is `0`.
 :::
 
-### Named return values
+### Named return value
 
-A return value can have a name. The code then uses it like a variable.
+The return value can have a name. The code then uses it like a variable.
 
 ```hen
 proc foo as () sint a {
@@ -145,6 +147,20 @@ proc c as () sint z then z = 0;
 - the procedure returns nothing (`void`),
 - the return value is set through `$0`, or
 - the return value is set through its name.
+
+### return and yield leave the nearest procedure
+
+`return` and `yield` always leave the procedure **directly** around them,
+never an outer one.
+
+```hen
+proc outer as () sint {
+    () {
+        return;      # -- leaves the inner procedure only
+    }();
+    return 1;        # -- leaves outer
+}
+```
 
 ## The single statement form
 
@@ -170,6 +186,40 @@ An unnamed procedure can be run straight away by putting `()` after it.
     sint x = 12;
 }();    # -- runs the procedure
 ```
+
+## defer
+
+`defer` puts off a statement or a block until the procedure leaves. Every
+deferred call runs just before the exit, however the procedure leaves.
+
+```hen
+() {
+    if not OK {
+        defer QuitResources();
+    }
+    return;    # -- QuitResources() runs here, if it was deferred
+}
+```
+
+When several calls are deferred, they run in **reverse** order: the last
+one deferred runs first. What is set up later usually depends on what was
+set up earlier, so it is undone first.
+
+```hen
+() {
+    ^data a: = open_device();
+    defer close_device(a:);       # -- runs second
+    ^data b: = start_transfer(a:);
+    defer stop_transfer(b:);      # -- runs first
+}
+```
+
+:::{admonition} Design note
+:class: design
+
+Whether `defer` belongs to the procedure or to the nearest block is under
+discussion. See [Design Notes](design_notes.md#defer).
+:::
 
 ## Kinds of procedure
 
@@ -327,6 +377,8 @@ proc bar as coroutine (foo);     # -- foo is a coroutine: its state is copied to
 The last line says outright what `proc bar as foo;` does under the hood.
 
 :::{seealso}
+- [Error Handling](error_handling.md) for `&Error` and `try`.
+- [Destructuring](destructuring.md) for taking a returned struct apart.
 - [Attributes](attribute.md) for `.pure` and `.seal`.
 - [Control Flow](control_flow.md) for `then`.
 - [Macro Programming](macro.md#running-logic-at-compile-time) for running a
@@ -340,5 +392,4 @@ The last line says outright what `proc bar as foo;` does under the hood.
   procedure to another.
 - Whether parameters can be changed inside the procedure, and whether that
   changes the caller's value.
-- Several return values.
 :::

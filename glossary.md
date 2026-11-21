@@ -67,6 +67,23 @@ Procedure automation
 Method
 : A procedure that is called on an object automation, as `value.method()`.
 
+Destructuring
+: Taking a struct apart into separate variables, by order with `var { }` or
+  by name with `var ${ }`. See [Destructuring](destructuring.md).
+
+Match procedure
+: The pure procedure an enum of a non-integer type uses to compare its
+  values. See [Complex Types](complex_types.md#enums-of-other-types).
+
+## Errors
+
+Error
+: The built-in struct for errors, holding one 32-bit `code`. See
+  [Error Handling](error_handling.md).
+
+Panic
+: The program stopping because an error was not handled.
+
 ## Memory
 
 Static array

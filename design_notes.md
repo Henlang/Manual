@@ -350,7 +350,7 @@ attributes.
 return values after them, code in the braces. `proc foo as () {}` gives it a
 name. `then` replaces the braces for a single statement. `void` can be left
 out, and parameters can be unnamed. `$1`, `$2` ... reach the parameters and
-`$0` the first return value. A return value can be named. `return` is only
+`$0` the return value. The return value can be named. `return` is only
 needed when nothing else sets the return value. `proc foo as ();` declares
 the signature only. `() {}();` runs an unnamed procedure. The semicolon after
 the closing brace is optional.
@@ -539,6 +539,109 @@ is not object-oriented: object automations are data with procedures
 attached, and private data is a compile-time rule only, with no runtime
 cost.
 
+### One return value
+
+**Status:** Settled
+
+**Decision:** A procedure has at most one return value, and `$0` is it. To
+give back several values, return a struct and
+[destructure](destructuring.md) it.
+
+### return and yield
+
+**Status:** Settled
+
+**Decision:** `return` and `yield` leave the procedure directly around
+them, never an outer one.
+
+### Destructuring
+
+**Status:** Settled
+
+**Decision:** `var { real x; real y } = foo();` takes a struct apart by
+order. `_` skips a member, and the list can stop early. `var ${ real r $x; }`
+takes members by name; every variable needs a `$` target, and `_` cannot be
+used. Struct members can be unnamed (`real _;` or `real;`) and are then
+reachable only through basic destructuring.
+
+### Error handling
+
+**Status:** Settled, with recommendations
+
+**Decision:** `errn` is removed. `Error` is a built-in struct with one
+32-bit `code`. `&Error` after the return type means "may return an error".
+The caller handles it with `try value`, `try other()`, or
+`try(Error e) { }`. An unhandled error stops the program. Custom errors
+inherit from `Error`, with `Error` first. `$-1` is proposed for the error
+value.
+
+**On custom errors:** keep `# inherit Error;` as the rule, rather than "any
+struct that starts with a 32-bit integer". With the loose rule, every struct
+that happens to start with a `sint` is an error type by accident, such as
+`Pos { sint x; sint y; }`, and the compiler cannot tell a mistake from an
+intent. With `# inherit Error;` the intent is written down, it costs
+nothing at runtime, and the struct is laid out exactly the same.
+
+**On `$-1`:** it fits. `$` numbers already follow position, the error is
+"before" the return value, and it reads as one token. The highlighter
+treats it as one.
+
+**On "nothing under the hood":** the check the compiler adds for an
+unhandled error is the same `if` you would have written by hand, so the
+claim holds. It is worth saying in the manual exactly what happens on a
+panic (stop, report, or a handler you can set), since drivers often cannot
+simply stop.
+
+### Enums
+
+**Status:** Settled
+
+**Decision:** Integer enums behave like C, with explicit values allowed
+(`FAILURE = -1`). An enum of any other type needs a pure match procedure,
+`# .match (T, T) bool { }`, taking two values or pointers to them. The
+compiler does not check uniqueness.
+
+### defer
+
+**Status:** Settled, with one recommendation still open
+
+**Decision:** `defer` puts off a statement or block until the scope is
+left. Deferred calls run in **reverse order**, last deferred first
+(confirmed; the concept design first said "in the same order").
+
+**Why reverse:** Go, Zig, Swift and D all do it, because what you set up
+later usually depends on what you set up earlier.
+
+```hen
+^data a: = open_device();
+defer close_device(a:);
+^data b: = start_transfer(a:);
+defer stop_transfer(b:);    # -- must run before close_device
+```
+
+In order, the device closes while the transfer still uses it.
+
+**Decide which scope.** The example defers inside an `if` and expects the
+call to run when the procedure returns.
+
+| `defer` belongs to | Example works? | Cost |
+|--------------------|----------------|------|
+| the procedure (Go) | yes | a hidden runtime flag or list, to remember which defers actually ran |
+| the nearest block (Zig, Swift) | no: the call runs at the `}` of the `if` | none: the compiler places each call at the block's exits |
+
+Block scope fits "nothing under the hood" better. With it, the example is
+written by deferring outside the `if` and testing inside:
+
+```hen
+() {
+    bool failed = not OK;
+    defer { if failed then QuitResources(); }
+    return;
+}
+```
+
+The manual currently documents the procedure form, as in the example.
+
 ## Open questions
 
 These need an answer before the pages that mention them can be finished.
@@ -664,16 +767,14 @@ These need an answer before the pages that mention them can be finished.
 
 28. **Writing through a guarded `Pointer`.** When `Var pz: = py:;` wraps a
     read-only pointer and the program writes through it, what happens at
-    runtime: an `errn`, or the program stops?
+    runtime: an `Error`, or the program stops?
 
 29. **`proc bar;`** A procedure declared with no value. Is it a procedure
     variable that starts empty, like a zero pointer? What happens when it is
     called before it is given a procedure?
 
-30. **Several return values.** `$0` is the first return value and `$1` the
-    first parameter. If a procedure returns two values, the second return
-    value cannot be `$1`. Are several return values allowed, and if so how
-    are they numbered?
+30. **Answered.** A procedure has one return value. (See
+    [One return value](#one-return-value).)
 
 31. **Changing parameters.** The examples assign `$1 = 10;`. Is a parameter
     a local copy that can be changed freely, and is the caller's value left
@@ -739,3 +840,48 @@ These need an answer before the pages that mention them can be finished.
 46. **Procedure automations and procedure kinds.** Can the procedures
     behind one name be of different kinds, for example one `@(.pure)` and
     one regular? Can a procedure automation be piped?
+
+47. **`i032` or `s032`?** The new designs write `i032 code;`,
+    `enum i032` and `enum i064`. Everywhere else signed integers are
+    `sNNN`. Is `i` a new name for signed integers, or a slip? The manual
+    keeps `s032`.
+
+48. **`which` and `when`.** They appear once, in a `try` block:
+    `which e.code when FAILURE { # set 0; } ;`. Is this a general way of
+    choosing by value (like `switch`)? Can it have several `when`, an
+    `else`, and what is the `;` at the end for?
+
+49. **`# set` in a `try` block.** It gives the expression its value, because
+    `return` and `$0` would mean the procedure. Is `# set` the final
+    spelling? It is a compiler instruction doing runtime work, which nothing
+    else does.
+
+50. **`try` with a custom error.** Can it be `try(FileError e) { }`, and
+    what happens if the error that comes back is a different custom type?
+
+51. **`try other()` on a value.** For `bar() try foo();`, `bar` returns
+    nothing. For a call that returns a `sint`, must the procedure after
+    `try` return a `sint` too?
+
+52. **Separators in destructuring.** The concept design mixes them:
+    `var { real r; sint _, sint _, real s }`. The manual uses `;`
+    throughout. Confirm.
+
+53. **Too few values.** `return {7.5, 2.2};` is used for structs with four
+    and five members, some of them `bool` or `sint`. Do the rest become
+    zero, as with arrays? In
+    `struct {bool a; bool b; real x; real y; sint z}` the two values would
+    go to `a` and `b`, not `x` and `y`. The manual gives every member a
+    value.
+
+54. **Types in destructuring.** Every variable is written with its type
+    (`real x`). Since `var` is in front, can the type be left out:
+    `var { x; y } = foo();`?
+
+55. **What the enum match procedure is for.** Is it used to compare a value
+    against the enum's values, for example in `which` / `when`? And does
+    `string.compare` return `true` for equal?
+
+56. **What a panic does.** An unhandled error "either crashes the program or
+    reports". Which one, and can a program choose? A driver usually cannot
+    simply stop.
