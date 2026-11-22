@@ -13,3 +13,18 @@ Please check
 - Pointer difference: does p: - q: count in bytes, like offset, or in elements, like C?
 
 These are new open questions 87–96, along with the six detail items above and reaching an element as y[2][5].
+
+---
+
+When passing pointer address it requires wrap in bracket if it is an option in ternary operator. optional everywhere else.
+```
+sint s;
+^sint p := ptrof(s);
+^sint q := (p:); # -- optional wrap
+proc foo as (^sint p) {
+
+};
+
+foo((p:)); # -- optional wrap
+^sint x = true ? (p:) : (q:); # -- required wrap
+``` 
