@@ -1,11 +1,15 @@
-a. Loops. There is no while, for, break or continue. This is the biggest gap.
-b. Operators. They are used in examples but never defined, including the bitwise ones and precedence.
-c. Integer overflow. Does it wrap, trap, or something else?
-d. Procedure pointers, for callbacks and driver tables.
-e. Atomics and memory fences, which drivers need even without data-race safety.
-f. Exporting and calling conventions. # import label brings labels in, but nothing yet sends them out to C.
-g. Variadic procedures, to call printf-style C functions.
-h. Interrupt handlers and section placement.
-i. Bit fields.
-j. alignof and byte order.
-k. Runtime read-only values, like a const char * parameter.
+1. Going to a smaller type, like s016 x = some_s032; or sint i = 2.7;. Is it automatic, or does it need cast? The rules so far only cover going up.
+2. How arrays and structs are passed to procedures. By copy or by address, and can the procedure change the caller's array?
+3. Integer division. Does -7 / 2 give -3 or -4, and what does dividing by zero do?
+4. == on structs.
+5. main's arguments and exit code.
+6. Module variables set by a call, like sint x = foo(); at the top of a module.
+
+Please check
+
+- Unsigned to signed can change the value. A large u032 doesn't fit in an s032. Either u032 + s032 gives s064, or the debug overflow check catches it. Which do you want?
+- Same width, different signs. I read u032 + s016 as "larger first, then signed", giving s032. Is that right?
+- Pointer to integer: I wrote it as u064 n = cast(p:); and ^sint q: = cast(n);.
+- Pointer difference: does p: - q: count in bytes, like offset, or in elements, like C?
+
+These are new open questions 87–96, along with the six detail items above and reaching an element as y[2][5].

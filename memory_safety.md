@@ -60,6 +60,10 @@ Data-race safety is not a goal for now. Synchronising threads is left to
 coding conventions and the program's architecture. The discussion stays
 open, in case Hen finds good ways to help.
 
+Hen has no atomics yet either. For now they come from libraries. When Hen
+supports them, it will probably be through attributes or compiler
+instructions.
+
 :::{seealso}
 - [Pointers](pointer.md)
 - [High-Level Types](high_level_types.md)

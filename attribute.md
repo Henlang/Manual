@@ -52,6 +52,13 @@ naming the member alone sets it to `true`.
 | `.pack`      | boolean | On a struct: no padding between members. See [Complex Types](complex_types.md#packing-and-alignment). |
 | `.align`     | number  | On a struct: the boundary it starts on, in bytes. |
 | `.untag`     | boolean | On a union: no hidden tag; you track the member in use. See [Complex Types](complex_types.md#tagged-by-default). |
+| `.step`      | number  | On a range: the fixed step. See [Ranges](range.md#changing-the-step). |
+| `.iterate`   | procedure | On a range: gives the next value from the current one. |
+| `.once`      | boolean | On a `loop`: run the body once before the first test. See [Loops](loop.md#running-at-least-once). |
+| `.wrap`      | boolean | On an integer: wrap on overflow instead of panicking. See [Operators](operator.md#integer-overflow). |
+| `.ro`        | boolean | Read-only while the program runs. Applies to what follows: `@(.ro) ^data` the pointer, `^@(.ro) data` the data. See [Procedures](procedure.md#read-only-parameters). |
+| `.inline`    | boolean | On a procedure: a request to inline it. See [Procedures](procedure.md#asking-for-inlining). |
+| `.noreturn`  | boolean | On a procedure: it never returns, and the compiler checks. See [Procedures](procedure.md#procedures-that-never-return). |
 | `.override`  | boolean | In an automation: replaces the part it inherited. See [Automations](automation.md#building-on-a-built-in-allocator). |
 | `.from`      | string  | On `cast`: the type to pass through. See [Casting](cast.md#changing-how-a-cast-is-done). |
 | `.type`      | string  | On `cast`: the kind of cast, such as `"bitcasting"`. See [Casting](cast.md#changing-how-a-cast-is-done). |

@@ -52,6 +52,32 @@ with padding between members where needed. Attributes change that.
 } y;
 ```
 
+### Bit fields
+
+Hen has [types smaller than a byte](primitive_types.md#sub-byte-integers).
+When several of them sit next to each other in a struct, the compiler
+squeezes them into as few bytes as it can, and does the bit work for you.
+
+```hen
+type Flags as struct {
+    b001 ready;
+    s003 mode;
+    s004 level;
+};
+
+sizeof(Flags);    # -- 1 byte
+
+Flags f;
+f.ready = true;    # -- masking and shifting done under the hood
+```
+
+The **first member goes in the lowest bits**. In `Flags`, `ready` is bit 0,
+`mode` bits 1 to 3, and `level` bits 4 to 7. That makes a struct like this
+safe to lay over a hardware register.
+
+A bit field has no address of its own, so `ptrof(f.mode)` is a compile
+error.
+
 ## Union
 
 A union holds **one** of its members at a time. All members share the same
@@ -176,6 +202,25 @@ type Dim as struct {
 
 `Dim` holds `x`, `y`, `b`, `w`, `h` and `c`, in that order.
 
+### Naming a base type
+
+The first struct to inherit can be written after `as`, in place of
+`struct`. These two are the same:
+
+```hen
+type MyError as Error {
+    sint id;
+};
+
+type MyError as struct {
+    # inherit Error;
+    sint id;
+};
+```
+
+The base type goes in as if `# inherit` were the first member. Only one type
+can be written this way. Any others use `# inherit`.
+
 ### Casting to an inherited type
 
 A struct can be [cast](cast.md) to any type it inherits from. The compiler
@@ -196,7 +241,6 @@ where they came from.
 :::{admonition} To be written
 :class: todo
 
-- Sub-byte members (bit fields) inside a struct.
 - What happens when two inherited structs have a member with the same name.
 :::
 

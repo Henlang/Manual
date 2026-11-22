@@ -62,6 +62,15 @@ Leave the size out and the compiler sets it from the number of values.
 [sint]   h = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};    # -- shortcut for the same
 ```
 
+## Arrays of arrays
+
+An array can hold arrays. The outer size comes first.
+
+```hen
+[10 [20 data]] y;    # -- 10 arrays of 20 data each
+[[data]] x;          # -- sizes taken from the values
+```
+
 ## Strings in arrays
 
 A string copied into an array does **not** bring a null terminator with it,
@@ -74,7 +83,7 @@ and the array does not make room for one.
 | `[data] s = "Hello World" 0;` | 12 bytes: the text, then room for a terminating `0` |
 
 The last form is Hen's way of asking for a terminator without writing it
-into the string.
+into the string. Only `0` can follow a string.
 
 :::{tip}
 Add the terminator when the text goes to C code, or anywhere the length may
@@ -163,5 +172,5 @@ proc get as () Array<sint> {
 :class: todo
 
 - Reading elements and the rules for out-of-range indexes.
-- Arrays of arrays.
+- Reaching an element of an array of arrays (`y[2][5]`).
 :::

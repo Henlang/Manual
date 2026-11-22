@@ -47,6 +47,20 @@ Type cast
 : A conversion written with the type's name, `Pos(d)`. It only works
   between related types. See [Casting](cast.md).
 
+Base type
+: The struct written after `as` in `type MyError as Error { }`. It is
+  inherited as if `# inherit` were the first member. See
+  [Complex Types](complex_types.md#naming-a-base-type).
+
+Bit field
+: A struct member smaller than a byte. The compiler packs neighbouring ones
+  into as few bytes as it can. See
+  [Complex Types](complex_types.md#bit-fields).
+
+Wrap
+: On overflow, carry on from the other end of the type's range. Asked for
+  with `@(.wrap)`. See [Operators](operator.md#integer-overflow).
+
 Inherit
 : Place the members of one struct directly inside another, with
   `# inherit`. Nothing happens at runtime. See
@@ -129,6 +143,17 @@ Source of truth
 : Whoever the compiler believes about a value. Normally the compiler itself;
   after a `cast`, you. See [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know).
 
+## Control
+
+Loop
+: Code that runs again and again: `for` over a known range, `loop` while a
+  condition holds. See [Loops](loop.md).
+
+Label
+: In code, a name for a place, a loop or a block, used by `goto`, `break`,
+  `continue` and `defer`. See [Loops](loop.md#labels). Not the same as a
+  label in `# import label`, which is a name in a binary.
+
 ## Procedures
 
 Procedure
@@ -146,6 +171,17 @@ Seal procedure
 Pure procedure
 : A procedure that behaves like a mathematical function: same parameters,
   same result, nothing else changed. Marked `@(.pure)`.
+
+Procedure pointer
+: A variable that holds a procedure's address. `proc` itself is one. See
+  [Procedures](procedure.md#procedure-pointers).
+
+Procedure table
+: A struct of procedure pointers. Drivers fill one in so the rest of the
+  system can call them without knowing which driver it is.
+
+Variable arguments
+: Any number of arguments of any type, taken with `__varg`, like C's `...`.
 
 Coroutine
 : A procedure that saves its state at each `yield` and carries on from

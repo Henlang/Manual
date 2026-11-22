@@ -83,6 +83,55 @@ is written `()`.
 | `(real a, data b) void` | `a` and `b` | nothing |
 | `() sint a` | none | one `sint`, named `a` |
 
+### Default values
+
+A parameter can have a default. It is used when the call leaves the
+parameter out.
+
+```hen
+proc foo as (sint x = 1, sint y) {}
+
+foo(2);    # -- x is 1, y is 2
+```
+
+As with [templates](template.md#default-values), the values in a call fill
+the parameters **without** a default first.
+
+To set particular parameters, name them with a dot:
+
+```hen
+proc bar as (sint x, sint y = 2, sint z) {}
+
+bar(.x=4, .z=0);    # -- y is 2
+```
+
+### Read-only parameters
+
+`@(.ro)` makes something read-only while the program runs. Like every
+attribute, it applies to what comes **directly after** it. On a pointer,
+that gives three choices:
+
+| Written as | Read-only | C |
+|------------|-----------|---|
+| `@(.ro) ^data p` | the pointer: it keeps pointing at the same place | `char * const p` |
+| `^@(.ro) data p` | the data it points to | `const char * p` |
+| `@(.ro) ^@(.ro) data p` | both | `const char * const p` |
+
+```hen
+proc show as (^@(.ro) data text) {
+    text = 0c"A";    # -- compile error: the data is read-only
+}
+```
+
+:::{tip}
+`^@(.ro) data` is the one to use for a parameter that only reads what it
+is given. It promises the caller that their data will not change.
+:::
+
+Variables are read-write by default. A variable that is never written is
+optimised by the compiler anyway, so `.ro` is mostly useful on parameters,
+where it is a promise to the caller.
+
 ### Unnamed parameters
 
 A parameter can be given as a type only, without a name.
@@ -148,6 +197,34 @@ proc c as () sint z then z = 0;
 - the return value is set through `$0`, or
 - the return value is set through its name.
 
+### Procedures that never return
+
+`@(.noreturn)` marks a procedure that never comes back to its caller, such
+as one that stops the program. The compiler checks that it cannot return.
+
+```hen
+proc halt as @(.noreturn) () {
+    loop {}
+}
+```
+
+### Asking for inlining
+
+`@(.inline)` asks the compiler to put the procedure's code where it is
+called, instead of calling it. It is a request: the compiler already
+inlines on its own, and may not honour it when another choice is better.
+
+```hen
+proc square as @(.inline) (sint) sint then return $1 * $1;
+```
+
+### Variables that keep their value
+
+Hen has no local variable that keeps its value between calls, like C's
+`static` inside a function. Declare the variable at the top of the module
+instead. Unless it is [exported](module.md#exporting-labels), it stays
+private to the module.
+
 ### return and yield leave the nearest procedure
 
 `return` and `yield` always leave the procedure **directly** around them,
@@ -206,6 +283,8 @@ proc main as () {    # -- the same, written out
 
 `defer` puts off a statement or a block until the procedure leaves. Every
 deferred call runs just before the exit, however the procedure leaves.
+`if` blocks and loops do not change that: a `defer` inside them still
+belongs to the procedure.
 
 ```hen
 () {
@@ -229,11 +308,131 @@ set up earlier, so it is undone first.
 }
 ```
 
+### Deferring to a block
+
+To run a deferred call at the end of a particular block instead, give the
+block a [label](loop.md#labels) and name it after `defer`.
+
+```hen
+proc foo as () {
+    label outer::loop {
+        label check::if ready {
+            if a then defer close_a();          # -- when foo leaves
+            if b then defer check close_b();    # -- at the end of this if
+            if c then defer outer close_c();    # -- when the loop ends
+        }
+        if done then break outer;
+    }
+}
+```
+
+On a loop, the deferred call runs **once**, when the loop ends, never at the
+end of each pass.
+
+A deferred call runs however the block is left: by reaching its `}`, by
+`break`, or by a `goto` to a label outside it.
+
+```hen
+label check::if ready {
+    open_port();
+    defer check close_port();
+
+    if failed then break check;    # -- close_port() runs
+    if retry then goto start;      # -- close_port() runs
+}                                  # -- close_port() runs
+```
+
+## Procedure pointers
+
+`proc` is a kind of pointer: a `proc` variable holds a procedure's address,
+just like a function pointer in C. `^proc` is never needed.
+
+| Written as | Holds |
+|------------|-------|
+| `proc x;` | a procedure with an unknown signature |
+| `proc(()) x;` | a procedure that takes and returns nothing |
+| `proc((sint, data) bool) x;` | a procedure with that signature |
+
+The signature goes in the [explicit form](#writing-the-kind-out),
+`proc ( ... )`, so a signature such as `()` is written `proc(())`.
+
+```hen
+proc(()) handler = tidy;    # -- = : the variable can change later
+handler();
+```
+
+A signature can be named with `type`. This is C's
+`void (*proc_ptr)(int, char);`:
+
+```hen
+type ProcPtr as proc((sint, data));
+```
+
+### Callbacks
+
+A procedure can take another procedure as a parameter:
+
+```hen
+proc run_twice as (proc(()) p) {
+    p();
+    p();
+}
+```
+
+:::{note}
+`proc p` with no signature can be stored and passed on, but not called: the
+compiler does not know what to pass. Give the signature to call it.
+:::
+
+### Tables of procedures
+
+A struct of procedure pointers is how a driver tells the rest of the system
+what it can do. Each driver fills in the same struct with its own
+procedures, and the caller uses the table without knowing which driver is
+behind it.
+
+```hen
+type FileOps as struct {
+    proc((^data, sint) sint) read;
+    proc((^data, sint) sint) write;
+};
+
+FileOps uart = {.read = uart_read, .write = uart_write};
+
+uart.read(buffer:, 16);
+```
+
+## Variable arguments
+
+`__varg` takes any number of arguments of any type, like C's `...`. It is
+needed to call C procedures such as `printf`.
+
+```hen
+proc foo as (__varg) {};
+proc bar as (sint, __varg) {};
+```
+
+Inside the procedure it can be read as in C:
+
+```hen
+proc foo as (__varg v) {
+    sizeof(v);
+    var x = cast<sint>(offset(v, 0));
+}
+```
+
+When it can, the compiler also tells the procedure more:
+
+```hen
+v.number_of_params;
+v.params[0].type_size;
+```
+
 :::{admonition} Design note
 :class: design
 
-Whether `defer` belongs to the procedure or to the nearest block is under
-discussion. See [Design Notes](design_notes.md#defer).
+The name `__varg` is not final. See
+[Design Notes](design_notes.md#variable-arguments).
 :::
 
 ## Kinds of procedure
@@ -303,8 +502,8 @@ Read it as: take `4`, double it, add 25, then sum it with `7`.
 :::{admonition} Design note
 :class: design
 
-`|` is also the usual symbol for bitwise *or*, which drivers use all the
-time. The manual recommends `|>` for piping. See
+Bitwise operations now live in the [`asm` module](operator.md#bitwise-operations-the-asm-module),
+so `|` is free. Whether to pipe with `|` or `|>` is still open. See
 [Design Notes](design_notes.md#the-pipe-operator).
 :::
 
@@ -396,6 +595,7 @@ The last line says outright what `proc bar as foo;` does under the hood.
 - [Destructuring](destructuring.md) for taking a returned struct apart.
 - [Attributes](attribute.md) for `.pure` and `.seal`.
 - [Control Flow](control_flow.md) for `then`.
+- [Loops](loop.md#labels) for labels.
 - [Macro Programming](macro.md#running-logic-at-compile-time) for running a
   procedure at compile time.
 :::
@@ -403,8 +603,7 @@ The last line says outright what `proc bar as foo;` does under the hood.
 :::{admonition} To be written
 :class: todo
 
-- Procedure variables declared with `proc bar;`, and assigning one
-  procedure to another.
+- Calling a procedure pointer that was never given a procedure.
 - Whether parameters can be changed inside the procedure, and whether that
   changes the caller's value.
 :::

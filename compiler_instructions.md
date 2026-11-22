@@ -9,6 +9,7 @@ Instructions are carried out during compilation.
 |--------------|---------|----------|
 | `# --`       | [comment](comment.md) | |
 | [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `label`, `if` |
+| [`# export`](#export)     | send labels out of the module | `label` |
 | [`# line`](#line)         | line management | `set` |
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
 | [`# redefine`](#redefine) | redefine a [type default](platform.md#redefining-a-type-default) | |
@@ -221,6 +222,47 @@ Three constructs contain the word `if`. They do different jobs.
 | [`if`](control_flow.md#if) | decides while the program **runs** |
 | [`# run if`](macro.md#run-if) | runs logic while the program **compiles** |
 | `# import if` | selects which code is **imported** |
+:::
+
+## export
+
+`# export label` makes labels of this module available outside it, to
+other modules and to C.
+
+```hen
+sint x;
+proc foo as () {};
+
+# export label x;
+# export label foo;
+```
+
+Several labels can go in one list:
+
+```hen
+# export label {
+    foo;
+    x;
+};
+```
+
+Types and labels that an exported label depends on are exported with it.
+To export only a type, export an empty label of it. The empty label is
+dropped, and the type is kept:
+
+```hen
+type My as struct {};
+
+# export label {
+    My _;
+};
+```
+
+When an exported feature has no C equivalent, such as a procedure that can
+return an [error](error_handling.md), Hen generates wrapper structs for C.
+
+:::{seealso}
+[import label](#import-label), the other direction.
 :::
 
 ## line

@@ -34,6 +34,21 @@ name as one of yours, or as one from another module imported the same way,
 the two collide. Use `as` unless the module is small and well known.
 :::
 
+## Exporting labels
+
+A module chooses what others can use with
+[`# export label`](compiler_instructions.md#export):
+
+```hen
+proc random_sint as () sint {};
+
+# export label random_sint;
+```
+
+Everything in a module is **private** unless it is exported. The one
+exception: when an exported label depends on something, such as a type in
+its signature, that is exported with it.
+
 :::{note}
 `# import module` is one of the `# import` family of
 [compiler instructions](compiler_instructions.md#import). The others bring in
@@ -51,7 +66,7 @@ Importing is now a compiler instruction. See
 :::{admonition} To be written
 :class: todo
 
-- How a module is written and how it exports labels.
+- How a module is written.
 - How module names are resolved (`"math"` versus `"std::math"`).
 - What happens when two labels clash: an error, or does one win?
 :::

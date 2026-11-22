@@ -8,7 +8,7 @@ A range creates a sequence of values without listing them one by one. Write
 ```
 
 A range value is a series of items. It can be used to initialize an array,
-and it can be used in a `for` loop.
+and it can be used in a [`for` loop](loop.md#for).
 
 ## Where a range stops
 
@@ -28,27 +28,27 @@ the range stops.
 1..>20;             # -- stops at the first value greater than 20
 ```
 
-## Changing the step with of
+## Changing the step
 
-`of` gives context to the expression before it. On a range, it changes how
-the range moves from one value to the next.
+Attributes in front of a range change how it moves from one value to the
+next.
 
 ### The step shortcut
 
 For a fixed step, set `.step`:
 
 ```hen
-0..20 of (.step=2);    # -- every second number
+@(.step=2) 0..20;    # -- every second number
 ```
 
 ### The explicit form
 
-`.step` is a shortcut for replacing the `iterate` callback, which works out
-the next value from the current one. The line below does the same as the
+`.step` is a shortcut for `.iterate`: a procedure that takes the current
+value and gives back the next one. The line below does the same as the
 shortcut:
 
 ```hen
-0..20 of(.iterate (.next = .current + 2));
+@(.iterate=(sint) sint { return $1 + 2; }) 0..20;
 ```
 
 :::{tip}
@@ -66,11 +66,14 @@ at the first value past it.
 :class: todo
 
 - Initializing an array from a range.
-- `for` loops over a range.
 - Ranges of non-integer values.
 :::
 
 :::{seealso}
 - [Literals](literal.md) for numeric values.
-- [Control Flow](control_flow.md)
+- [Loops](loop.md)
+:::
+
+:::{note}
+`of` is gone. `0..20 of (.step=2)` is now `@(.step=2) 0..20`.
 :::

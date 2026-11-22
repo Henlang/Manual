@@ -6,23 +6,30 @@ A quick reference to every reserved word and symbol in this manual.
 
 | Keyword  | Used for | See |
 |----------|----------|-----|
-| `and`    | combine conditions | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `alignof` | alignment of a type | [Macro Programming](macro.md#macro-keywords) |
+| `and`    | both conditions | [Operators](operator.md#logic) |
 | `as`     | bind a constant, name a module | [Macro Programming](macro.md#constants-and-type-aliases) |
+| `break`  | leave a loop, a `when`, or a labelled block | [Loops](loop.md#break-and-continue) |
 | `cast`   | convert a value, map a struct, or describe unknown memory | [Casting](cast.md) |
 | `coroutine` | procedure that keeps its state between calls | [Procedures](procedure.md#coroutines) |
+| `continue` | go on with the next pass of a loop | [Loops](loop.md#break-and-continue) |
+| `countof` | number of elements in an array | [Macro Programming](macro.md#macro-keywords) |
 | `else`   | the other branch | [Control Flow](control_flow.md#if) |
-| `defer`  | run at the end of the procedure | [Procedures](procedure.md#defer) |
+| `defer`  | run at the end of the procedure, or of a labelled block | [Procedures](procedure.md#defer) |
 | `enum`   | set of allowed values | [Enums](enum.md) |
+| `for`    | loop over a range or an array | [Loops](loop.md#for) |
 | `from`   | name the binary in `# import label` | [Compiler Instructions](compiler_instructions.md#import-label) |
+| `goto`   | jump to a label | [Loops](loop.md#labels) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
 | `isdef`  | test whether a name is defined | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `label`  | name a place, a loop or a block | [Loops](loop.md#labels) |
+| `loop`   | loop while a condition holds, or forever | [Loops](loop.md#loop) |
 | `offset` | move a pointer, or reach into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
-| `of`     | give context to the expression before it | [Ranges](range.md#changing-the-step-with-of) |
 | `or`     | either condition; in an enum, join a label and a literal | [Enums](enum.md#labels-and-literals-together) |
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
-| `not`    | negate a condition | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `not`    | negate a condition; `!` also works | [Operators](operator.md#logic) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
 | `struct` | group of members | [Complex Types](complex_types.md#struct) |
@@ -33,6 +40,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `union`  | members sharing storage | [Complex Types](complex_types.md#union) |
 | `var`    | infer the exact type | [Variables](variable.md#type-inference) |
 | `which`, `when` | choose by value, like `switch` | [Control Flow](control_flow.md#which-and-when) |
+| `xor`    | exactly one condition | [Operators](operator.md#logic) |
 | `Var`    | infer the high-level type | [High-Level Types](high_level_types.md#var-and-var) |
 | `yield`  | hand back a value and save the coroutine's state | [Procedures](procedure.md#coroutines) |
 
@@ -42,7 +50,8 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 `macro` is gone: `macro foo();` is now `# run foo();` and `macro if` is now
 `# run if`. `# automation` is now `# macro object`.
 `# include` is now `# import`, and `# import file data` is now
-`# import binary`.
+`# import binary`. `of` is gone: `0..20 of (.step=2)` is now
+`@(.step=2) 0..20`.
 :::
 
 :::{note}
@@ -60,6 +69,8 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `rNNN` | real number | [Primitive Types](primitive_types.md#real-numbers) |
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
 | `void` | special type | [Special Types](other_types.md) |
+| `__varg` | any number of arguments | [Procedures](procedure.md#variable-arguments) |
+| `proc`, `proc(())` | procedure pointer | [Procedures](procedure.md#procedure-pointers) |
 | `Error` | built-in error struct (high-level) | [Error Handling](error_handling.md#the-error-type) |
 | `ArrayView` | a view into an array | [High-Level Types](high_level_types.md) |
 | `<type T>`, `Box<sint>` | template | [Templates](template.md) |
@@ -87,6 +98,7 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `# error` | stop compilation | [Compiler Instructions](compiler_instructions.md#error) |
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
+| `# export label` | send labels out of the module | [Compiler Instructions](compiler_instructions.md#export) |
 | `# run`, `# run if` | run code while compiling | [Macro Programming](macro.md#running-logic-at-compile-time) |
 | `# inherit` | place another struct's members inside this one | [Complex Types](complex_types.md#inheriting-a-struct) |
 | `# macro object` | object automation: data with its methods | [Automations](automation.md#object-automations) |
@@ -102,6 +114,18 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | Symbol | Meaning | See |
 |--------|---------|-----|
 | `{ }` | block | [Control Flow](control_flow.md#block-form) |
+| `+ - * /` | arithmetic | [Operators](operator.md#arithmetic) |
+| `++` `--` | add or subtract one | [Operators](operator.md#adding-or-subtracting-one) |
+| `+=` `-=` `*=` `/=` | do it to the same variable | [Operators](operator.md#doing-it-to-the-same-variable) |
+| `==` `!=` `<` `>` `<=` `>=` | comparison | [Operators](operator.md#comparison) |
+| `!` | not | [Operators](operator.md#logic) |
+| `? :` | choose a value | [Operators](operator.md#choosing-a-value) |
+| `-x` | negate | [Operators](operator.md#arithmetic) |
+| `[10 [20 data]]` | array of arrays | [Static Arrays](array.md#arrays-of-arrays) |
+| `->` | the variable of a `for` loop | [Loops](loop.md#for) |
+| `'` | divides the parts of a `loop` | [Loops](loop.md#a-step-and-loop-variables) |
+| `::` | attach a label to a loop or block | [Loops](loop.md#naming-a-loop) |
+| `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |
 | `void(_)` | uninitialized value | [Variables](variable.md#uninitialized-variables) |
 | `0x` `0b` `0o` `0u` `0c` | literal prefixes | [Literals](literal.md) |

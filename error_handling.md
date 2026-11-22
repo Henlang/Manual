@@ -70,6 +70,18 @@ type LibraryError as struct {
 };
 ```
 
+The [base type shortcut](complex_types.md#naming-a-base-type) is shorter:
+
+```hen
+type BookError as Error {
+    [20 d008] name;
+};
+
+type LibraryError as BookError {
+    u032 id;
+};
+```
+
 ## Returning an error
 
 `&` and an error type after the return type means "may return this error

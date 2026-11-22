@@ -7,6 +7,22 @@ s032 x;
 s064 y = 10;
 ```
 
+## Several at once
+
+Variables of the same type can share one declaration. Each can have its
+own value.
+
+```hen
+real x, y, z;
+sint p = 4, q = 7, r;    # -- r is 0
+^sint a, b, c;           # -- all three are pointers
+```
+
+:::{note}
+Unlike C, the type covers every name. In C, `int *a, b, c;` makes only `a`
+a pointer. In Hen, `^sint a, b, c;` makes all three pointers.
+:::
+
 ## Zero by default
 
 Variables are **zero-initialized** by default. In the example above, `x`

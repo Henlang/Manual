@@ -238,6 +238,29 @@ type.
 [Templates](template.md) for the `<sint>` in `offset<sint>`.
 :::
 
+### Comparing pointers
+
+Two pointers can be subtracted and compared.
+
+| Written as | Gives |
+|------------|-------|
+| `p: - q:` | how far apart they are, always an `s064` |
+| `p: < q:` | whether `p` comes first, always a `bool` |
+
+```hen
+s064 distance = end: - start:;
+if start: < end: then copy();
+```
+
+### Pointers and integers
+
+A pointer converts to an integer, and back:
+
+```hen
+u064 n = cast(p:);       # -- the address as a number
+^sint q: = cast(n);      # -- and back to a pointer
+```
+
 ## Losing information
 
 The compiler tracks what kind of memory a pointer points at: the stack, the

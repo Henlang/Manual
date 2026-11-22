@@ -14,6 +14,13 @@ The target of `cast` is the type it is assigned to:
 Pos p = cast(d);    # -- cast d to Pos
 ```
 
+Where there is nothing to take the type from, give it as a
+[template](template.md) argument:
+
+```hen
+var x = cast<sint>(y);
+```
+
 ## Type casts
 
 A type cast is written with the type's name, like a procedure call. It

@@ -37,7 +37,7 @@ Not every high-level type has a low-level equivalent:
 
 | Type | Is |
 |------|----|
-| `ArrayView` | a view into an array: an offset and a length |
+| `ArrayView` | a view into an array: `pos` and `len` |
 | `Allocator` | a memory allocator; see [Automations](automation.md#building-on-a-built-in-allocator) |
 | `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
 

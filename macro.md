@@ -21,6 +21,8 @@ It covers four things:
 | `isdef`  | test whether a name is defined |
 | `sizeof` | the size of a type or value |
 | `typeof` | the type of a value |
+| `alignof` | the alignment of a type, in bytes |
+| `countof` | the number of elements in an array; `countof<data>(x)` counts in elements of `data` |
 | `as`     | bind a name permanently (a constant) |
 
 ## Constants and type aliases

@@ -1,0 +1,270 @@
+# Loops
+
+Hen has two loops:
+
+| Loop | Use it when |
+|------|-------------|
+| [`for`](#for) | the range is known: a range of numbers, or the elements of an array |
+| [`loop`](#loop) | the end is not known: run until a condition is false, or forever |
+
+## for
+
+`for` runs once for every value in a [range](range.md). `->` names the
+variable that takes each value in turn.
+
+```hen
+for 1..10 -> sint i {
+    # -- i is 1, 2 ... 10
+}
+```
+
+Leave the variable out when the code does not need it:
+
+```hen
+for 0..<10 {
+    # -- runs 10 times
+}
+```
+
+The ends of the range can be variables:
+
+```hen
+sint n = 0;
+sint m = 10;
+
+for n..m -> sint i {
+}
+```
+
+### Using an existing variable
+
+Without a type after `->`, the loop assigns to a variable that already
+exists, instead of declaring a new one:
+
+```hen
+sint c;
+
+for n..m -> c {
+}
+```
+
+### Over an array
+
+Give an array, or an [`ArrayView`](high_level_types.md), instead of a range,
+and the loop goes through its elements.
+
+```hen
+[data] x = "hello";
+
+for x -> data c {
+    # -- c is each character in turn
+}
+
+[data] s = "Hello";
+
+for s -> b008 i {
+}
+```
+
+### Over the indexes of an array
+
+To work with the position as well, loop over a range of indexes.
+[`countof`](macro.md#macro-keywords) gives the number of elements.
+
+```hen
+[data] x = "hello";
+
+for 0..<countof<data>(x) -> sint i {
+    x[i] = x[i];
+}
+```
+
+:::{note}
+Array indexes start at `0`, so the range stops **before** the count:
+`0..<countof(x)`.
+:::
+
+### Changing the step
+
+The [range attributes](range.md#changing-the-step) work here too:
+
+```hen
+for @(.step=2) 1..10 {
+    # -- 1, 3, 5, 7, 9
+}
+
+for @(.iterate=(sint) sint { return $1 + 3; }) 1..20 {
+    # -- 1, 4, 7 ... 19
+}
+```
+
+## loop
+
+`loop` runs until its condition is false. With no condition, it runs
+forever.
+
+```hen
+loop {
+    # -- forever
+}
+
+sint x = 10;
+
+loop x < 20 {
+    x = x + 1;
+}
+```
+
+### Running at least once
+
+`@(.once)` runs the body once before the condition is first tested, like
+C's `do { } while`.
+
+```hen
+@(.once) loop x < 20 {
+    x = x + 1;    # -- runs at least once, whatever x is
+}
+```
+
+### A step and loop variables
+
+A `loop` can have up to three parts. When there is more than the
+condition, the condition is wrapped in `'`. Setup goes to its left, and
+the step, run at the end of each pass, to its right.
+
+| Written as | Parts |
+|------------|-------|
+| `loop condition { }` | the condition |
+| `loop 'condition' step { }` | the condition, then a step |
+| `loop setup 'condition' { }` | setup, then the condition |
+| `loop setup 'condition' step { }` | all three |
+
+```hen
+loop 'x < 20' x = x + 1 {
+}
+```
+
+Variables declared in the setup belong to the loop. They are gone once the
+loop ends.
+
+```hen
+loop sint x 'x < 20' x = x + 1 {
+}
+```
+
+A part can hold several statements, divided by `;`:
+
+```hen
+loop sint x; sint y; 'x < 20' x = x + 1; y = y + 1 {
+}
+```
+
+## break and continue
+
+`break` leaves the loop. `continue` skips the rest of the body and goes on
+with the next pass. Both work on the nearest `loop` or `for`, as in C. An
+`if` block does not count.
+
+```hen
+loop {
+    if done {
+        break;       # -- leaves the loop, not just the if
+    }
+}
+
+for 1..10 -> sint i {
+    if i == 5 then continue;
+}
+```
+
+## Labels
+
+`label` names a place in the code.
+
+```hen
+sint x = 0;
+label again;
+x = x + 1;
+if x < 10 then goto again;
+```
+
+`goto` jumps to a label. It follows C's rules, with two limits that keep
+every variable [zeroed](variable.md#zero-by-default):
+
+- it cannot jump **into** a block from outside it;
+- it cannot jump **forward past a declaration** whose variable is still in
+  scope where it lands.
+
+```hen
+goto later;    # -- compile error: skips the declaration of y
+sint y = 5;
+label later;
+y = y + 1;
+```
+
+Jumping backwards, or out of a block, is allowed. Leaving a block with
+`goto` runs the calls [deferred to it](procedure.md#deferring-to-a-block),
+just as `break` does.
+
+### Naming a loop
+
+`::` attaches a label to a loop. `break` and `continue` can then name the
+loop they mean, however deep inside other loops they are.
+
+```hen
+label outer::loop {
+    label middle::loop {
+        label inner::loop {
+            continue middle;    # -- leaves inner, carries on with middle
+        }
+        break outer;            # -- leaves middle and outer
+    }
+}
+```
+
+:::{important}
+A label attached to a loop or a block is not a `goto` target. Only `break`
+can reach it, and `continue` as well for loops.
+:::
+
+### Naming a block
+
+`break` normally ignores `if` blocks. A label makes one visible to it.
+`break` then jumps to the end of the block.
+
+```hen
+loop {
+    label check::if ready {
+        if failed then break check;    # -- to the end of this if
+        send();
+    }
+}
+```
+
+`continue` cannot name an `if`, because an `if` does not repeat.
+
+### Labels and defer
+
+`defer` also ignores `if` blocks and loops: it runs when the procedure
+leaves. Name a labelled block to tie a `defer` to it instead. See
+[Procedures](procedure.md#defer).
+
+## Loops and which
+
+A `when` in [`which`](control_flow.md#which-and-when) can also use `break`,
+to leave the `which` early. Inside a loop, that `break` leaves the `which`,
+not the loop. Name the loop to leave it:
+
+```hen
+label scan::loop {
+    which next()
+    when 0 then break scan;    # -- leaves the loop
+    else then;
+}
+```
+
+:::{seealso}
+- [Ranges](range.md)
+- [Control Flow](control_flow.md)
+- [Procedures](procedure.md#defer) for `defer` with labels.
+:::

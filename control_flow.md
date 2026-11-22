@@ -96,8 +96,49 @@ else then return 9;
 ```
 
 Each `when` is followed by a value, then the code to run, in the
-[single statement](#single-statement-form) form. `else` catches every other
-value.
+[single statement](#single-statement-form) form or as a block. `else`
+catches every other value.
+
+### No fall-through
+
+Unlike C's `switch`, a `when` never runs on into the next one. Each `when`
+and the `else` ends by itself; there is no `break` to forget.
+
+Where C would let several cases fall through to the same code, a `when`
+lists several values instead:
+
+```hen
+which x
+when 0, 1, 3 {
+}
+when 4, 8, 9 then;    # -- nothing to do
+else {
+}
+```
+
+A `when` can also take a [range](range.md):
+
+```hen
+which x
+when 0 then foo();
+when 3..9 then bar();
+else then;
+```
+
+### Where which ends
+
+A `which` ends after its `else`, or after its last `when` when there is no
+`else`. To make the end explicit, add an extra `;`. It is optional.
+
+```hen
+which x
+when 0 then foo();
+when 1 then bar();
+;
+```
+
+`break` inside a `when` leaves the `which` early. Inside a loop, see
+[Loops and which](loop.md#loops-and-which).
 
 ### Choosing a value: set
 
@@ -110,6 +151,22 @@ sint y = which x
     else then set 9;
 ```
 
+Without an `else`, a `which` that gives a value may find no `when` that
+matches. Then there is no value to give, and the program
+[panics](error_handling.md).
+
+```hen
+sint y = which x
+    when 0 then set 5;
+    when 1 then set 7;
+;    # -- x is 2: panic
+```
+
+:::{tip}
+Give an `else` whenever `which` gives a value, unless every possible value
+has its own `when`.
+:::
+
 `set` is also how a [`try` block](error_handling.md#handling-an-error-try)
 gives its value.
 
@@ -121,6 +178,10 @@ open. The manual recommends a keyword. See
 [Design Notes](design_notes.md#which-and-when).
 :::
 
+## Loops
+
+See [Loops](loop.md) for `for`, `loop`, `break`, `continue` and labels.
+
 ## Related constructs
 
 `if` decides **while the program runs**. Two look-alikes decide **while the
@@ -131,10 +192,8 @@ program compiles**:
 | `# run if`     | runs logic at compile time | [Macro Programming](macro.md#run-if) |
 | `# import if` | chooses which source code is inserted; its braces have **no scope** | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 
-:::{admonition} To be written
-:class: todo
-
-Loops. For errors, see [Error Handling](error_handling.md).
+:::{seealso}
+[Error Handling](error_handling.md) for `try`.
 :::
 
 :::{seealso}

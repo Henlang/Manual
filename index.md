@@ -77,8 +77,10 @@ comment
 literal
 range
 variable
+operator
 attribute
 control_flow
+loop
 procedure
 error_handling
 ```

@@ -10,7 +10,7 @@ When the language grows, this is the only file to touch:
 
 import re
 
-from pygments.lexer import RegexLexer, bygroups, words
+from pygments.lexer import RegexLexer, bygroups, include, words
 from pygments.token import (
     Comment,
     Keyword,
@@ -27,18 +27,19 @@ __all__ = ['HenLexer']
 
 # Control flow and block structure.
 KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
-            'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set')
+            'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set',
+            'for', 'loop', 'break', 'continue', 'label', 'goto')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'ptrof', 'cast', 'as', 'of', 'and',
-                  'or', 'not', 'from', 'offset')
+WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'alignof', 'countof', 'ptrof',
+                  'cast', 'as', 'and', 'or', 'xor', 'not', 'from', 'offset')
 
 CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void',)
+SPECIAL_TYPES = ('void', '__varg')
 
 # Compiler type defaults: weakly defined per platform, not built in.
 # Highlighted the same as the built-in types.
@@ -140,7 +141,7 @@ class HenLexer(RegexLexer):
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),
-            (r'[{}()\[\];,.:?]', Punctuation),
+            (r"[{}()\[\];,.:?']", Punctuation),     # ' divides the parts of a loop
         ],
 
         'comment-block': [
@@ -155,13 +156,19 @@ class HenLexer(RegexLexer):
             (r'#', String.Doc),
         ],
 
+        # Attribute values are ordinary code: numbers, strings, even a
+        # procedure for .iterate. Parentheses nest.
         'attribute': [
             (r'\)', Name.Decorator, '#pop'),
-            (r'\s+', Whitespace),
+            (r'\(', Punctuation, 'attribute-value'),
             (r'\.[A-Za-z_]\w*', Name.Decorator),
-            (r'"', String.Double, 'string'),
-            (r'[=,]', Punctuation),
-            (r'[^\s).",=]+', Text),
+            include('root'),
+        ],
+
+        'attribute-value': [
+            (r'\)', Punctuation, '#pop'),
+            (r'\(', Punctuation, '#push'),
+            include('root'),
         ],
 
         'string': [
