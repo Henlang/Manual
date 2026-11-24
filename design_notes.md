@@ -69,9 +69,9 @@ has one job, and the C table becomes easy to read.
 
 | Hen | C |
 |-----|---|
-| `^data p as buf;` | `char * const p = buf;` |
-| `@(.ro) ^data p = buf;` | `const char * p = buf;` |
-| `@(.ro) ^data p as buf;` | `const char * const p = buf;` |
+| `^[data] p as buf;` | `char * const p = buf;` |
+| `@(.ro) ^[data] p = buf;` | `const char * p = buf;` |
+| `@(.ro) ^[data] p as buf;` | `const char * const p = buf;` |
 
 **One change in meaning:** `as` used to mean "compile-time constant".
 `^sint f as alloc();` takes its value while the program runs, so `as` now

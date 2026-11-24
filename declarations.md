@@ -64,14 +64,14 @@ it never mixes with the type:
 | array of 10 integers | `int a[10];` | `[10 sint] a;` |
 | array of 10 pointers to integers | `int *a[10];` | `[10 ^sint] a;` |
 | pointer to an array of 10 integers | `int (*p)[10];` | `^[10 sint] p;` |
-| pointer to a pointer to bytes | `char **argv;` | [`^^data argv;`](pointer.md#pointer-to-a-pointer) |
+| pointer to a pointer to bytes | `char **argv;` | [`^^[? data] argv;`](pointer.md#pointer-to-a-pointer) |
 | array of 3 arrays of 4 integers | `int m[3][4];` | `[3 [4 sint]] m;` |
 | procedure returning a pointer | `int *f(void);` | `proc f as () ^sint;` |
 | pointer to a procedure | `int (*fp)(int, int);` | `proc((sint, sint) sint) fp;` |
 | array of 4 procedure pointers | `void (*handlers[4])(void);` | `[4 proc(())] handlers;` |
 | procedure returning a procedure pointer | `int (*get(void))(int);` | `proc get as () proc((sint) sint);` |
 | pointer to a procedure that returns a pointer to an array | `int (*(*fp)(int))[10];` | `proc((sint) ^[10 sint]) fp;` |
-| pointer to an array of 5 procedure pointers, each returning a pointer to bytes | `char *(*(*x)[5])(void);` | `^[5 proc(() ^data)] x;` |
+| pointer to an array of 5 procedure pointers, each returning a pointer to bytes | `char *(*(*x)[5])(void);` | `^[5 proc(() ^[? data])] x;` |
 
 ### The classic: signal
 
@@ -104,6 +104,19 @@ type Handler as proc((sint));
 proc signal as (sint sig, Handler func) Handler;
 ```
 
+## Bytes: one, or many?
+
+`data` is a [type default](platform.md#type-defaults), usually `d008`: one
+byte. So `^data` is a pointer to **one** byte. C's `char *` can point at
+one character or a whole string, and the type does not say which. In Hen it
+does:
+
+| Meaning | C | Hen |
+|---------|---|-----|
+| one byte | `char *p;` | `^data p;` |
+| bytes, length unknown | `char *p;` | `^[? data] p;`, or the short form `^[data] p;` |
+| exactly 16 bytes | `char (*p)[16];` | `^[16 data] p;` |
+
 ## Constant and read-only
 
 C's `const` changes meaning with its position: before the `*` it is about
@@ -113,9 +126,9 @@ data read-only.
 
 | Meaning | C | Hen |
 |---------|---|-----|
-| read-only data | `const char *p;` | `@(.ro) ^data p = text;` |
-| constant pointer | `char *const p = buf;` | `^data p as buf;` |
-| both | `const char *const p = buf;` | `@(.ro) ^data p as buf;` |
+| read-only data | `const char *p;` | `@(.ro) ^[data] p = text;` |
+| constant pointer | `char *const p = buf;` | `^[data] p as buf;` |
+| both | `const char *const p = buf;` | `@(.ro) ^[data] p as buf;` |
 | a constant | `const int n = 10;` | `sint n as 10;` |
 
 See [Constant pointers and read-only data](pointer.md#constant-pointers-and-read-only-data).
@@ -124,7 +137,7 @@ See [Constant pointers and read-only data](pointer.md#constant-pointers-and-read
 
 - **Types read left to right**, with no spiral and no precedence. Every row
   above is read in one pass.
-- **Arrays and pointers nest the same way.** `[3 [4 sint]]` and `^^data`
+- **Arrays and pointers nest the same way.** `[3 [4 sint]]` and `^^[data]`
   stack in the order they are read.
 - **The name always comes last.** A long type never hides the name in the
   middle, as `signal` does in C.

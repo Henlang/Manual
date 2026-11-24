@@ -124,19 +124,19 @@ read-only, as everywhere [else](pointer.md#constant-pointers-and-read-only-data)
 
 | Written as | The pointer | The data | C |
 |------------|-------------|----------|---|
-| `^data p` | can change | can change | `char * p` |
-| `^data as p` | constant | can change | `char * const p` |
-| `@(.ro) ^data p` | can change | read-only | `const char * p` |
-| `@(.ro) ^data as p` | constant | read-only | `const char * const p` |
+| `^[data] p` | can change | can change | `char * p` |
+| `^[data] as p` | constant | can change | `char * const p` |
+| `@(.ro) ^[data] p` | can change | read-only | `const char * p` |
+| `@(.ro) ^[data] as p` | constant | read-only | `const char * const p` |
 
 ```hen
-proc show as (@(.ro) ^data text) {
-    text^ = 0c"A";    # -- compile error: the data is read-only
+proc show as (@(.ro) ^[data] text) {
+    text^[0] = 0c"A";    # -- compile error: the data is read-only
 }
 ```
 
 :::{tip}
-`@(.ro) ^data` is the one to use for a parameter that only reads what it
+`@(.ro) ^[data]` is the one to use for a parameter that only reads what it
 is given. It promises the caller that their data will not change. With
 [automatic dereference](pointer.md#automatic-dereference),
 `@(.ro) ^Book b^` reads a struct without copying it and without writing
@@ -352,9 +352,9 @@ set up earlier, so it is undone first.
 
 ```hen
 () {
-    ^data a = open_device();
+    ^void a = open_device();
     defer close_device(a);       # -- runs second
-    ^data b = start_transfer(a);
+    ^void b = start_transfer(a);
     defer stop_transfer(b);      # -- runs first
 }
 ```
@@ -444,8 +444,8 @@ behind it.
 
 ```hen
 type FileOps as struct {
-    proc((^data, sint) sint) read;
-    proc((^data, sint) sint) write;
+    proc((^[data], sint) sint) read;
+    proc((^[data], sint) sint) write;
 };
 
 FileOps uart = {.read = uart_read, .write = uart_write};

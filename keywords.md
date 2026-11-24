@@ -82,7 +82,7 @@ automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gon
 | `[10 sint]`, `[_ sint]`, `[? sint]`, `[sint]` | static array | [Static Arrays](array.md) |
 | `^sint`, `^void` | pointer | [Pointers](pointer.md) |
 | `IS_ENDIAN_LITTLE`, `IS_ENDIAN_BIG` | predefined: the platform's byte order | [Platforms](platform.md#predefined-values) |
-| `^^data` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
+| `^^[data]` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
 | `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
 | `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
 

@@ -62,9 +62,9 @@ data writable, or passing it where it is not known whether it is
 read-only, is a compile error:
 
 ```hen
-proc write_all as (^data p) {}
+proc write_all as (^[data] p) {}
 
-@(.ro) ^data text = ptrof(message);
+@(.ro) ^[data] text = ptrof(message);
 write_all(@(.reduce) cast(text));    # -- compile error: read-only to writable
 ```
 

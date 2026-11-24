@@ -195,6 +195,25 @@ array points at that copy.
 `ptrof` on a string literal does the same thing in one step, by the rule
 above: the string is copied into a temporary on the stack.
 
+### One byte or many
+
+`data` is a [type default](platform.md#type-defaults), usually `d008`: one
+byte. `^data` points at **one** byte; a string needs a pointer to an
+**array** of `data`. (C's `char *` can be either, and the type does not say
+which.)
+
+| Written | Points at |
+|---------|-----------|
+| `^data` | one byte |
+| `^[? data]` | bytes, how many is not known |
+| `^[data]` | the short form: as many as the compiler can track |
+
+```hen
+^[data] s = @(.direct) ptrof("Hello");    # -- an array of bytes
+^data c = ptrof(65);                      # -- one byte
+^data a = @(.direct) ptrof("A");          # -- one byte: a single character
+```
+
 ### Pointing into the binary
 
 The string is also stored in the program's binary. To point straight at that
@@ -301,7 +320,8 @@ pp^ = ptrof(y);          # -- p now points at y
 
 `ptrof(p)` is the address of `p` itself, so it is a `^^sint`.
 
-`^^data` is the common case: a list of strings, as in C's `char **argv`.
+`^^[? data]` is the common case: a list of strings, as in C's
+`char **argv`.
 
 ## Pointing at a fixed address
 

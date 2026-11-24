@@ -11,7 +11,7 @@ parameter, and the caller checks it by hand.
 
 ```hen
 # -- the error code is returned
-proc foo as (^data) sint {};
+proc foo as (^[data]) sint {};
 
 sint e1 = foo(0);
 if e1 {
@@ -19,7 +19,7 @@ if e1 {
 }
 
 # -- the error code is written through a pointer
-proc bar as (^sint) ^data {};
+proc bar as (^sint) ^[data] {};
 
 sint e2;
 bar(ptrof(e2));
