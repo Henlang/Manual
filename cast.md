@@ -25,7 +25,7 @@ var x = cast<sint>(y);
 
 A type cast is written with the type's name, like a procedure call. It
 works between related types, such as a struct and a struct it
-[inherits](complex_types.md#inheriting-a-struct) from.
+[inherits](struct.md#inheriting-a-struct) from.
 
 ```hen
 var MIN as s016(20);
@@ -96,8 +96,8 @@ kept as they are; only their type changes.
 [you are the source of truth](pointer.md#telling-the-compiler-what-it-cannot-know).
 
 ```hen
-^void px: = allocate_memory();
-^[10 sint] py: = cast(px:);
+^void px = allocate_memory();
+^[10 sint] py = cast(px);
 ```
 
 :::{admonition} Design note
@@ -108,7 +108,7 @@ under discussion. See [Design Notes](design_notes.md#casting-between-structs).
 :::
 
 :::{seealso}
-- [Complex Types](complex_types.md#inheriting-a-struct) for `# inherit`.
+- [Complex Types](struct.md#inheriting-a-struct) for `# inherit`.
 - [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know)
 - [Procedures](procedure.md#writing-the-kind-out) for `proc ( )` and
   `coroutine ( )`.

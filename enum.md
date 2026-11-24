@@ -72,8 +72,8 @@ type Color as enum sint {
 ```
 
 :::{warning}
-This is allowed, but it is bad practice. The values of an enum should be
-unique, even though the compiler does not insist on it.
+This is allowed, but it is bad practice. A reader has to know the rule to
+tell `RED` and `0` apart.
 :::
 
 **Joined with `or`**, a label and a literal are the **same** value:
@@ -94,6 +94,45 @@ Color e = 4;    # -- compile error
 `RED or 0` sets `RED` to `0`, as `=` would, and also lets `0` be written
 for it.
 
+### No literal twice
+
+A literal can appear only once in an enum, whether it is listed on its own
+or joined to a label with `or`. Otherwise the compiler could not tell which
+value `10` means. Labels set with `=` can share a number, because they do
+not make the number a value of its own.
+
+```hen
+enum s032 {
+    5,
+    10,
+    10        # -- compile error: 10 twice
+} _;
+
+enum s032 {
+    A or 5,
+    B or 10,
+    10        # -- compile error: B or 10 already lists 10
+} _;
+
+enum s032 {
+    A or 5,
+    B or 10,
+    C or 10   # -- compile error: 10 twice
+} _;
+
+enum s032 {
+    A = 5,
+    B = 10,
+    C = 10    # -- ok: labels only
+} _;
+
+enum s032 {
+    A or 5,
+    B or 10,
+    C = 10    # -- ok: C is a label for 10, not a second 10
+} _;
+```
+
 ## Enums of other types
 
 An enum can hold values of any type, such as a struct. The compiler then
@@ -109,7 +148,7 @@ type Book as struct {
 };
 
 type BookType as enum Book {
-    # .match (Book, Book) bool {
+    # .match @(.pure) (Book, Book) bool {
         return string.compare($1.name, $2.name);
     }
 
@@ -122,8 +161,8 @@ The match procedure:
 
 - takes two values of the enum's type, or pointers to them,
 - returns a `bool`,
-- must be [pure](procedure.md#pure-procedures), and cannot allocate
-  resources.
+- must be marked [`@(.pure)`](procedure.md#pure-procedures), so it cannot
+  allocate resources or touch anything outside its parameters.
 
 :::{warning}
 The compiler does not check that the values are unique. It only calls your

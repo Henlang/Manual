@@ -8,9 +8,9 @@ gives the address of something.
 
 ```hen
 sint x;
-^sint px: = ptrof(x);    # -- px now points to x
+^sint px = ptrof(x);    # -- px now points to x
 
-px = 5;                  # -- x == 5
+px^ = 5;                # -- x == 5
 ```
 
 :::{note}
@@ -21,50 +21,133 @@ it during compilation. To keep that tracking in the running program, use the
 
 ## The pointer and its value
 
-Pointers **dereference automatically**. Used on its own, a pointer's name
-means the value it points to. A `:` after the name means the pointer itself:
-the address.
+A pointer's name means **the pointer itself**, like any other variable.
+A `^` after the name **follows** it, to the value it points to.
 
 | Written | Means |
 |---------|-------|
-| `px`    | the value that `px` points to |
-| `px:`   | the address held by `px` |
-
-This holds everywhere, **including when the pointer is declared**. Giving a
-pointer its address is always written with `:`.
+| `px` | the pointer: the address it holds |
+| `px = a;` | give `px` the address `a`: it now points somewhere else |
+| `px^` | the value that `px` points to |
+| `px^ = 5;` | change the value that `px` points to |
 
 ```hen
 sint x;
 sint y;
 
-^sint px: = ptrof(x);
-^sint py: = ptrof(y);
+^sint px = ptrof(x);
+^sint py = ptrof(y);
 
-py = 7;         # -- y == 7
-px = py;        # -- copies the value: x == 7
+py^ = 7;     # -- y == 7
+px^ = py^;   # -- copies the value: x == 7
 
-py: = px:;      # -- copies the address: py now points to x too
+py = px;     # -- copies the address: py now points to x too
 ```
 
-The space is optional, so `px: =` can be written `px :=`:
+`=` always changes the variable you name, pointer or not. Forgetting the `^`
+is caught: `px = 5;` tries to put a number into a pointer, which is a type
+error.
+
+`ptrof` is **always** the address of the variable named, even when that
+variable is a pointer. `ptrof(px)` is the address of `px` itself, not of
+`x`.
+
+:::{note}
+Hen's `^` works like Pascal's: `^sint` is the type, `px^` follows the
+pointer. In C, both are written `*`.
+:::
+
+## Setting the value at the same time
+
+`^( )` after the address gives the pointer its address, **then** stores a
+value through it. It works when the pointer is declared, and after:
 
 ```hen
-px := ptrof(y);    # -- px now points to y
+sint x;
+sint y;
+
+^sint px = ptrof(x) ^(10);    # -- px points to x, and x == 10
+px = ptrof(y) ^(5);           # -- px points to y, and y == 5
 ```
 
-:::{warning}
-Forgetting the `:` is not a syntax error. `px = ptrof(y);` stores the address
-of `y` *into whatever `px` points to*, which is almost never what you want.
-The compiler rejects it when the types do not match.
-:::
+The number of `^` says how many levels down the value goes:
 
-:::{admonition} Design note
-:class: design
+```hen
+^sint p = ptrof(x);
+^^sint pp = ptrof(p) ^^(10);    # -- two levels: x == 10
+^^sint pq = ptrof(p) ^(10);     # -- compile error: one level is p, a pointer
+```
 
-Automatic dereference replaces the earlier design, where `px` meant the
-address and `px:` the value. See
-[Design Notes](design_notes.md#pointers-dereference-automatically).
-:::
+## Automatic dereference
+
+When a pointer will **not** be pointed anywhere else, a `^` after its name
+where it is declared makes it **dereference automatically**. From then on,
+the name means the value, as if `^` were written every time.
+
+```hen
+sint x;
+
+^sint px^ = ptrof(x);
+px = 10;              # -- x == 10: the same as px^ = 10 on a plain pointer
+```
+
+It is most useful for parameters. A procedure can change the caller's
+value, or read a large struct without copying it:
+
+```hen
+proc reset as (^sint count^) {
+    count = 0;                         # -- the caller's variable
+}
+
+proc show as (@(.ro) ^Book b^) {
+    # print b.name;                    # -- no copy of the book is made
+}
+
+proc clear as (^sint _^) {
+    $1 = 0;                            # -- unnamed works the same way
+}
+```
+
+The rules:
+
+| Rule | Why |
+|------|-----|
+| The pointer cannot be pointed anywhere else. | `px = ...` always reaches the value. Use a plain pointer when the address will change. |
+| `ptrof(px)` is a compile error. | Automatic dereference is for when the pointer itself is not needed. |
+| The number of `^` is the number of levels. | `^^sint pp^` follows one level, `^^sint pp^^` two. |
+| Exported, it is a plain pointer. | An exported `^sint px^` is seen outside as `^sint px`. |
+| Not as a return type. | `() ^sint a^` is not allowed. |
+
+```hen
+^sint p = ptrof(x);
+
+^^sint pp^ = ptrof(p);     # -- pp means p
+^^sint pq^^ = ptrof(p);    # -- pq means x
+pq = 7;                    # -- x == 7
+```
+
+When a label is [imported](compiler_instructions.md#import), a `^` can be
+added to its name to make it dereference automatically in this module.
+
+## Constant pointers and read-only data
+
+`as` makes a name [constant](variable.md#constants), and a pointer is no
+different. It fixes **the pointer**: it always points at the same place.
+
+`@(.ro)` in front makes **the data** read-only: it cannot be changed
+through this pointer.
+
+| Written as | The pointer | The data | C |
+|------------|-------------|----------|---|
+| `^sint p = a;` | can change | can change | `int * p` |
+| `^sint p as a;` | constant | can change | `int * const p` |
+| `@(.ro) ^sint p = a;` | can change | read-only | `const int * p` |
+| `@(.ro) ^sint p as a;` | constant | read-only | `const int * const p` |
+
+```hen
+^sint f as alloc();             # -- f always points at this memory
+@(.ro) ^[data] g as alloc();    # -- and here, the data cannot be changed either
+```
 
 ## Typed pointers
 
@@ -75,11 +158,11 @@ are allowed.
 sint i = 5;
 real r = 7;
 
-^sint pi: = ptrof(i);
-^real pr: = ptrof(r);
+^sint pi = ptrof(i);
+^real pr = ptrof(r);
 
-pi = pr;      # -- allowed: a real value can be converted to an integer value
-pi: = pr:;    # -- compiler error: the address of a real given to a pointer
+pi^ = pr^;    # -- allowed: a real value can be converted to an integer value
+pi = pr;      # -- compiler error: the address of a real given to a pointer
               # -- that expects an integer
 ```
 
@@ -89,14 +172,14 @@ pi: = pr:;    # -- compiler error: the address of a real given to a pointer
 the value in a temporary first.
 
 ```hen
-^sint p: = ptrof(10);
+^sint p = ptrof(10);
 ```
 
 is the same as
 
 ```hen
 sint temp = 10;
-^sint p: = ptrof(temp);
+^sint p = ptrof(temp);
 ```
 
 ## Pointing at a string
@@ -106,7 +189,7 @@ array points at that copy.
 
 ```hen
 [data] x = "Hello world";     # -- allocates space on the stack
-^[data] p: = ptrof(x);        # -- points to that allocated space
+^[data] p = ptrof(x);        # -- points to that allocated space
 ```
 
 `ptrof` on a string literal does the same thing in one step, by the rule
@@ -119,14 +202,14 @@ stored copy, with no copy on the stack, add the `.direct`
 [attribute](attribute.md):
 
 ```hen
-^[data] py: = @(.direct) ptrof("Hello World!");
+^[data] py = @(.direct) ptrof("Hello World!");
 ```
 
 The compiler tracks the difference:
 
 ```hen
-^[data] px: = ptrof("Hello World!");
-^[data] py: = @(.direct) ptrof("Hello World!");
+^[data] px = ptrof("Hello World!");
+^[data] py = @(.direct) ptrof("Hello World!");
 ```
 
 | | `px` | `py` |
@@ -169,8 +252,8 @@ When the length is unknown, the compiler rejects anything that depends on
 it:
 
 ```hen
-^[? sint] px: = allocate_memory();
-px[2] = 10;     # -- compiler error: size unknown
+^[? sint] px = allocate_memory();
+px^[2] = 10;    # -- compiler error: size unknown
 ```
 
 ## Telling the compiler what it cannot know
@@ -179,8 +262,8 @@ Memory from outside, such as an allocator, comes with no information. Use
 `cast` to tell the compiler what it is.
 
 ```hen
-^void px: = allocate_memory();    # -- memory may be allocated, the info is unknown
-^[10 sint] py: = cast(px:);       # -- you state it is ten sint
+^void px = allocate_memory();    # -- memory may be allocated, the info is unknown
+^[10 sint] py = cast(px);        # -- you state it is ten sint
 ```
 
 :::{warning}
@@ -202,13 +285,31 @@ cannot check conversions or catch mistakes. Use a typed pointer whenever you
 can.
 :::
 
+## Pointer to a pointer
+
+`^` can be stacked. `^^sint` is a pointer to a pointer to a `sint`, C's
+`int **`. It reads left to right, like every Hen type.
+
+```hen
+sint x;
+^sint p = ptrof(x);
+^^sint pp = ptrof(p);    # -- pp points at p, which points at x
+
+pp^^ = 5;                # -- x == 5: one ^ for each level
+pp^ = ptrof(y);          # -- p now points at y
+```
+
+`ptrof(p)` is the address of `p` itself, so it is a `^^sint`.
+
+`^^data` is the common case: a list of strings, as in C's `char **argv`.
+
 ## Pointing at a fixed address
 
 `# address` marks a number as a literal memory address. This is most useful
 in embedded programming, where hardware lives at fixed addresses.
 
 ```hen
-^void p: = # address 0x5588ff55;
+^void p = # address 0x5588ff55;
 ```
 
 :::{seealso}
@@ -222,9 +323,9 @@ and you must give the exact number. With one, it counts in elements of that
 type.
 
 ```hen
-^[sint] pi  := # address 0xff;
-^[sint] pi2 := offset(pi:, sizeof(sint));    # -- one sint further, in bytes
-^[sint] pi3 := offset<sint>(pi:, 1);         # -- the same, in elements
+^[sint] pi  = # address 0xff;
+^[sint] pi2 = offset(pi, sizeof(sint));    # -- one sint further, in bytes
+^[sint] pi3 = offset<sint>(pi, 1);         # -- the same, in elements
 ```
 
 `offset` works on arrays and structs as well:
@@ -240,16 +341,17 @@ type.
 
 ### Comparing pointers
 
-Two pointers can be subtracted and compared.
+Two pointers can be subtracted and compared. The difference is counted in
+**bytes**.
 
 | Written as | Gives |
 |------------|-------|
-| `p: - q:` | how far apart they are, always an `s064` |
-| `p: < q:` | whether `p` comes first, always a `bool` |
+| `p - q` | how far apart they are, always an `s064` |
+| `p < q` | whether `p` comes first, always a `bool` |
 
 ```hen
-s064 distance = end: - start:;
-if start: < end: then copy();
+s064 distance = end - start;
+if start < end then copy();
 ```
 
 ### Pointers and integers
@@ -257,8 +359,8 @@ if start: < end: then copy();
 A pointer converts to an integer, and back:
 
 ```hen
-u064 n = cast(p:);       # -- the address as a number
-^sint q: = cast(n);      # -- and back to a pointer
+u064 n = cast(p);     # -- the address as a number
+^sint q = cast(n);    # -- and back to a pointer
 ```
 
 ## Losing information
@@ -266,8 +368,9 @@ u064 n = cast(p:);       # -- the address as a number
 The compiler tracks what kind of memory a pointer points at: the stack, the
 heap, or the binary (read-only or read-write). If passing a pointer to a
 parameter would lose that information, the compiler stops with an error.
-Change the parameter's type, or use `cast` to say the loss is intended. See
-[Memory Safety](memory_safety.md#losing-information).
+Change the parameter's type, or use `@(.reduce) cast` to say the loss is
+intended. Some losses are never allowed, such as read-only data becoming
+writable. See [Memory Safety](memory_safety.md#losing-information).
 
 ## The high-level equivalent
 
@@ -285,8 +388,8 @@ Converting a low-level pointer to a `Pointer` adds a runtime guard. Writing
 through the read-only `py` from above is then caught while the program runs:
 
 ```hen
-Pointer<Array<data>> pz: = py:;
-Var pz2: = py:;                    # -- shortcut: Var always gives the high-level type
+Pointer<Array<data>> pz = py;
+Var pz2 = py;    # -- shortcut: Var always gives the high-level type
 ```
 
 :::{seealso}
@@ -299,5 +402,7 @@ Var pz2: = py:;                    # -- shortcut: Var always gives the high-leve
 :class: todo
 
 - What a pointer holds before it is given an address.
+- Indexing through a pointer to an array: `px^[2]`, or `px[2]` as in C.
+- Struct members through a pointer: `pb^.name`, or `pb.name`.
 - Pointers to struct members.
 :::

@@ -28,6 +28,16 @@ a pointer. In Hen, `^sint a, b, c;` makes all three pointers.
 Variables are **zero-initialized** by default. In the example above, `x`
 starts at `0`.
 
+## Variables at the top of a module
+
+A variable at the top of a module is set before the program starts, so its
+value must be known while compiling. To use a procedure, run it while
+compiling with [`# run`](macro.md#running-a-procedure-with-run):
+
+```hen
+sint x = # run foo();
+```
+
 ## Uninitialized variables
 
 To leave a variable uninitialized, assign it `void(_)` when you declare it.
@@ -62,12 +72,25 @@ var x = y;      # -- x is s032
 
 ## Constants
 
-Binding a name with `as` instead of `=` makes it a compile-time constant.
+Binding a name with `as` instead of `=` makes it a **constant**: its value
+never changes. When the value is known while compiling, as here, it is a
+compile-time constant.
 
 ```hen
 sint x as 10;
 real y as 7.9;
 ```
+
+An array bound with `as` cannot be changed at all, neither as a whole nor
+one element at a time:
+
+```hen
+[data] a as "Hello";
+a[0] = 0c"J";    # -- compile error: a is constant
+```
+
+A pointer is made constant the same way. See
+[Constant pointers](pointer.md#constant-pointers-and-read-only-data).
 
 With `var`, the type is inferred from the value:
 
@@ -84,10 +107,18 @@ var MIN as s016(20);    # -- the value carries its own type
 - [Platforms and Features](platform.md#type-defaults) for `sint` and `real`.
 :::
 
-:::{admonition} Design note
-:class: design
+## Declaration order
 
-An early draft used a variable in `var x = y;` *before* `y` was declared.
-Whether declaration order is free is still open. See
-[Design Notes](design_notes.md#open-questions).
-:::
+Inside a procedure, code is read from top to bottom: a variable must be
+declared before it is used.
+
+At the top of a module, order does not matter. Variables, types and
+procedures can be used before the line that declares them.
+
+```hen
+proc start as () {
+    count = count + 1;    # -- fine: count is declared further down
+}
+
+sint count;
+```

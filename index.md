@@ -6,7 +6,7 @@ Hen is built for writing drivers, libraries and native applications: the work
 C has always done, with a cleaner syntax and safety built into the compiler.
 
 ```hen
-type sint as s032;    # -- sint is now another name for s032
+type Count as s032;   # -- Count is now another name for s032
 var LIMIT as 100;     # -- compile-time constant
 
 # -- ! Status register of the device.
@@ -64,7 +64,6 @@ Constants, type aliases, compile-time logic and code generation.
 :hidden:
 
 introduction
-quick_reference
 memory_safety
 ```
 
@@ -91,7 +90,10 @@ error_handling
 :hidden:
 
 primitive_types
+void
 complex_types
+struct
+union
 enum
 destructuring
 template
@@ -99,7 +101,6 @@ array
 pointer
 high_level_types
 cast
-other_types
 platform
 ```
 
@@ -111,6 +112,7 @@ platform
 macro
 compiler_instructions
 automation
+allocator
 module
 ```
 
@@ -120,7 +122,9 @@ module
 :hidden:
 
 keywords
+declarations
 glossary
+quick_reference
 design_notes
 writing_the_manual
 ```

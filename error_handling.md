@@ -70,7 +70,7 @@ type LibraryError as struct {
 };
 ```
 
-The [base type shortcut](complex_types.md#naming-a-base-type) is shorter:
+The [base type shortcut](struct.md#naming-a-base-type) is shorter:
 
 ```hen
 type BookError as Error {
@@ -146,20 +146,33 @@ The caller decides what happens when an error comes back.
 
 | Written as | When there is an error | Rule |
 |------------|------------------------|------|
-| `divide(5, 0);` | not handled here: the program stops (a panic) | |
+| `divide(5, 0);` | not handled here: the program stops (an abort) | |
 | `divide(5, 0) try 0;` | use `0` instead | the value's type must match the call's return type |
 | `bar() try foo();` | call `foo()` instead, and carry on | `foo`'s return type must match, unless the call returns nothing |
 | `divide(5, 0) try(Error e) { }` | run the block, with the error as `e` | any value `set` in it must match the return type |
 
 ```hen
 sint q1 = divide(5, 10);           # -- ok: 0
-sint q2 = divide(5, 0);            # -- panic!
+sint q2 = divide(5, 0);            # -- abort!
 sint q3 = divide(5, 0) try 0;      # -- q3 is 0
 sint q4 = divide(5, 0) try(Error e) {
     which e.code
     when FAILURE then set 0;
 }
 ```
+
+The type in `try( )` can be `Error` or any custom error, as long as the
+error that comes back is that type or [inherits](#custom-errors) from it:
+
+```hen
+proc find_book as () &LibraryError {}
+
+find_book() try(LibraryError e) { }    # -- the same type
+find_book() try(BookError e) { }       # -- LibraryError inherits BookError
+find_book() try(Error e) { }           # -- every error inherits Error
+```
+
+A type the error does not inherit from is a compile error.
 
 Inside a `try` block, [`set`](control_flow.md#which-and-when) gives the
 expression its value. `return` and `$0` would mean the procedure, so they
@@ -181,13 +194,38 @@ An error you do not handle is not ignored. The compiler builds in the check,
 and the program stops or reports it when the error happens.
 :::
 
+## Aborts
+
+An **abort** stops the program at once, because it met something it
+cannot carry on from. These all abort:
+
+| Cause | See |
+|-------|-----|
+| an error nobody handles | [above](#handling-an-error-try) |
+| integer overflow, in a debug build | [Operators](operator.md#integer-overflow) |
+| dividing by zero, in a debug build | [Operators](operator.md#division) |
+| losing data in a `cast` to a smaller type, in a debug build | [Operators](operator.md#going-to-a-smaller-type) |
+| a `which` that gives a value and matches nothing | [Control Flow](control_flow.md#choosing-a-value-set) |
+| an index outside an array | [Static Arrays](array.md#reading-elements) |
+| a resource that is never freed | [Attributes](attribute.md#tracking-resources) |
+| an invalid cast | [Memory Safety](memory_safety.md) |
+
+:::{admonition} Design note
+:class: design
+
+An abort does not run deferred calls or try to clean up: the program's
+state cannot be trusted after one. What else it does (print, call a
+handler of your own) is not decided yet. See
+[Design Notes](design_notes.md#what-an-abort-does).
+:::
+
 :::{note}
 `Error` replaces the earlier `errn` type.
 :::
 
 :::{seealso}
 - [Procedures](procedure.md#parameters-and-return-values)
-- [Complex Types](complex_types.md#inheriting-a-struct) for `# inherit`.
+- [Complex Types](struct.md#inheriting-a-struct) for `# inherit`.
 - [Enums](enum.md)
 - [Control Flow](control_flow.md#which-and-when) for `which`, `when` and `set`.
 :::

@@ -31,8 +31,22 @@ print("done");
 :::{warning}
 Without `as`, names can clash. If the module exports a label with the same
 name as one of yours, or as one from another module imported the same way,
-the two collide. Use `as` unless the module is small and well known.
+that is a compile error. Use `as` unless the module is small and well
+known.
 :::
+
+## Finding a module
+
+A module is named by its path, **relative to the file that imports it**. A
+module the compiler already knows, such as one from the standard library,
+can be named on its own.
+
+```hen
+# import module "math" as math;              # -- by name
+# import module "drivers/uart" as uart;      # -- by path
+```
+
+A module that cannot be found is a compile error.
 
 ## Exporting labels
 
@@ -55,24 +69,15 @@ its signature, that is exported with it.
 a source file, data, or conditionally chosen code.
 :::
 
-:::{admonition} Design note
-:class: design
-
-The original design was the statement `import module "std::math" as math;`.
-Importing is now a compiler instruction. See
-[Design Notes](design_notes.md#import-brings-in-everything-from-outside).
-:::
-
 :::{admonition} To be written
 :class: todo
 
 - How a module is written.
-- How module names are resolved (`"math"` versus `"std::math"`).
-- What happens when two labels clash: an error, or does one win?
+- Where the compiler looks for a module named by name only.
 :::
 
 :::{seealso}
 - [High-Level Types](high_level_types.md) for what to export.
-- [Platforms and Features](platform.md#redefining-a-type-default) for the
-  rule about exported labels and `# redefine`.
+- [Platforms and Features](platform.md#changing-a-type-default) for type
+  defaults.
 :::

@@ -69,13 +69,22 @@ for s -> b008 i {
 ### Over the indexes of an array
 
 To work with the position as well, loop over a range of indexes.
-[`countof`](macro.md#macro-keywords) gives the number of elements.
+[`countof`](macro.md#macro-keywords) gives the number of elements. It
+knows the element type from the array.
 
 ```hen
 [data] x = "hello";
 
-for 0..<countof<data>(x) -> sint i {
+for 0..<countof(x) -> sint i {
     x[i] = x[i];
+}
+```
+
+A type in angle brackets counts in elements of that type instead, which
+gives a different number:
+
+```hen
+for 0..<countof<d032>(x) -> sint i {    # -- counts in 4-byte elements
 }
 ```
 
@@ -93,7 +102,7 @@ for @(.step=2) 1..10 {
     # -- 1, 3, 5, 7, 9
 }
 
-for @(.iterate=(sint) sint { return $1 + 3; }) 1..20 {
+for @(.iterate=`(sint) sint { return $1 + 3; }`) 1..20 {
     # -- 1, 4, 7 ... 19
 }
 ```

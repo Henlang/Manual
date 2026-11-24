@@ -12,7 +12,6 @@ Instructions are carried out during compilation.
 | [`# export`](#export)     | send labels out of the module | `label` |
 | [`# line`](#line)         | line management | `set` |
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
-| [`# redefine`](#redefine) | redefine a [type default](platform.md#redefining-a-type-default) | |
 | [`# print`](#print)       | print a message while compiling | |
 | [`# error`](#error)       | stop compilation with a message | |
 | [`# address`](#address)   | mark a number as a literal memory address | |
@@ -21,7 +20,7 @@ Instructions are carried out during compilation.
 | [`# macro`](#macro)       | declare an [automation](automation.md) | `object`, `proc` |
 
 Inside an object automation, instructions that start with a dot describe
-its parts: `# .init`, `# .quit`, `# .method` and `# .public`. A procedure
+its parts: `# .init`, `# .quit`, `# .method`, `# .field` and `# .operator`. A procedure
 automation uses `# .call`. See [Automations](automation.md).
 
 Some instructions have **features**: a second word that picks what the
@@ -287,23 +286,13 @@ Requests a feature that is not on by default.
 
 See [Platforms and Features](platform.md#features).
 
-## redefine
-
-Redefines a type default for the current module.
-
-```hen
-# redefine sint=s032;
-```
-
-See [Platforms and Features](platform.md#redefining-a-type-default).
-
 ## address
 
 Marks a number as a literal memory address. It is written inside an
 expression, in front of the number.
 
 ```hen
-^void p: = # address 0x5588ff55;
+^void p = # address 0x5588ff55;
 ```
 
 This is most useful in embedded programming, where hardware registers sit at
@@ -339,7 +328,7 @@ struct {
 } size;
 ```
 
-See [Complex Types](complex_types.md#inheriting-a-struct).
+See [Complex Types](struct.md#inheriting-a-struct).
 
 ## macro
 

@@ -22,7 +22,7 @@ It covers four things:
 | `sizeof` | the size of a type or value |
 | `typeof` | the type of a value |
 | `alignof` | the alignment of a type, in bytes |
-| `countof` | the number of elements in an array; `countof<data>(x)` counts in elements of `data` |
+| `countof` | the number of elements in an array; `countof<d032>(x)` counts in elements of `d032` instead |
 | `as`     | bind a name permanently (a constant) |
 
 ## Constants and type aliases
@@ -35,7 +35,7 @@ One rule covers both values and types:
 ### Types
 
 ```hen
-type sint as s032;    # -- constant, not a variable
+type byte as u008;    # -- constant, not a variable
 type float = r032;    # -- variable type: can change later
 float = r064;
 ```
@@ -66,6 +66,15 @@ surprise the reader further down the file.
 ```
 
 `bar` runs once, while compiling.
+
+`# run` can also give a value. This is the only way to set a module
+variable with a procedure: at the top of a module, values must be known
+while compiling.
+
+```hen
+sint x = # run foo();    # -- foo runs while compiling
+sint y = foo();          # -- compile error at the top of a module
+```
 
 ### run if
 
@@ -108,14 +117,6 @@ use `# import if` with `isdef`:
 :::{seealso}
 [Compiler Instructions](compiler_instructions.md#import-if-code-generation)
 for the full description and a longer example.
-:::
-
-:::{admonition} Design note
-:class: design
-
-`# import if` replaces the earlier `macro if ... begin ... end` code
-generation form, `def` became `isdef`, and `is` was removed. See
-[Design Notes](design_notes.md#decisions).
 :::
 
 :::{seealso}

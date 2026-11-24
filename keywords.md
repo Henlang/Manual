@@ -32,12 +32,12 @@ A quick reference to every reserved word and symbol in this manual.
 | `not`    | negate a condition; `!` also works | [Operators](operator.md#logic) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
-| `struct` | group of members | [Complex Types](complex_types.md#struct) |
+| `struct` | group of members | [Complex Types](struct.md) |
 | `try`    | handle an error | [Error Handling](error_handling.md#handling-an-error-try) |
 | `then`   | single statement `if` or procedure | [Control Flow](control_flow.md#single-statement-form) |
 | `type`   | declare a type name | [Macro Programming](macro.md#constants-and-type-aliases) |
 | `typeof` | type of a value | [Macro Programming](macro.md#macro-keywords) |
-| `union`  | members sharing storage | [Complex Types](complex_types.md#union) |
+| `union`  | members sharing storage | [Unions](union.md) |
 | `var`    | infer the exact type | [Variables](variable.md#type-inference) |
 | `which`, `when` | choose by value, like `switch` | [Control Flow](control_flow.md#which-and-when) |
 | `xor`    | exactly one condition | [Operators](operator.md#logic) |
@@ -51,7 +51,10 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 `# run if`. `# automation` is now `# macro object`.
 `# include` is now `# import`, and `# import file data` is now
 `# import binary`. `of` is gone: `0..20 of (.step=2)` is now
-`@(.step=2) 0..20`.
+`@(.step=2) 0..20`. `# redefine` is gone: type defaults are changed on the
+[command line](platform.md#changing-a-type-default). `__varg` is now `varg`.
+A pointer is followed with `p^`; pointers no longer dereference
+automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gone.
 :::
 
 :::{note}
@@ -68,8 +71,8 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `bNNN` | boolean | [Primitive Types](primitive_types.md#booleans) |
 | `rNNN` | real number | [Primitive Types](primitive_types.md#real-numbers) |
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
-| `void` | special type | [Special Types](other_types.md) |
-| `__varg` | any number of arguments | [Procedures](procedure.md#variable-arguments) |
+| `void` | no type and no size | [void](void.md) |
+| `varg` | any number of arguments | [Procedures](procedure.md#variable-arguments) |
 | `proc`, `proc(())` | procedure pointer | [Procedures](procedure.md#procedure-pointers) |
 | `Error` | built-in error struct (high-level) | [Error Handling](error_handling.md#the-error-type) |
 | `ArrayView` | a view into an array | [High-Level Types](high_level_types.md) |
@@ -78,7 +81,10 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `sint`, `uint`, `real`, `bool`, `data` | type defaults (not built in) | [Platforms and Features](platform.md#type-defaults) |
 | `[10 sint]`, `[_ sint]`, `[? sint]`, `[sint]` | static array | [Static Arrays](array.md) |
 | `^sint`, `^void` | pointer | [Pointers](pointer.md) |
-| `Array<T>`, `Pointer<T>`, `Allocator` | high-level types | [High-Level Types](high_level_types.md) |
+| `IS_ENDIAN_LITTLE`, `IS_ENDIAN_BIG` | predefined: the platform's byte order | [Platforms](platform.md#predefined-values) |
+| `^^data` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
+| `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
+| `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
 
 ## Compiler instructions
 
@@ -93,19 +99,21 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `# import if` | code generation | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
 | `# feature` | request a feature | [Platforms and Features](platform.md#features) |
-| `# redefine` | redefine a type default | [Platforms and Features](platform.md#redefining-a-type-default) |
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
 | `# error` | stop compilation | [Compiler Instructions](compiler_instructions.md#error) |
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `# export label` | send labels out of the module | [Compiler Instructions](compiler_instructions.md#export) |
 | `# run`, `# run if` | run code while compiling | [Macro Programming](macro.md#running-logic-at-compile-time) |
-| `# inherit` | place another struct's members inside this one | [Complex Types](complex_types.md#inheriting-a-struct) |
+| `# inherit` | place another struct's members inside this one | [Complex Types](struct.md#inheriting-a-struct) |
 | `# macro object` | object automation: data with its methods | [Automations](automation.md#object-automations) |
 | `# macro proc` | procedure automation: one name, several procedures | [Automations](automation.md#procedure-automations) |
 | `# .init`, `# .quit` | start and stop an automation | [Automations](automation.md#starting-and-stopping) |
 | `# .method` | something an automation can call | [Automations](automation.md#methods) |
-| `# .public` | a member reachable from outside | [Automations](automation.md#data-is-private) |
+| `# .field` | a member reachable from outside | [Automations](automation.md#data-is-private) |
+| `# .operator` | what an operator does for an automation | [Automations](automation.md#operators) |
+| `# .handler` | the procedure that does an allocator's job | [Allocators](allocator.md#handlers-what-does-the-work) |
+| `# .event` | what an allocator does when something happens | [Allocators](allocator.md#events-what-happens-when) |
 | `# .match` | how an enum compares its values | [Enums](enum.md#enums-of-other-types) |
 | `# .call` | the procedures behind a procedure automation | [Automations](automation.md#procedure-automations) |
 
@@ -128,7 +136,8 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |
 | `void(_)` | uninitialized value | [Variables](variable.md#uninitialized-variables) |
-| `0x` `0b` `0o` `0u` `0c` | literal prefixes | [Literals](literal.md) |
+| `0x` `0b` `0o` `0u` | number prefixes | [Literals](literal.md) |
+| `0c"A"`, `0c(s008)"AB"` | text as numbers | [Literals](literal.md#text-as-numbers-0c) |
 | `_` in a number | digit separator | [Literals](literal.md#underscores) |
 | `""" """` | block string | [Literals](literal.md#block-strings) |
 | `\r" "` | raw string | [Literals](literal.md#raw-strings) |
@@ -139,13 +148,17 @@ Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
 | `.[4]=` | set one element (or a range of them) | [Static Arrays](array.md#picking-out-elements) |
 | `...` | all the remaining elements | [Static Arrays](array.md#picking-out-elements) |
 | `^` | pointer type | [Pointers](pointer.md) |
-| `:` after a pointer | the pointer itself, not its value | [Pointers](pointer.md#the-pointer-and-its-value) |
+| `p^`, `pp^^` | the value a pointer points to, one `^` per level | [Pointers](pointer.md#the-pointer-and-its-value) |
+| `^sint p^` | a pointer that dereferences automatically | [Pointers](pointer.md#automatic-dereference) |
+| `ptrof(x) ^(10)` | give a pointer its address, then set the value | [Pointers](pointer.md#setting-the-value-at-the-same-time) |
+| `(sint as f)` | constant parameter | [Procedures](procedure.md#constant-and-read-only-parameters) |
 | `Pos(d)` | type cast | [Casting](cast.md#type-casts) |
 | `() {}` | procedure | [Procedures](procedure.md#the-core-procedure) |
 | `$0` `$1` `$-1` | return value, parameter, error, by position | [Procedures](procedure.md#reaching-values-by-number) |
 | `\|` | pipe, between pure procedures | [Procedures](procedure.md#piping) |
 | `_` as a member | unnamed member, or skip when destructuring | [Destructuring](destructuring.md) |
 | `var { }` `var ${ }` | destructuring, by order and by name | [Destructuring](destructuring.md) |
+| `` `+` `` | code string | [Literals](literal.md#code-strings) |
 | `"text" 0` | room for a terminating zero | [Static Arrays](array.md#strings-in-arrays) |
 | `?` in array brackets | length unknown | [Pointers](pointer.md#arrays-of-unknown-length) |
 | `5e10` | real with an exponent | [Literals](literal.md#exponents) |

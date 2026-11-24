@@ -22,6 +22,10 @@ Built-in type
 : A sized type the language defines, such as `s032` or `r064`. See
   [Primitive Types](primitive_types.md).
 
+Command file
+: A file that lists compiler options, one per line, given to the compiler
+  as `hen @build.txt`. See [Platforms](platform.md#a-command-file).
+
 Type default
 : A name such as `sint` or `real` that the compiler maps to a built-in type
   for the platform. See [Platforms and Features](platform.md#type-defaults).
@@ -50,12 +54,12 @@ Type cast
 Base type
 : The struct written after `as` in `type MyError as Error { }`. It is
   inherited as if `# inherit` were the first member. See
-  [Complex Types](complex_types.md#naming-a-base-type).
+  [Complex Types](struct.md#naming-a-base-type).
 
 Bit field
 : A struct member smaller than a byte. The compiler packs neighbouring ones
   into as few bytes as it can. See
-  [Complex Types](complex_types.md#bit-fields).
+  [Complex Types](struct.md#bit-fields).
 
 Wrap
 : On overflow, carry on from the other end of the type's range. Asked for
@@ -64,7 +68,7 @@ Wrap
 Inherit
 : Place the members of one struct directly inside another, with
   `# inherit`. Nothing happens at runtime. See
-  [Complex Types](complex_types.md#inheriting-a-struct).
+  [Complex Types](struct.md#inheriting-a-struct).
 
 Automation
 : Glue code the compiler writes for you, declared with `# macro`. See
@@ -103,10 +107,18 @@ Error
 : The built-in struct for errors, holding one 32-bit `code`. See
   [Error Handling](error_handling.md).
 
-Panic
-: The program stopping because an error was not handled.
+Abort
+: Stopping the program at once, when it meets something it cannot carry on
+  from, such as an unhandled error or an index outside an array. Nothing is
+  cleaned up. See
+  [Error Handling](error_handling.md#aborts).
 
 ## Memory
+
+Byte order
+: The order a number's bytes are stored in. **Little endian** puts the
+  lowest byte first, **big endian** the highest. See
+  [Platforms](platform.md#predefined-values).
 
 Static array
 : An array whose size is fixed when it is declared. See
@@ -126,13 +138,27 @@ Pointer
 : An address to something else. See [Pointers](pointer.md).
 
 Dereference
-: Reach the value a pointer points to. Hen pointers dereference
-  automatically; `px:` means the pointer itself.
+: Reach the value a pointer points to, written `px^`. A pointer declared
+  `^sint px^` dereferences **automatically**: its name means the value.
+  See [Pointers](pointer.md#automatic-dereference).
 
 Resource
 : Something the compiler tracks for you during compilation, such as a
   pointer or a handle that must be freed. See
   [Attributes](attribute.md#tracking-resources).
+
+Allocator
+: An object automation that hands out memory and reacts to what happens to
+  it, through handlers and events. See [Allocators](allocator.md).
+
+Constant
+: A name bound with `as`: its value never changes. A pointer bound with
+  `as` always points at the same place. See
+  [Variables](variable.md#constants).
+
+Read-only
+: Data that cannot be changed through a pointer marked `@(.ro)`. See
+  [Pointers](pointer.md#constant-pointers-and-read-only-data).
 
 Information loss
 : Passing a value somewhere that cannot hold everything the compiler knows
@@ -181,7 +207,7 @@ Procedure table
   system can call them without knowing which driver it is.
 
 Variable arguments
-: Any number of arguments of any type, taken with `__varg`, like C's `...`.
+: Any number of arguments of any type, taken with `varg`, like C's `...`.
 
 Coroutine
 : A procedure that saves its state at each `yield` and carries on from
@@ -189,9 +215,14 @@ Coroutine
 
 ## Text
 
+Code string
+: Hen code written between backticks, such as `` `+` ``: a token, some
+  syntax or a full procedure. Only used where the compiler asks for one. See
+  [Literals](literal.md#code-strings).
+
 Character
-: One symbol of text, written `0c"A"`. It is a string with a
-  single-character rule enforced.
+: One symbol of text. Hen has no character type or literal: `0c"A"` turns
+  text into numbers. See [Literals](literal.md#text-as-numbers-0c).
 
 Grapheme
 : What a reader sees as one symbol. It can be made of several unicode code

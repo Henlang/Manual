@@ -127,9 +127,9 @@ have to request.
 Using a type the target platform does not support is a compile error.
 :::
 
-You cannot redefine a primitive type in source code. This avoids confusion.
-You can tell the compiler to substitute one type for another from the command
-line.
+You cannot redefine a primitive type or a type default in source code. This
+avoids confusion. You can tell the compiler to substitute one type for
+another from the command line.
 
 :::{seealso}
 - [Platforms and Features](platform.md) for features, `--redefine` and the

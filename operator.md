@@ -48,6 +48,8 @@ x -= 25;
 
 ## Comparison
 
+Structs cannot be compared with `==`, as in C. Compare their members.
+
 | Operator | True when |
 |----------|-----------|
 | `==` | equal |
@@ -108,12 +110,11 @@ otherwise, as in C.
 sint x = ready ? 10 : 20;
 ```
 
-:::{admonition} Design note
-:class: design
+With pointers, choose between their addresses:
 
-`:` also means "the pointer itself" (`p:`). See
-[Design Notes](design_notes.md#the-conditional-expression).
-:::
+```hen
+^sint x = ready ? p : q;
+```
 
 ## Bitwise operations: the asm module
 
@@ -170,8 +171,11 @@ first:
 | Mixing | Becomes |
 |--------|---------|
 | a smaller and a larger type, `s016 + s032` | the larger: the result is `s032` |
-| signed and unsigned, `s032 + u032` | the unsigned is converted to signed |
+| signed and unsigned, `s032 + u032` | signed, the same size: `s032` |
 | an integer and a real, `sint + real` | the integer is converted to a real |
+
+When the two rules meet, size comes first, then sign: `u032 + s016` gives
+`s032`.
 
 A number written without a type, such as `5`, is a signed integer.
 
@@ -187,12 +191,48 @@ real f = 1.5;
 var g = b + f;    # -- real
 ```
 
-:::{admonition} Design note
-:class: design
+### Signed and unsigned of the same size
 
-Converting a large unsigned value to signed can change it. See
-[Design Notes](design_notes.md#number-conversions).
-:::
+The result keeps the size and becomes signed: `u032 + s032` gives `s032`,
+on every platform. A large `u032` does not fit in an `s032`, so the debug
+build checks for it, as it does for [overflow](#integer-overflow).
+
+### Going to a smaller type
+
+Going down never happens by itself. A larger integer into a smaller one,
+or a real into an integer, needs a [`cast`](cast.md):
+
+```hen
+s032 big = 300;
+s016 small = big;          # -- compile error
+s016 fits = cast(big);     # -- ok
+
+sint i = cast(2.7);        # -- a real into an integer
+```
+
+In a debug build, the compiler adds a check that aborts if the cast loses
+data.
+
+## Division
+
+Integer division works as in C: the result is rounded **toward zero**.
+
+```hen
+sint a = 7 / 2;     # -- 3
+sint b = -7 / 2;    # -- -3
+```
+
+Dividing by zero is a compile error when the compiler can see it. When the
+divisor only turns out to be zero while the program runs, the debug build
+catches it and the program [aborts](error_handling.md).
+
+```hen
+sint c = 7 / 0;    # -- compile error
+sint d = 7 / y;    # -- aborts in a debug build if y is 0
+```
+
+A release build does not check, as with overflow. Dividing by zero there
+does whatever the hardware does, which is usually a crash.
 
 ## Integer overflow
 
@@ -200,7 +240,7 @@ An integer overflows when a result does not fit in its type.
 
 | Build | What happens |
 |-------|--------------|
-| debug | the compiler adds checks, and the program [panics](error_handling.md) when one fails |
+| debug | the compiler adds checks, and the program [aborts](error_handling.md) when one fails |
 | release | no checks, by default |
 
 A variable can ask to **wrap** instead: on overflow it carries on from the

@@ -66,6 +66,24 @@ so that `x` is still visible afterwards. A regular `if` can test a feature
 enum as well, but anything declared inside its braces stays inside them.
 :::
 
+## Predefined values
+
+The compiler also defines some values about the platform it compiles for.
+They can be tested the same way.
+
+| Name | Is `true` when |
+|------|----------------|
+| `IS_ENDIAN_LITTLE` | the platform stores the lowest byte of a number first |
+| `IS_ENDIAN_BIG` | the platform stores the highest byte of a number first |
+
+```hen
+# import if IS_ENDIAN_LITTLE {
+    u032 tag as @(.LEnd) 0c(d032)"RIFF";
+} else {
+    u032 tag as 0c(d032)"RIFF";
+};
+```
+
 ## Type defaults
 
 The built-in types are the sized ones: `s032`, `r032`, `b008` and so on.
@@ -89,33 +107,39 @@ a sized type such as `s032` when the exact width matters, for example in a
 file format or a hardware register.
 :::
 
-### Redefining a type default
+### Changing a type default
 
-Type defaults are *weakly* defined, so you are allowed to override them. There
-are two places to do it.
+A type default can only be changed **on the compiler command line**, never
+in the code. That way one module cannot quietly mean something different by
+`sint` from the next.
 
-| Where        | How                              | Applies to |
-|--------------|----------------------------------|------------|
-| Command line | `hen --redefine sint=s064`       | everywhere (code can still override it) |
-| In code      | `# redefine sint=s032;`          | the current module only |
-
-```hen
-# redefine sint=s032;
-
-sint x = 10;    # -- s032 in this module, whatever the platform default is
+```console
+hen --redefine sint=s064 main.hen
 ```
 
 :::{important}
-- `# redefine` in code works **only** on type defaults. Other types cannot be
-  redefined in code.
-- You cannot export a label whose signature uses a type redefined in code.
-  Other modules would not agree on what the type means.
+`type sint as s032;` is a compile error. A type default is defined by the
+compiler, and code cannot define it again.
 :::
+
+### A command file
+
+Instead of writing every option on the command line, list them in a
+**command file**, one per line, and give the file to the compiler:
+
+```text
+--redefine sint=s064
+--redefine r064=r032
+```
+
+```console
+hen @build.txt main.hen
+```
 
 :::{seealso}
 - [Primitive Types](primitive_types.md) for the sized types.
-- [Compiler Instructions](compiler_instructions.md) for `# feature`,
-  `# redefine` and `# import if`.
+- [Compiler Instructions](compiler_instructions.md) for `# feature` and
+  `# import if`.
 - [Macro Programming](macro.md#constants-and-type-aliases) for creating your
   own type names.
 :::

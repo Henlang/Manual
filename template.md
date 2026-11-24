@@ -82,7 +82,7 @@ Some keywords take a template argument too. [`offset`](pointer.md#pointer-arithm
 uses one to count in elements instead of bytes:
 
 ```hen
-^[sint] p2 := offset<sint>(pi:, 1);
+^[sint] p2 = offset<sint>(pi, 1);
 ```
 
 :::{seealso}

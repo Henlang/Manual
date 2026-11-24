@@ -44,11 +44,12 @@ For a fixed step, set `.step`:
 ### The explicit form
 
 `.step` is a shortcut for `.iterate`: a procedure that takes the current
-value and gives back the next one. The line below does the same as the
-shortcut:
+value and gives back the next one. The procedure is written as a
+[code string](literal.md#code-strings), between backticks. The line below
+does the same as the shortcut:
 
 ```hen
-@(.iterate=(sint) sint { return $1 + 2; }) 0..20;
+@(.iterate=`(sint) sint { return $1 + 2; }`) 0..20;
 ```
 
 :::{tip}

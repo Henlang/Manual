@@ -153,13 +153,13 @@ sint y = which x
 
 Without an `else`, a `which` that gives a value may find no `when` that
 matches. Then there is no value to give, and the program
-[panics](error_handling.md).
+[aborts](error_handling.md).
 
 ```hen
 sint y = which x
     when 0 then set 5;
     when 1 then set 7;
-;    # -- x is 2: panic
+;    # -- x is 2: abort
 ```
 
 :::{tip}

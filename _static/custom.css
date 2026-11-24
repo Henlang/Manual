@@ -4,19 +4,29 @@
    colour in Hen code, separate from keywords and from comments. */
 body {
     --hen-command: #9c27b0;
+    --hen-builtin: #00838f;
 }
 @media (prefers-color-scheme: dark) {
     body:not([data-theme="light"]) {
         --hen-command: #e9a0ff;
+        --hen-builtin: #4dd0e1;
     }
 }
 body[data-theme="dark"] {
     --hen-command: #e9a0ff;
+    --hen-builtin: #4dd0e1;
 }
 .highlight-hen .highlight .kn {
     color: var(--hen-command);
     font-weight: bold;
     font-style: normal;
+}
+
+/* Built-in modules such as asm: asm.and must not look like the keyword
+   and. */
+.highlight-hen .highlight .nb {
+    color: var(--hen-builtin);
+    font-weight: bold;
 }
 
 /* "Design note" boxes: decisions and open questions about the language. */

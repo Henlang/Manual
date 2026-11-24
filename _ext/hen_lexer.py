@@ -35,11 +35,17 @@ DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
 WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'alignof', 'countof', 'ptrof',
-                  'cast', 'as', 'and', 'or', 'xor', 'not', 'from', 'offset')
+                  'cast', 'as', 'and', 'or', 'xor', 'not', 'from',
+                  'offset')
 
 CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void', '__varg')
+SPECIAL_TYPES = ('void', 'varg')
+
+# Built-in modules: always there, no import needed. Coloured as built-ins,
+# and the procedure after the dot as a procedure, so that asm.and does not
+# look like the logical keyword and.
+BUILTIN_MODULES = ('asm',)
 
 # Compiler type defaults: weakly defined per platform, not built in.
 # Highlighted the same as the built-in types.
@@ -111,6 +117,7 @@ class HenLexer(RegexLexer):
             (r'\\f"', String.Affix, 'format-string'),
             (r'(0c)(")', bygroups(String.Affix, String.Char), 'string'),
             (r'"', String.Double, 'string'),
+            (r'`[^`\n]*`', String.Backtick),    # code string: `+`
             (r'0x[0-9A-Fa-f_]+', Number.Hex),
             (r'0b[01_]+', Number.Bin),
             (r'0o[0-7_]+', Number.Oct),
@@ -122,6 +129,8 @@ class HenLexer(RegexLexer):
             (r'\d[\d_]*', Number.Integer),
 
             # -- words ------------------------------------------------------
+            (r'\b(' + '|'.join(BUILTIN_MODULES) + r')(\.)([A-Za-z_]\w*)',
+             bygroups(Name.Builtin, Punctuation, Name.Function)),
             (PRIMITIVE_TYPE, Keyword.Type),
             (words(SPECIAL_TYPES, prefix=r'\b', suffix=r'\b'), Keyword.Type),
             (words(TYPE_DEFAULTS, prefix=r'\b', suffix=r'\b'), Keyword.Type),

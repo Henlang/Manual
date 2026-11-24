@@ -40,7 +40,7 @@ type Color as struct { real r, g, b, a; };
 {
     Color c;              # -- private to the automation
 
-    # .public real r;     # -- reachable from outside
+    # .field real r;      # -- reachable from outside
 
     # .init () {
         c = {.a = 1};
@@ -49,21 +49,22 @@ type Color as struct { real r, g, b, a; };
     # .method proc white as () { c.r = 1; c.g = 1; c.b = 1; }
 }
 
-Coloring paint;
+Coloring paint = ();
 paint.white();    # -- the automation reaches c for you
 paint.r = 0.5;    # -- allowed: r is public
 ```
 
 ### Data is private
 
-Data declared inside an object automation is **private** to it. Only its
-own methods can reach it. To let code outside reach a member directly, mark
-it `# .public`.
+Everything inside an object automation is **private** to it, except its
+`# .method`s and the members marked `# .field`.
 
 | Written as | Reachable from |
 |------------|----------------|
 | `Color c;` | the automation's own methods only |
-| `# .public real r;` | anywhere |
+| `# .field real r;` | anywhere |
+| `proc helper as () {}` | the automation's own methods only |
+| `# .method proc white as () {}` | anywhere |
 
 :::{note}
 A member cannot be given a value where it is declared. `Color c = {...};`
@@ -81,7 +82,35 @@ Both are optional. Without `# .init`, the members are
 [zero-initialized](variable.md#zero-by-default) like any other variable.
 
 An automation can have several `# .init`, as long as their parameters are
-different. The arguments given when it is created pick which one runs.
+different. An automation is always created by assignment, and the values in
+the parentheses pick which `# .init` runs, as with C++ constructors:
+
+```hen
+# macro object Coloring
+{
+    Color c;
+
+    # .init () { c = {.a = 1}; }
+    # .init (real alpha) { c = {.a = alpha}; }
+}
+
+Coloring paint = ();        # -- runs # .init ()
+Coloring glass = (0.5);    # -- runs # .init (real alpha)
+```
+
+:::{note}
+`Coloring glass(0.5);` is not Hen. The assignment is always written.
+:::
+
+`# .quit` runs in the **reverse** order of creation, like a C++
+destructor: the automation created last is stopped first.
+
+```hen
+() {
+    Coloring a = ();
+    Coloring b = ();
+}    # -- b's # .quit runs, then a's
+```
 
 ### Methods
 
@@ -138,39 +167,70 @@ compiler could not tell which one a call means, and it reports an error.
 This is how Hen gives one name to several procedures. Without a procedure
 automation, every procedure name means exactly one procedure.
 
-## Building on a built-in: Allocator
+## Building on another automation
 
-`Allocator` is a built-in [high-level type](high_level_types.md). The
-language only says what an allocator looks like and how the compiler uses
-one. The standard library does the actual allocating.
+`# inherit` on an automation brings in the other automation's **public**
+parts: its `# .method`s and its `# .field` members. Its private data and
+procedures stay its own.
 
-To write your own allocator, `# inherit Allocator` and override what it
-needs. `@(.override)` marks each part that replaces the built-in one.
+`@(.override)` marks a part that replaces the inherited one.
 
 ```hen
-# macro object MyAllocator
-    # inherit Allocator
+# macro object Brush
+    # inherit Coloring
 {
     @(.override)
-    # .init () {}
-
-    @(.override)
-    # .method proc alloc as (s032 size) ^void {
-    }
+    # .method proc white as () {}
 }
 ```
+
+The inherited automation's `# .init` runs **first**, and its `# .quit`
+**last**, as in C++: the inherited parts are ready before the automation's
+own code uses them. Which inherited `# .init` runs depends on the values
+given.
+
+[Allocators](allocator.md) are built this way: an automation inherits one
+of the built-in allocator types.
+
+## Operators
+
+An object automation can define what an operator does with its values,
+with `# .operator`. The operator is written between backticks, as a
+[code string](literal.md#code-strings).
+
+```hen
+# macro object Vec2
+{
+    # .field real x, y;
+
+    # .operator `+` (Vec2 a, Vec2 b) Vec2 {
+        return {a.x + b.x, a.y + b.y};
+    }
+
+    # .operator `==` (Vec2 a, Vec2 b) bool {
+        return a.x == b.x and a.y == b.y;
+    }
+}
+
+Vec2 p = q + r;
+```
+
+Three rules keep `a + b` honest:
+
+| Rule | Why |
+|------|-----|
+| An operator procedure is always [pure](procedure.md#pure-procedures). | A pure procedure cannot allocate or touch global state, so `a + b` only ever computes a value. Nothing is hidden. |
+| Only operators that compute a value: arithmetic (`+ - * /`, `-x`) and comparison (`== != < > <= >=`). | Assignment, `and`, `or`, `:` and `? :` mean the same thing everywhere. |
+| Only object automations can define them. | A plain struct means exactly what it says. |
+
+`+=` and the other compound forms come from `+` automatically. And while
+`==` is not allowed on plain structs, an automation can opt in by defining
+it.
 
 :::{important}
 An automation is not a class, and Hen is not object-oriented. An object
 automation is a struct and some procedures, with the compiler writing the
 glue code. The struct is laid out exactly as you declare it.
-:::
-
-:::{admonition} Design note
-:class: design
-
-`# macro` replaces the earlier `# automation`. See
-[Design Notes](design_notes.md#naming-the-automation).
 :::
 
 :::{seealso}
@@ -182,9 +242,5 @@ glue code. The struct is laid out exactly as you declare it.
 :::{admonition} To be written
 :class: todo
 
-- The order in which `.quit` runs when several automations leave scope.
-- Whether `# inherit` of an automation brings in its methods as well as its
-  data.
-- How an automation is created with arguments for `# .init`.
-- Whether methods can be private too.
+- How the values for the inherited automation's `# .init` are given.
 :::

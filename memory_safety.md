@@ -1,10 +1,12 @@
 # Memory Safety
 
 Hen lets you write low-level code and reach for high-level features when
-you need them. It does not pretend that unsafe things never happen. Losing
-information and casting from the unknown cannot always be avoided.
-Instead, Hen **marks where they happen**, so that when there is a bug, you
-know where to look.
+you need them. It aims at the core kinds of memory safety that Google's
+research on the subject defines (below). Hen also accepts that some errors
+cannot be ruled out in a low-level language. So it checks for them, while
+compiling where it can and while the program runs where it must, and
+[aborts](error_handling.md#aborts) when a check fails, instead of carrying
+on with memory it can no longer trust.
 
 ## The five kinds of safety
 
@@ -13,8 +15,8 @@ The categories follow a
 
 | Kind | Protects against | How Hen does it |
 |------|------------------|-----------------|
-| Spatial | reading or writing past the end | checked at compile time when the size and index are known; guarded at runtime by converting to [`Array`](high_level_types.md) |
-| Type | treating memory as the wrong type | strongly typed; an invalid cast panics; an explicit [`cast`](cast.md) is allowed and marked |
+| Spatial | reading or writing past the end | checked at compile time when the size and index are known; otherwise an index outside the array [aborts](error_handling.md#aborts) |
+| Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void(_)` |
 | Temporal | using memory after it is freed | the compiler tracks use and use after free; rules on pointers prevent the common mistakes |
 | Data race | two threads touching the same memory | not a priority yet; left to the program's design |
@@ -42,11 +44,28 @@ There are two ways out:
 
 1. **Change the parameter's type** so that nothing is lost, for example to
    a high-level type.
-2. **Say that the loss is intended**, with `cast`. This is the usual choice
-   for an external procedure you cannot change.
+2. **Say that the loss is intended**, with `@(.reduce) cast`. This is the
+   usual choice for an external procedure you cannot change.
 
 ```hen
-external_write(cast(px:));    # -- the loss is on purpose
+external_write(@(.reduce) cast(px));    # -- the loss is on purpose
+```
+
+`.reduce` says in the code that information is dropped on purpose, so the
+place is easy to find.
+
+### Losses that are never allowed
+
+Some information cannot be dropped, even with `@(.reduce) cast`. Making
+constant or [read-only](pointer.md#constant-pointers-and-read-only-data)
+data writable, or passing it where it is not known whether it is
+read-only, is a compile error:
+
+```hen
+proc write_all as (^data p) {}
+
+@(.ro) ^data text = ptrof(message);
+write_all(@(.reduce) cast(text));    # -- compile error: read-only to writable
 ```
 
 :::{warning}

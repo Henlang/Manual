@@ -13,7 +13,7 @@ A literal is a value written directly in the source code.
 | Octal              | `0o077`           | integers                     |
 | Unicode code point | `0u00A9`          | integers                     |
 | Real               | `40.5`, `5e10`    | real numbers                 |
-| Character          | `0c"A"`           | data                         |
+| Text as numbers    | `0c"A"`           | `d008`, or the type given    |
 | String             | `"Hello"`         | data                         |
 | Block string       | `"""Hello"""`     | data                         |
 | Raw string         | `\r"C:\path"`     | data                         |
@@ -89,31 +89,61 @@ Two dots make a [range](range.md), not a real. `1..20` is the range from 1
 to 20, never `1.` followed by `.20`.
 :::
 
-## Character literals
+## Text as numbers: 0c
 
-A character literal, such as `0c"A"`, holds one character. Officially a
-character is [data](primitive_types.md#raw-data), but it can be cast to an
-integer.
+Hen has no character literal like C's `'A'`. Instead, `0c` in front of a
+string turns its text into **numbers**, so it can be compared with numbers
+or stored in an integer.
 
 ```hen
-s032 a = 0c"😀";
+0c"A" == 65;                           # -- one d008: the default
+0c(s008)"ABCD" == {65, 66, 67, 68};    # -- one s008 for each byte
 ```
 
-Characters are UTF-8. One character can take up to 4 bytes, and many take
-fewer. A grapheme (what a reader sees as one symbol) can take more.
+The type in parentheses sets the size of each number. Without one, it is
+`d008`, one byte each. Text longer than one number gives an array of
+numbers.
 
-A character literal is really a string with one extra rule enforced: it must
-hold a single character.
+The text is read into each number **the way a number is written**: the
+first character goes in the highest byte. This is the same on every
+platform, whatever byte order the machine uses.
+
+```hen
+0c(d016)"AB" == 0x4142;    # -- "A" is 0x41, in the high byte
+```
+
+This is **big-endian** order. `@(.LEnd)` asks for **little-endian** order
+instead, with the first character in the lowest byte. That is the order a
+little-endian machine reads text from memory, for example a tag at the
+start of a file. `@(.BEnd)` writes the default out.
+
+```hen
+@(.LEnd) 0c(d032)"RIFF" == 0x46464952;    # -- little endian: "R" in the low byte
+@(.BEnd) 0c(d032)"RIFF" == 0x52494646;    # -- big endian: the default
+```
 
 :::{note}
-What counts as a single grapheme may depend on the libraries installed on
-your system. See the Unicode documentation for the details.
+Attribute names are case sensitive. `.LEnd` is not `.lend`.
 :::
 
-:::{warning}
-A character does not always fit in a single integer. When it does not, it
-acts as an **array of integers**, and an array must be used to store it and
-to compare it.
+When the text does not fill the last number, the rest of it is filled with
+`0`:
+
+```hen
+0c(d016)"ABC" == {0x4142, 0x4300};    # -- "C", then a 0 byte
+```
+
+Text is UTF-8, so one symbol can take up to 4 bytes:
+
+```hen
+0c"😀" == {0xF0, 0x9F, 0x98, 0x80};    # -- four d008
+0c(d032)"😀" == 0xF09F9880;             # -- one d032 holding all four bytes
+```
+
+:::{note}
+A grapheme (what a reader sees as one symbol) can take more than 4 bytes.
+What counts as one grapheme may depend on the libraries installed on your
+system. See the Unicode documentation for the details.
 :::
 
 ## String literals
@@ -225,6 +255,25 @@ Backslash \ and "double quotes" mean nothing here.
 A format block string.
 x is {x}
 """
+```
+
+## Code strings
+
+Text between backticks is a **code string**. It holds Hen code: a single
+token such as an operator, a piece of syntax, or a full procedure.
+
+A code string is only used where the compiler asks for one. It is not a
+value the program can work with, like a normal string: it tells the
+compiler about code.
+
+| Used for | Example |
+|----------|---------|
+| naming an [operator](automation.md#operators) | `` # .operator `+` (Vec2 a, Vec2 b) Vec2 {} `` |
+| the procedure of [`.iterate`](range.md#the-explicit-form) | `` @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20; `` |
+
+```hen
+# .operator `+` (Vec2 a, Vec2 b) Vec2 {}
+@(.iterate=`(sint) sint { return $1 + 2; }`) 0..20;
 ```
 
 ## Summary of string prefixes

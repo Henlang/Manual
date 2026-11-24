@@ -62,6 +62,43 @@ Leave the size out and the compiler sets it from the number of values.
 [sint]   h = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};    # -- shortcut for the same
 ```
 
+## Reading elements
+
+An element is reached by its index in square brackets. Indexes start at
+`0`.
+
+```hen
+[5 sint] x = {10, 20, 30, 40, 50};
+
+sint a = x[0];    # -- 10
+x[4] = 55;        # -- the last element
+```
+
+An index outside the array is an error. When the compiler knows the index,
+it reports it while compiling. Otherwise the program
+[aborts](error_handling.md#aborts).
+
+```hen
+sint b = x[5];    # -- compile error: x has 5 elements, 0 to 4
+sint c = x[i];    # -- aborts if i is outside 0 to 4
+```
+
+## Copying an array
+
+Assigning one array to another copies the elements, starting at index `0`.
+There is no need for C's `memcpy`.
+
+```hen
+[20 data] a;
+[_ data] b = "hello";
+
+a = b;    # -- the 5 elements of b are copied into a, from index 0
+```
+
+An array can be copied into one of the **same or greater** length. Only the
+matching indexes are overwritten: in `a` above, elements 5 to 19 keep the
+values they had. Copying into a shorter array is a compile error.
+
 ## Arrays of arrays
 
 An array can hold arrays. The outer size comes first.
@@ -171,6 +208,5 @@ proc get as () Array<sint> {
 :::{admonition} To be written
 :class: todo
 
-- Reading elements and the rules for out-of-range indexes.
 - Reaching an element of an array of arrays (`y[2][5]`).
 :::

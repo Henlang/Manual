@@ -105,32 +105,68 @@ proc bar as (sint x, sint y = 2, sint z) {}
 bar(.x=4, .z=0);    # -- y is 2
 ```
 
-### Read-only parameters
+### Constant and read-only parameters
 
-`@(.ro)` makes something read-only while the program runs. Like every
-attribute, it applies to what comes **directly after** it. On a pointer,
-that gives three choices:
-
-| Written as | Read-only | C |
-|------------|-----------|---|
-| `@(.ro) ^data p` | the pointer: it keeps pointing at the same place | `char * const p` |
-| `^@(.ro) data p` | the data it points to | `const char * p` |
-| `@(.ro) ^@(.ro) data p` | both | `const char * const p` |
+A parameter is a variable of the procedure: it can be changed, and the
+caller's value is not touched. `as` between the type and the name makes it
+[constant](variable.md#constants) instead:
 
 ```hen
-proc show as (^@(.ro) data text) {
-    text = 0c"A";    # -- compile error: the data is read-only
+proc foo as (sint as f) {
+    f = 2;    # -- compile error: f is constant
+}
+
+proc bar as (sint as) {}    # -- unnamed, and constant
+```
+
+For a pointer, `as` fixes the pointer and `@(.ro)` makes the data
+read-only, as everywhere [else](pointer.md#constant-pointers-and-read-only-data):
+
+| Written as | The pointer | The data | C |
+|------------|-------------|----------|---|
+| `^data p` | can change | can change | `char * p` |
+| `^data as p` | constant | can change | `char * const p` |
+| `@(.ro) ^data p` | can change | read-only | `const char * p` |
+| `@(.ro) ^data as p` | constant | read-only | `const char * const p` |
+
+```hen
+proc show as (@(.ro) ^data text) {
+    text^ = 0c"A";    # -- compile error: the data is read-only
 }
 ```
 
 :::{tip}
-`^@(.ro) data` is the one to use for a parameter that only reads what it
-is given. It promises the caller that their data will not change.
+`@(.ro) ^data` is the one to use for a parameter that only reads what it
+is given. It promises the caller that their data will not change. With
+[automatic dereference](pointer.md#automatic-dereference),
+`@(.ro) ^Book b^` reads a struct without copying it and without writing
+`^`.
 :::
 
-Variables are read-write by default. A variable that is never written is
-optimised by the compiler anyway, so `.ro` is mostly useful on parameters,
-where it is a promise to the caller.
+### Passing structs and arrays
+
+Structs and arrays are passed the same way. Without `^`, the procedure
+gets a **copy**. With `^`, it gets the address.
+
+```hen
+proc read_copy as (Book b) {}            # -- b is a copy
+proc read_book as (^Book b) {}           # -- b points at the caller's book
+
+proc sum_copy as ([10 sint] a) {}        # -- a is a copy of all ten
+proc fill as (^[10 sint] a) {}           # -- a points at the caller's array
+```
+
+:::{note}
+This is different from C, where an array parameter is always passed as a
+pointer. In Hen, a pointer is always written as one.
+:::
+
+Through a pointer, as in C, the procedure can change what the caller
+passed. Use [`.ro`](#constant-and-read-only-parameters) to stop it:
+
+```hen
+proc show_book as (@(.ro) ^Book b) {}
+```
 
 ### Unnamed parameters
 
@@ -279,6 +315,21 @@ proc main as () {    # -- the same, written out
 }
 ```
 
+As in C, `main` can take the program's arguments, and return an exit
+code to the system.
+
+```hen
+proc main as (s032 argc, ^[? [? d008]] argv) s032 {
+    return 0;    # -- success
+}
+```
+
+| Part | Is |
+|------|----|
+| `argc` | how many arguments there are |
+| `argv` | the arguments: an array of strings whose number and lengths are [not known while compiling](pointer.md#arrays-of-unknown-length) |
+| `s032` | the exit code; `0` means success |
+
 ## defer
 
 `defer` puts off a statement or a block until the procedure leaves. Every
@@ -301,10 +352,10 @@ set up earlier, so it is undone first.
 
 ```hen
 () {
-    ^data a: = open_device();
-    defer close_device(a:);       # -- runs second
-    ^data b: = start_transfer(a:);
-    defer stop_transfer(b:);      # -- runs first
+    ^data a = open_device();
+    defer close_device(a);       # -- runs second
+    ^data b = start_transfer(a);
+    defer stop_transfer(b);      # -- runs first
 }
 ```
 
@@ -399,23 +450,23 @@ type FileOps as struct {
 
 FileOps uart = {.read = uart_read, .write = uart_write};
 
-uart.read(buffer:, 16);
+uart.read(buffer, 16);
 ```
 
 ## Variable arguments
 
-`__varg` takes any number of arguments of any type, like C's `...`. It is
+`varg` takes any number of arguments of any type, like C's `...`. It is
 needed to call C procedures such as `printf`.
 
 ```hen
-proc foo as (__varg) {};
-proc bar as (sint, __varg) {};
+proc foo as (varg) {};
+proc bar as (sint, varg) {};
 ```
 
 Inside the procedure it can be read as in C:
 
 ```hen
-proc foo as (__varg v) {
+proc foo as (varg v) {
     sizeof(v);
     var x = cast<sint>(offset(v, 0));
 }
@@ -427,13 +478,6 @@ When it can, the compiler also tells the procedure more:
 v.number_of_params;
 v.params[0].type_size;
 ```
-
-:::{admonition} Design note
-:class: design
-
-The name `__varg` is not final. See
-[Design Notes](design_notes.md#variable-arguments).
-:::
 
 ## Kinds of procedure
 
