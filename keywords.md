@@ -18,23 +18,24 @@ A quick reference to every reserved word and symbol in this manual.
 | `defer`  | run at the end of the procedure, or of a labelled block | [Procedures](procedure.md#defer) |
 | `enum`   | set of allowed values | [Enums](enum.md) |
 | `for`    | loop over a range or an array | [Loops](loop.md#for) |
-| `from`   | name the binary in `# import label` | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `goto`   | jump to a label | [Loops](loop.md#labels) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
-| `isdef`  | test whether a name is defined | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `is`, `is not` | test the kind or type of a name; `x is _` tests that it exists | [Macro Programming](macro.md#testing-names-is) |
 | `label`  | name a place, a loop or a block | [Loops](loop.md#labels) |
 | `loop`   | loop while a condition holds, or forever | [Loops](loop.md#loop) |
 | `offset` | move a pointer, or reach into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
+| `offsetof` | byte offset of a member or element | [Macro Programming](macro.md#byte-offsets-offsetof) |
 | `or`     | either condition; in an enum, join a label and a literal | [Enums](enum.md#labels-and-literals-together) |
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
+| `ptr_borrow` | lend an owned pointer without giving it away | [Pointers](pointer.md#borrowing) |
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `not`    | negate a condition; `!` also works | [Operators](operator.md#logic) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Macro Programming](macro.md#macro-keywords) |
 | `struct` | group of members | [Complex Types](struct.md) |
 | `try`    | handle an error | [Error Handling](error_handling.md#handling-an-error-try) |
-| `then`   | single statement `if` or procedure | [Control Flow](control_flow.md#single-statement-form) |
+| `then`   | single statement `if`, `loop`, `for` or procedure | [Control Flow](control_flow.md#single-statement-form) |
 | `type`   | declare a type name | [Macro Programming](macro.md#constants-and-type-aliases) |
 | `typeof` | type of a value | [Macro Programming](macro.md#macro-keywords) |
 | `union`  | members sharing storage | [Unions](union.md) |
@@ -45,16 +46,27 @@ A quick reference to every reserved word and symbol in this manual.
 | `yield`  | hand back a value and save the coroutine's state | [Procedures](procedure.md#coroutines) |
 
 :::{note}
-Removed keywords: `none` (use `void(_)`), `def` (now `isdef`), `is`, `begin`,
+Removed keywords: `none` (use `void(_)`), `def` and `isdef` (now `x is _`), `begin`,
 `end`, `errn` (use [`Error`](error_handling.md)) and `rsrc` (use [`.track`](attribute.md#tracking-resources)).
-`macro` is gone: `macro foo();` is now `# run foo();` and `macro if` is now
-`# run if`. `# automation` is now `# macro object`.
+`macro` is gone: `macro foo();` is now `# run foo();`. `# run if` and
+`# import if` are now [`# code`](compiler_instructions.md#code). `# automation` is now `# macro object`.
 `# include` is now `# import`, and `# import file data` is now
 `# import binary`. `of` is gone: `0..20 of (.step=2)` is now
 `@(.step=2) 0..20`. `# redefine` is gone: type defaults are changed on the
 [command line](platform.md#changing-a-type-default). `__varg` is now `varg`.
 A pointer is followed with `p^`; pointers no longer dereference
 automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gone.
+:::
+
+:::{note}
+Words that belong to one compiler instruction are part of its syntax, not
+keywords. `from` in [`# import label`](compiler_instructions.md#import-label)
+is one: it can still be used as a name.
+:::
+
+:::{note}
+`SELF` is not a keyword. It is predefined inside every automation: its
+[internal struct](automation.md#self).
 :::
 
 :::{note}
@@ -84,6 +96,7 @@ automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gon
 | `IS_ENDIAN_LITTLE`, `IS_ENDIAN_BIG` | predefined: the platform's byte order | [Platforms](platform.md#predefined-values) |
 | `^^[data]` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
 | `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
+| `Object` | pointer to a value of any type, checked while running | [High-Level Types](high_level_types.md#object-a-pointer-to-any-type) |
 | `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
 
 ## Compiler instructions
@@ -96,7 +109,7 @@ automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gon
 | `# import file` | insert a source file | [Compiler Instructions](compiler_instructions.md#import-file) |
 | `# import data` | embed a string as data | [Compiler Instructions](compiler_instructions.md#import-data) |
 | `# import binary` | embed a file as data | [Compiler Instructions](compiler_instructions.md#import-binary) |
-| `# import if` | code generation | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `# code` | generate code when a condition holds | [Compiler Instructions](compiler_instructions.md#code) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
 | `# feature` | request a feature | [Platforms and Features](platform.md#features) |
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
@@ -104,12 +117,15 @@ automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gon
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `# export label` | send labels out of the module | [Compiler Instructions](compiler_instructions.md#export) |
-| `# run`, `# run if` | run code while compiling | [Macro Programming](macro.md#running-logic-at-compile-time) |
+| `# run` | run code while compiling | [Macro Programming](macro.md#running-logic-at-compile-time) |
 | `# inherit` | place another struct's members inside this one | [Complex Types](struct.md#inheriting-a-struct) |
 | `# macro object` | object automation: data with its methods | [Automations](automation.md#object-automations) |
 | `# macro proc` | procedure automation: one name, several procedures | [Automations](automation.md#procedure-automations) |
+| `# macro interface` | the procedures an automation must have to be used through it | [Automations](automation.md#interfaces) |
 | `# .init`, `# .quit` | start and stop an automation | [Automations](automation.md#starting-and-stopping) |
 | `# .method` | something an automation can call | [Automations](automation.md#methods) |
+| `# .copy`, `# .move` | how copying an automation treats its resources | [Automations](automation.md#copying) |
+| `# .own`, `# .leak` | free or keep one resource in `# .quit` | [Automations](automation.md#owning-resources) |
 | `# .field` | a member reachable from outside | [Automations](automation.md#data-is-private) |
 | `# .operator` | what an operator does for an automation | [Automations](automation.md#operators) |
 | `# .handler` | the procedure that does an allocator's job | [Allocators](allocator.md#handlers-what-does-the-work) |
@@ -127,7 +143,7 @@ automatically unless declared `^sint p^`. `p:`, `ptrval`, `:=` and `:as` are gon
 | `+=` `-=` `*=` `/=` | do it to the same variable | [Operators](operator.md#doing-it-to-the-same-variable) |
 | `==` `!=` `<` `>` `<=` `>=` | comparison | [Operators](operator.md#comparison) |
 | `!` | not | [Operators](operator.md#logic) |
-| `? :` | choose a value | [Operators](operator.md#choosing-a-value) |
+| `c ? a : b` | ternary: choose a value, as in C | [Operators](operator.md#choosing-a-value) |
 | `-x` | negate | [Operators](operator.md#arithmetic) |
 | `[10 [20 data]]` | array of arrays | [Static Arrays](array.md#arrays-of-arrays) |
 | `->` | the variable of a `for` loop | [Loops](loop.md#for) |

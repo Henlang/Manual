@@ -103,7 +103,7 @@ if !busy then start();
 
 ## Choosing a value
 
-`condition ? a : b` gives `a` when the condition is true, and `b`
+The ternary operator `condition ? a : b` gives `a` when the condition is true, and `b`
 otherwise, as in C.
 
 ```hen

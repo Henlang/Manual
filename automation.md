@@ -9,6 +9,7 @@ There are two kinds.
 |------|------------|------|
 | [Object automation](#object-automations) | `# macro object Name { }` | ties data to the procedures that act on it, with how to start and stop it |
 | [Procedure automation](#procedure-automations) | `# macro proc name # .call { };` | gives several procedures one name |
+| [Interface](#interfaces) | `# macro interface Name { }` | calls the same procedures on different object automations |
 
 :::{tip}
 If you need to tie data and procedures together, use an object automation.
@@ -53,6 +54,52 @@ Coloring paint = ();
 paint.white();    # -- the automation reaches c for you
 paint.r = 0.5;    # -- allowed: r is public
 ```
+
+### The internal struct
+
+An object automation gathers all its data, private and public, into one
+**internal struct**, laid out in the order it is declared. Everything done
+to the automation is done to that struct, and its methods act on it.
+
+So an object automation is data like any other:
+
+- `sizeof(Coloring)` is the size of its internal struct;
+- it can go in arrays and structs;
+- it can be passed to C as a plain struct;
+- a pointer to it needs nothing new.
+
+```hen
+Coloring paint = ();
+
+^Coloring p = ptrof(paint);
+p^.white();
+
+^Coloring q^ = ptrof(paint);
+q.white();    # -- automatic dereference
+```
+
+Private members stay private through a pointer: privacy is checked while
+compiling.
+
+### SELF
+
+Inside an automation, **`SELF`** is its internal struct, used like a
+variable. It is the data of the automation the method was called on, not a
+copy, so changing it changes the caller's data. `ptrof(SELF)` gives a
+pointer to it.
+
+```hen
+proc save as (^Coloring c) { }
+
+# macro object Coloring
+{
+    Color c;
+
+    # .method save(ptrof(SELF));    # -- pass the whole automation on
+}
+```
+
+Members are still reached by name: `c`, not `SELF.c`.
 
 ### Data is private
 
@@ -111,6 +158,68 @@ destructor: the automation created last is stopped first.
     Coloring b = ();
 }    # -- b's # .quit runs, then a's
 ```
+
+### Copying
+
+Copying an automation copies its internal struct, like any other variable.
+`Coloring b = a;` gives a new automation with `a`'s contents, and each one's
+`# .quit` runs when it leaves scope.
+
+**Resources are the exception.** A member that owns something, such as
+memory from an [allocator](allocator.md), cannot simply be copied: both
+`# .quit`s would free it.
+
+| Written as | Copying |
+|------------|---------|
+| `# .copy ( ) { }` | runs to copy the resources |
+| no `# .copy` | **moves** the resources to the new automation; the compiler warns |
+| `# .move;` | moves them, and says so on purpose: no warning |
+
+After a move, the old automation no longer owns the resources, and its
+`# .quit` leaves them alone. Using it again:
+
+| Used | Result |
+|------|--------|
+| directly, where the compiler sees the move | compile error |
+| through a pointer, an [interface](#interfaces) or an [`Object`](high_level_types.md#object-a-pointer-to-any-type) | [abort](error_handling.md#aborts) |
+
+The move clears the old automation's resource members, and using a
+cleared resource aborts; no hidden field is added. Moving the resources
+back (`a = b;`) makes it usable again.
+
+### Owning resources
+
+When `# .quit` frees resources, each one goes in its own
+**`# .own <resource> { }`** block. The block either frees the resource or
+marks it `# .leak`.
+
+```hen
+# import module "memory" as mem;
+
+# macro object Buffer
+{
+    ^void buf;
+    ^void log;
+
+    # .init (uint size) {
+        buf = mem.alloc(size);
+        log = mem.alloc(64);
+    }
+
+    # .move;
+
+    # .quit () {
+        # .own buf { mem.free(buf); }
+        # .own log { # .leak; }
+    }
+}
+
+Buffer a = (1024);
+Buffer b = a;    # -- moves buf and log to b; a's # .quit skips them
+```
+
+The `# .own` blocks tell the compiler which part of `# .quit` belongs to
+which resource, so it knows what to skip after a move.
 
 ### Methods
 
@@ -175,6 +284,9 @@ procedures stay its own.
 
 `@(.override)` marks a part that replaces the inherited one.
 
+Inheriting is reuse **while compiling**. The inherited parts are copied in;
+nothing is decided while the program runs.
+
 ```hen
 # macro object Brush
     # inherit Coloring
@@ -191,6 +303,60 @@ given.
 
 [Allocators](allocator.md) are built this way: an automation inherits one
 of the built-in allocator types.
+
+### No dynamic dispatch
+
+An override replaces the method for calls on the **known** type. A
+`Brush` is not a `Coloring` by itself: a `^Brush` becomes a `^Coloring`
+only through a [`cast`](cast.md), and a call through a `^Coloring` runs
+`Coloring`'s method.
+
+```hen
+Brush b = ();
+b.white();                            # -- Brush's white
+
+^Coloring p = cast<^Coloring>(ptrof(b));
+p^.white();                           # -- Coloring's white
+```
+
+To call the same procedure on different automations, use an
+[interface](#interfaces). To find out which type a pointer holds, use
+[`Object`](high_level_types.md#object-a-pointer-to-any-type).
+
+## Interfaces
+
+An interface lists procedures. Any object automation that has them, as
+`# .method`s with **exactly** the same signatures, can be used through it.
+A method with extra parameters does not fit, even if they have defaults. The
+automation does not say that it fits; the compiler checks when it is
+assigned.
+
+```hen
+# macro interface Runner { proc run as (); }
+
+Ferrari f = ();
+Bike b = ();
+
+Runner r = ptrof(f);    # -- the compiler checks that Ferrari has a run()
+r.run();                # -- runs Ferrari.run
+r = ptrof(b);
+r.run();                # -- runs Bike.run
+```
+
+An interface is an internal struct holding a pointer to the data and one
+procedure pointer for each listed procedure. Assigning an automation fills
+them in; there is no hidden table, and nothing is added to the automation.
+A call runs the stored procedure on the stored data.
+
+| | |
+|-|-|
+| Size | one pointer, plus one per listed procedure |
+| Holds | procedures only, no data |
+| Accepts | object automations, through a pointer |
+| Missing procedure, or a different signature | compile error |
+
+The interface holds a [pointer](pointer.md), so the compiler tracks it like
+any other: it cannot outlive the automation it points at.
 
 ## Operators
 
@@ -228,9 +394,11 @@ Three rules keep `a + b` honest:
 it.
 
 :::{important}
-An automation is not a class, and Hen is not object-oriented. An object
-automation is a struct and some procedures, with the compiler writing the
-glue code. The struct is laid out exactly as you declare it.
+An object automation is close to a class, but Hen keeps two rules
+classes usually break: the internal struct is laid out exactly as you
+declare it, with nothing hidden in it, and which procedure a call runs is
+always decided while compiling, except through an
+[interface](#interfaces), where you asked for it.
 :::
 
 :::{seealso}

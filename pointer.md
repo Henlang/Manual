@@ -383,6 +383,90 @@ u064 n = cast(p);     # -- the address as a number
 ^sint q = cast(n);    # -- and back to a pointer
 ```
 
+## Ownership and borrowing
+
+Some pointers carry a **state**: who owns the memory, and whether it has
+been freed. Only pointers that need it have one. A pointer to the stack or
+the binary does not own anything, and can be copied freely:
+
+```hen
+sint x;
+^sint p = ptrof(x);    # -- no state needed
+^sint p2 = p;          # -- a plain copy
+```
+
+Memory that must be freed, such as memory from an
+[allocator](allocator.md), has exactly one **owner**.
+
+### Moving
+
+Assigning an owning pointer **moves** it. The new pointer owns the memory,
+and the old one can no longer be used. Passing it to a parameter moves it
+too.
+
+```hen
+^sint p = heap_alloc();    # -- memory that must be freed
+^sint q = p;               # -- moved: q owns it now
+p^ = 5;                    # -- compile error: p was moved
+```
+
+### Borrowing
+
+`ptr_borrow` lends the memory without giving it away. The owner keeps it,
+and the borrower may read and write through it.
+
+```hen
+^sint r = ptr_borrow(q);    # -- q still owns, r borrows
+r^ = 5;
+```
+
+A borrow follows two rules:
+
+- **It cannot free.** Freeing through `r` is a compile error.
+- **It cannot outlive its owner.** It cannot be stored where it would last
+  longer than the owner: not in a module variable, not in a struct that is
+  returned, not exported.
+
+With those rules the compiler can prove that every borrow ends before the
+owner frees the memory. There is nothing to annotate.
+
+### When the compiler cannot prove it
+
+The compiler checks what it can. When it cannot prove that a borrow ends in
+time, it reports an error and asks for a [`Pointer`](#the-high-level-equivalent)
+at that point. From there the check happens while the program runs.
+
+```hen
+^sint saved;              # -- module variable
+Pointer<sint> kept;       # -- module variable
+
+proc keep as () {
+    ^sint q = heap_alloc();
+    saved = ptr_borrow(q);    # -- compile error: saved outlives q
+    kept = ptr_borrow(q);     # -- allowed: checked while running
+    mem.free(q);
+}
+```
+
+A `Pointer` borrow learns when the owner frees the memory. Using `kept`
+afterwards [aborts](error_handling.md#aborts) instead of reading freed
+memory. So does using a pointer after it was moved, when the compiler could
+not see the move.
+
+:::{admonition} Design note
+:class: design
+
+Where the runtime record that tells a `Pointer` borrow the memory is freed
+lives is still open. See
+[Design Notes](design_notes.md#pointer-state-ownership-and-borrowing).
+:::
+
+### In C
+
+A low-level `^` pointer has no state while the program runs. It is a plain
+C pointer, and keeping track is up to you. A `Pointer` reaches C as a
+struct, with its hidden data and the procedures that work on it.
+
 ## Losing information
 
 The compiler tracks what kind of memory a pointer points at: the stack, the

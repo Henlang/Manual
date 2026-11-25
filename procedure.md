@@ -275,6 +275,69 @@ proc outer as () sint {
 }
 ```
 
+### Calls that never end
+
+The compiler looks at every call in the program, not only calls between
+nested procedures, and reports a chain of calls that can never stop: a
+procedure that calls itself, or calls another that calls it back, with no
+path that returns.
+
+```hen
+proc a as () {
+    b();
+}
+
+proc b as () {
+    a();    # -- a calls b calls a: reported
+}
+```
+
+The same check covers [`loop` and `goto`](loop.md#loops-that-never-end).
+
+:::{admonition} Design note
+:class: design
+
+**Recommended:** a possible endless call chain is a **warning**, since the
+compiler cannot always be sure. A procedure marked
+[`@(.noreturn)`](#procedures-that-never-return) is not reported. See
+[Design Notes](design_notes.md#endless-loops-and-calls).
+:::
+
+## Nested procedures
+
+A procedure can be declared inside another procedure. Its name belongs to
+the procedure around it and cannot be used outside.
+
+```hen
+proc foo as () {
+    proc nested1 as () {
+        proc nested2 as () {
+        }();             # -- declared and run straight away
+    }
+
+    nested1();
+
+    proc nested3 as () {
+    }
+}
+```
+
+As with an [unnamed procedure](#running-a-procedure), `()` after the
+closing brace runs a named procedure as soon as it is declared.
+
+A nested procedure can be called **below** its declaration, in the same
+scope or one inside it, but never above it. `foo` above can call `nested1`
+after declaring it, but cannot call `nested3`, which comes after the call.
+
+:::{admonition} Design note
+:class: design
+
+**Recommended:** a nested procedure does **not** capture the variables of
+the procedure around it. Pass them as parameters. Constants declared with
+`as` can be used, as at module level. See
+[Design Notes](design_notes.md#nested-procedures).
+:::
+
 ## The single statement form
 
 Like [`if`](control_flow.md#single-statement-form), a procedure whose code

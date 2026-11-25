@@ -34,11 +34,11 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('isdef', 'sizeof', 'typeof', 'alignof', 'countof', 'ptrof',
-                  'cast', 'as', 'and', 'or', 'xor', 'not', 'from',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'ptr_borrow',
+                  'cast', 'as', 'and', 'or', 'xor', 'not',
                   'offset')
 
-CONSTANTS = ('true', 'false')
+CONSTANTS = ('true', 'false', 'SELF')
 
 SPECIAL_TYPES = ('void', 'varg')
 
@@ -52,11 +52,12 @@ BUILTIN_MODULES = ('asm',)
 TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
-HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error')
+HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error',
+                    'Object')
 
 # Feature words of a compiler instruction: # import module, # line set ...
-INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label', 'code',
-                        'set', 'object', 'proc')
+INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
+                        'set', 'object', 'proc', 'interface')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'

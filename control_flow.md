@@ -184,13 +184,12 @@ See [Loops](loop.md) for `for`, `loop`, `break`, `continue` and labels.
 
 ## Related constructs
 
-`if` decides **while the program runs**. Two look-alikes decide **while the
+`if` decides **while the program runs**. A look-alike decides **while the
 program compiles**:
 
 | Construct      | What it does | See |
 |----------------|--------------|-----|
-| `# run if`     | runs logic at compile time | [Macro Programming](macro.md#run-if) |
-| `# import if` | chooses which source code is inserted; its braces have **no scope** | [Compiler Instructions](compiler_instructions.md#import-if-code-generation) |
+| `# code if`    | chooses which source code is generated; its braces have **no scope** | [Compiler Instructions](compiler_instructions.md#code) |
 
 :::{seealso}
 [Error Handling](error_handling.md) for `try`.

@@ -18,7 +18,7 @@ The categories follow a
 | Spatial | reading or writing past the end | checked at compile time when the size and index are known; otherwise an index outside the array [aborts](error_handling.md#aborts) |
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void(_)` |
-| Temporal | using memory after it is freed | the compiler tracks use and use after free; rules on pointers prevent the common mistakes |
+| Temporal | using memory after it is freed | every owned pointer has one owner; [moves and borrows](pointer.md#ownership-and-borrowing) are checked while compiling, and through `Pointer` while running |
 | Data race | two threads touching the same memory | not a priority yet; left to the program's design |
 
 ## Resources and pointers
@@ -33,6 +33,10 @@ it points at, how it may be used, and whether it can be freed.
 | heap | memory from an allocator |
 | binary, read-only | `@(.direct) ptrof("text")` |
 | binary, read-write | a storage variable |
+
+Memory that must be freed has one owner. Assigning moves it, and
+`ptr_borrow` lends it without giving it away. See
+[Ownership and borrowing](pointer.md#ownership-and-borrowing).
 
 ## Losing information
 

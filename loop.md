@@ -168,6 +168,48 @@ loop sint x; sint y; 'x < 20' x = x + 1; y = y + 1 {
 }
 ```
 
+## The single statement form
+
+Like [`if`](control_flow.md#single-statement-form), a `loop` or `for` whose
+body is one statement can use `then` instead of braces.
+
+```hen
+for 1..10 -> sint i then total += i;
+
+loop x < 20 then x++;
+
+loop 'x < 20' x = x + 1 then foo(x);
+```
+
+`then` covers **one** statement only, as with `if`.
+
+## Loops that never end
+
+The compiler looks for `loop` and `goto` that can never end by mistake: a
+condition that nothing in the body can change, or a `goto` back with no way
+past it. A `loop` with no condition is forever on purpose and is not
+reported.
+
+```hen
+sint x = 0;
+
+loop x < 20 {
+    foo();         # -- x never changes: reported
+}
+
+label again;
+goto again;        # -- reported
+```
+
+The same check covers [calls that never end](procedure.md#calls-that-never-end).
+
+:::{admonition} Design note
+:class: design
+
+**Recommended:** these are **warnings**, not errors. See
+[Design Notes](design_notes.md#endless-loops-and-calls).
+:::
+
 ## break and continue
 
 `break` leaves the loop. `continue` skips the rest of the body and goes on

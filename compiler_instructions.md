@@ -8,19 +8,21 @@ Instructions are carried out during compilation.
 | Instruction  | Purpose | Features |
 |--------------|---------|----------|
 | `# --`       | [comment](comment.md) | |
-| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `label`, `if` |
+| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `label` |
 | [`# export`](#export)     | send labels out of the module | `label` |
 | [`# line`](#line)         | line management | `set` |
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
 | [`# print`](#print)       | print a message while compiling | |
 | [`# error`](#error)       | stop compilation with a message | |
 | [`# address`](#address)   | mark a number as a literal memory address | |
-| [`# run`](#run)           | run code while compiling | `if` |
+| [`# run`](#run)           | run code while compiling | |
+| [`# code`](#code)         | generate code only when a condition holds | |
 | [`# inherit`](#inherit)   | place another struct's members inside this one | |
-| [`# macro`](#macro)       | declare an [automation](automation.md) | `object`, `proc` |
+| [`# macro`](#macro)       | declare an [automation](automation.md) | `object`, `proc`, `interface` |
 
 Inside an object automation, instructions that start with a dot describe
-its parts: `# .init`, `# .quit`, `# .method`, `# .field` and `# .operator`. A procedure
+its parts: `# .init`, `# .quit`, `# .method`, `# .field`, `# .operator`,
+`# .copy`, `# .move`, `# .own` and `# .leak`. A procedure
 automation uses `# .call`. See [Automations](automation.md).
 
 Some instructions have **features**: a second word that picks what the
@@ -35,7 +37,6 @@ instruction does. Each of those has its own table below.
 | [`# import data`](#import-data)     | a string, as data |
 | [`# import binary`](#import-binary) | the contents of a file, as data |
 | [`# import label`](#import-label)   | one label from an external binary |
-| [`# import if`](#import-if-code-generation) | code chosen by a condition |
 
 ### Features of line
 
@@ -145,82 +146,16 @@ The binary to look in can be named with `from`:
 # import label "foo" from "math.lib": proc foo as (sint) sint;
 ```
 
-:::{admonition} Design note
-:class: design
-
-`from` is still being considered. See
-[Design Notes](design_notes.md#import-label).
+:::{note}
+`from` is **not a keyword**. It is part of the syntax of
+`# import label`, and means nothing anywhere else, so it can still be used
+as a name. The same goes for every word that belongs to one compiler
+instruction.
 :::
 
 :::{warning}
 The compiler cannot see inside the binary. The declaration after the colon
 is what it believes, so make sure it matches the real label.
-:::
-
-### import if: code generation
-
-`# import if` imports **code chosen by a condition**. Only the chosen branch
-is brought into the program. The other branch is discarded as if it had never
-been written.
-
-```hen
-# import if isdef x {
-    x = 5;      # -- this code is being inserted, not run
-} else {
-    sint x;     # -- same
-};
-```
-
-:::{important}
-`# import if` is a feature of **import**, not a kind of `if`. It does not
-branch while the program runs. It selects source code, and `if` is simply the
-most common way of selecting.
-
-Because the code is imported, **its braces have no scope**. Anything the
-chosen branch declares is still visible afterwards. This is the opposite of a
-regular [`if` block](control_flow.md#scope).
-:::
-
-`isdef` is true when a name is defined. Combine tests with `and` and `not`.
-Imported code mixes freely with regular code:
-
-```hen
-sint a = 1;
-sint b = 2;
-sint c = 3;
-
-if c == 3 then b *= 4;
-
-# import if isdef y {
-    a = b * y + c;
-} else {
-    sint y = 0;
-};
-
-y += a;
-
-# import if isdef b and not isdef z {
-    sint z = a * b * c * y;
-} else {
-    # error "unable to define z";
-};
-```
-
-Reading it from the top:
-
-1. `y` is not defined, so the first `# import if` brings in `sint y = 0;`.
-2. Because the braces have no scope, `y += a;` can use that `y`.
-3. `b` is defined and `z` is not, so the second `# import if` brings in the
-   declaration of `z`.
-
-:::{warning}
-Three constructs contain the word `if`. They do different jobs.
-
-| Construct | Job |
-|-----------|-----|
-| [`if`](control_flow.md#if) | decides while the program **runs** |
-| [`# run if`](macro.md#run-if) | runs logic while the program **compiles** |
-| `# import if` | selects which code is **imported** |
 :::
 
 ## export
@@ -311,10 +246,142 @@ Runs code while compiling.
 
 ```hen
 # run foo();
-# run if foo() then # print "hello";
 ```
 
 See [Macro Programming](macro.md#running-logic-at-compile-time).
+
+:::{note}
+`# run if` is gone. Use [`# code`](#code):
+`# code foo() then # print "hello";`.
+:::
+
+## code
+
+`# code` **optionally generates code**. When its condition is true while
+compiling, the code after it becomes part of the program. When it is
+false, the code is dropped, as if it had never been written.
+
+```text
+# code <condition> <code>
+```
+
+```hen
+# code true { return 20; }
+# code true then yield 5;
+# code foo() then # print "hello";
+```
+
+The condition is worked out while compiling, so it must be something the
+compiler can resolve completely: a constant, a [feature enum](platform.md#feature-enums),
+an [`is` test](macro.md#testing-names-is), or a procedure it can run.
+
+`# code` can be placed **anywhere** in Hen code: among statements, at the
+top of a module, or in the middle of an expression.
+
+### Choosing between two codes: if
+
+With `if`, an `else` gives the code to generate when the condition is
+false:
+
+```hen
+# code if x is _ {
+    x = 5;      # -- this code is being generated, not run
+} else {
+    sint x;     # -- same
+};
+```
+
+:::{important}
+`# code if` is not a kind of `if`. It does not branch while the program
+runs. It selects source code.
+
+Because the code is generated, **its braces have no scope**. Anything the
+chosen code declares is still visible afterwards. This is the opposite of
+a regular [`if` block](control_flow.md#scope).
+:::
+
+Tests combine with `and` and `not`. Generated code mixes freely with
+regular code:
+
+```hen
+sint a = 1;
+sint b = 2;
+sint c = 3;
+
+if c == 3 then b *= 4;
+
+# code if y is _ {
+    a = b * y + c;
+} else {
+    sint y = 0;
+};
+
+y += a;
+
+# code if b is _ and z is not _ {
+    sint z = a * b * c * y;
+} else {
+    # error "unable to define z";
+};
+```
+
+Reading it from the top:
+
+1. `y` does not exist, so the first `# code` generates `sint y = 0;`.
+2. Because the braces have no scope, `y += a;` can use that `y`.
+3. `b` exists and `z` does not, so the second `# code` generates the
+   declaration of `z`.
+
+### Choosing by value: which
+
+`which` works too, with the same `when`, `else` and
+[`set`](control_flow.md#choosing-a-value-set) as a regular
+[`which`](control_flow.md#which-and-when). The chosen code is generated,
+then compiled as usual.
+
+```hen
+sint x = # code which VAL
+    when true then set 0;
+    else then set 1;
+```
+
+If `VAL` is `true` while compiling, only `set 0` is generated, and `x`
+is `0`. Nothing is left to decide while the program runs.
+
+### Part of an expression
+
+A [code string](literal.md#code-strings) lets `# code` generate **part**
+of a statement, such as an operator:
+
+```hen
+sint x = 5
+    # code if PLUS then `+` else then `-`
+    4;    # -- 5 + 4 when PLUS is true, 5 - 4 otherwise
+```
+
+### Safer than the C preprocessor
+
+`# code` works on Hen code, not on text. The generated code is checked like
+any other code: its syntax, its types and its names. It avoids the usual
+traps of C's `#if` and `#define`:
+
+| C preprocessor trap | `# code` |
+|---------------------|----------|
+| A misspelt name in `#if` is quietly `0` | an unknown name is a compile error; test for it with `x is _` |
+| The condition knows no types: `#if sizeof(int) == 4` does not work | the condition is a Hen expression, with types, `sizeof` and procedures |
+| Code is pasted as text, so `2 * X` with `#define X 1 + 1` gives `3` | code is parsed before it is placed, so it keeps its own meaning |
+| A macro with two statements breaks an `if` without braces, hence `do { } while (0)` | generated code is whole statements or a block |
+| Macro names ignore scopes and collide with ordinary names (`min`, `max`) | `# code` has no names of its own to collide |
+| Errors point at the expanded text, with the wrong line | errors point at the Hen code that was written |
+| Unbalanced or half-written code is only noticed after expansion, if at all | every branch is parsed, even the one that is dropped |
+
+:::{admonition} Design note
+:class: design
+
+Open: whether the dropped branch is **type** checked as well as parsed,
+when the code ends, and in which pass `# code` is resolved. See
+[Design Notes](design_notes.md#the-code-instruction).
+:::
 
 ## inherit
 
@@ -332,12 +399,13 @@ See [Complex Types](struct.md#inheriting-a-struct).
 
 ## macro
 
-Declares an [automation](automation.md). It has two features.
+Declares an [automation](automation.md). It has three features.
 
 | Written as | Declares |
 |------------|----------|
 | `# macro object` | an [object automation](automation.md#object-automations): data with its methods |
 | `# macro proc` | a [procedure automation](automation.md#procedure-automations): one name for several procedures |
+| `# macro interface` | an [interface](automation.md#interfaces): procedures an object automation must have |
 
 ```hen
 # macro object Coloring
@@ -355,7 +423,7 @@ Declares an [automation](automation.md). It has two features.
 Prints a message while compiling.
 
 ```hen
-# run if foo() then # print "hello";
+# code foo() then # print "hello";
 ```
 
 ## error
@@ -367,7 +435,7 @@ Stops compilation and reports a message.
 ```
 
 :::{tip}
-Pair `# error` with `# import if` to reject a configuration you do not
+Pair `# error` with [`# code`](#code) to reject a configuration you do not
 support, with a clear message, at build time.
 :::
 

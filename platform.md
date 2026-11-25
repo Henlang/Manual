@@ -53,7 +53,7 @@ the compiler defines an enum for every possible feature, set for the platform
 it is compiling for.
 
 ```hen
-# import if HAS_R064_TYPE {
+# code if HAS_R064_TYPE {
     r064 x = 40.5;
 } else {
     r032 x = 40.5;
@@ -61,7 +61,7 @@ it is compiling for.
 ```
 
 :::{note}
-The example uses [`# import if`](compiler_instructions.md#import-if-code-generation)
+The example uses [`# code if`](compiler_instructions.md#code)
 so that `x` is still visible afterwards. A regular `if` can test a feature
 enum as well, but anything declared inside its braces stays inside them.
 :::
@@ -77,7 +77,7 @@ They can be tested the same way.
 | `IS_ENDIAN_BIG` | the platform stores the highest byte of a number first |
 
 ```hen
-# import if IS_ENDIAN_LITTLE {
+# code if IS_ENDIAN_LITTLE {
     u032 tag as @(.LEnd) 0c(d032)"RIFF";
 } else {
     u032 tag as 0c(d032)"RIFF";
@@ -128,9 +128,14 @@ Instead of writing every option on the command line, list them in a
 **command file**, one per line, and give the file to the compiler:
 
 ```text
+--project com.website.projectname
 --redefine sint=s064
 --redefine r064=r032
 ```
+
+`--project` names the project. It is part of every
+[type id](high_level_types.md#how-a-type-is-recognised), so it must be
+unique.
 
 ```console
 hen @build.txt main.hen
@@ -139,7 +144,7 @@ hen @build.txt main.hen
 :::{seealso}
 - [Primitive Types](primitive_types.md) for the sized types.
 - [Compiler Instructions](compiler_instructions.md) for `# feature` and
-  `# import if`.
+  `# code`.
 - [Macro Programming](macro.md#constants-and-type-aliases) for creating your
   own type names.
 :::

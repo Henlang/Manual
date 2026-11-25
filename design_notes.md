@@ -271,6 +271,91 @@ Literals cannot appear twice in an enum. Now that the match procedure is
 values, and reject an enum with two equal values. Struct enums then get
 the same "no value twice" rule as integer ones.
 
+### Nested procedures
+
+**Status:** Recommended
+
+A procedure can be declared inside another, and `()` after a named
+procedure's closing brace runs it at once. Recommended:
+
+- **No capture.** A nested procedure cannot use the variables of the
+  procedure around it; pass them as parameters. Capturing needs a hidden
+  context pointer, which breaks the rule that every procedure is a plain
+  pointer ([procedure pointers](procedure.md#procedure-pointers)).
+  Constants (`as`) can be used, as at module level.
+- **Settled:** it can be called below its declaration, in the same scope
+  or one inside it, never above.
+
+### Endless loops and calls
+
+**Status:** Recommended: warnings
+
+The compiler checks every call chain, and every `loop` and `goto`, for
+ones that can never end by mistake. Recommended: a **warning**, since the
+compiler can only be sure in simple cases (a condition nothing in the body
+changes, a call chain with no path that returns). Not reported: `loop {}`
+with no condition, and anything inside an `@(.noreturn)` procedure.
+
+### Testing names: is
+
+**Status:** Done, with two parts extended by the manual
+
+`isdef` is gone. `is` tests kinds and types only; `==` compares values.
+`is as` adds "and it is a constant". `x is _` asks whether `x` exists.
+See [Macro Programming](macro.md#testing-names-is).
+
+- **Extended by the manual (confirm):** `struct`, `union`, `enum`, `proc`
+  and `label` as kinds.
+- **Settled:** `not` binds to the name next to it, so write `z is not _`
+  or `not (z is _)`. On an [`Object`](high_level_types.md#object-a-pointer-to-any-type),
+  `is` is checked while the program runs.
+- **Open:** on a [tagged union](union.md#tagged-by-default), does
+  `typeof(x)` give the union type (known while compiling) or the member it
+  holds now (the runtime tag)? `which typeof(x) when is sint` only makes
+  sense with the second, so the two may need different spellings.
+- **Note:** `@(.exist) is x` was not taken up: attributes attach to
+  things, they are not values to test.
+
+### offsetof
+
+**Status:** Done. A compile-time keyword beside `sizeof` and `alignof`.
+Members (`.name`), elements (`.[n]`) and inherited types (`.Name`) chain
+as far as needed. See [Macro Programming](macro.md#byte-offsets-offsetof).
+
+### The code instruction
+
+**Status:** Done, with open points
+
+`# code <condition> <code>` generates the code when the condition is true
+and drops it otherwise. `# code if ... else` and `# code which` choose
+between codes. A code string generates part of an expression. It replaces
+`# import if` and `# run if`. See
+[Compiler Instructions](compiler_instructions.md#code).
+
+- **Filled in by the manual:** the design wrote
+  `# code which VAL when then set 0 else set 1;`; the manual reads the
+  empty `when` as `when true`.
+- **Open: which pass.** The design says it is resolved during code
+  generation. But generated code can declare names (`sint y = 0;`) that
+  later code and later `x is _` tests depend on, so it must be resolved
+  **before** names and types are checked. Recommended: resolved top to
+  bottom, while names are resolved, so `x is _` sees only what is above
+  it.
+- **Open: checking the dropped code.** It can always be parsed. It cannot
+  always be type checked: platform code often names things that do not
+  exist on this platform. Recommended: parse every branch, type check only
+  the chosen one.
+- **Open: where it ends.** `# code true then yield 5;` ends at the `;` of
+  its statement, but `` 5 # code if PLUS then `+` else then `-` 4 `` has no
+  `;`. Recommended: `# code` ends where its code ends: the `;` of a
+  statement, the `}` of a block, or the closing backtick of a code string.
+- **Open: two spellings.** `# code c then ...` and `# code if c then ...`
+  do the same; only the `if` form takes `else`. Keep both, or require `if`
+  whenever there is an `else` only?
+- **Risk: partial code.** A code string such as `` `+` `` cannot be
+  checked alone, only once placed. Recommended: limit it to whole tokens,
+  so a code string can never open a block or a string it does not close.
+
 ## Still to confirm
 
 Recommendations from earlier rounds that the manual already follows.
@@ -278,12 +363,9 @@ Recommendations from earlier rounds that the manual already follows.
 ### Compiler instructions end with a semicolon
 
 **Status:** Recommended. Every instruction ends with `;`, except comments.
-`# import if` spans lines, so the end of the line cannot be the rule.
-
-### import label
-
-**Status:** Open. Is `from` kept in
-`# import label "foo" from "math.lib": ...`?
+`# code` spans lines, so the end of the line cannot be the rule. A `# code`
+inside an expression ends with its code, not with its own `;` (see
+[The code instruction](#the-code-instruction)).
 
 ### Naming a procedure with as
 
@@ -385,6 +467,75 @@ not clean up. What the default does, and who can replace it, is open.
    zero, index, resource, unhandled error), the message, and where.
 
 ## Proposals
+
+### Object automations, interfaces and Object
+
+**Status:** Done. Now in [Automations](automation.md) and
+[High-Level Types](high_level_types.md#object-a-pointer-to-any-type).
+
+Settled: the internal struct, `SELF`, copying with `# .copy`, `# .move` and
+`# .own`, `# inherit` as compile-time reuse with no dynamic dispatch,
+interfaces as a struct of a data pointer and procedure pointers (no table),
+and `Object` with a 256-bit hash of the full path as its type id.
+
+Decided by the manual (confirm):
+
+- **`Object`, not `ObjectPtr`.** Shorter, and the type name in a test
+  reads well: `o is Ferrari`. It always holds a pointer, which the page
+  says.
+- **`# .move;`** is written inside the automation, beside `# .copy`, not
+  at each copy.
+- **`SELF` is not a keyword**, but predefined in every automation, like
+  `main`. Members are still reached by name.
+- **Interfaces** accept object automations only, through a pointer, and
+  only their `# .method`s count. An interface holds no data.
+- **Type records** are merged into one per program; checks compare the
+  hashes, so they work across binaries.
+- **The project name** is `--project` in the command file.
+
+- **Interface signatures match exactly.** Extra parameters with defaults
+  do not fit.
+- **Using an automation after a move:** a compile error where the compiler
+  sees the move, an abort through a pointer, interface or `Object`, until
+  the resources are moved back. The move clears the resource members, so
+  no hidden field is needed.
+
+**Open:** `# macro object` and `Object` look alike. Recommended: rename
+`Object` to `Any`.
+
+### Pointer state: ownership and borrowing
+
+**Status:** Done, except where the runtime record lives. See
+[Pointers](pointer.md#ownership-and-borrowing).
+
+Settled: only pointers that own memory carry a state; assigning moves; a
+borrow (`ptr_borrow`) cannot free and cannot outlive its owner; no
+lifetimes; where the compiler cannot prove it, it asks for a `Pointer`,
+checked while running; use after a move is a compile error, or an abort
+through `Pointer`. A null pointer means freed, so `Status` is only kept if
+"moved" must be told apart.
+
+Decided by the manual (confirm):
+
+- **Passing an owning pointer to a parameter moves it,** like assigning.
+  To lend it, pass `ptr_borrow(q)`.
+- **A borrow can read and write.** There is no read-only borrow yet;
+  `@(.ro)` may cover it.
+
+**Open: where the runtime record lives.** You said the indirection block
+is always on the stack. But a `Pointer` borrow exists precisely because it
+is stored somewhere that outlives the scope, so a block in the owner's
+stack frame can be gone before the borrower reads it, the same bug again.
+It also breaks when the owner is moved out of the procedure (returned):
+the block would have to move, and borrowers hold its old address.
+Recommended: one fixed table per program (per thread), allocated once and
+never freed. Each owned allocation gets a slot; a borrower keeps the slot
+and a generation number; freeing bumps the generation, so the slot can be
+reused. No counting, no freeing, and a late borrower always finds a valid
+slot that says "gone".
+
+**Note:** `ptr_borrow` has an underscore, while `ptrof`, `sizeof` and the
+others do not.
 
 ### Allocators: the base allocator
 
@@ -523,9 +674,9 @@ global one.
     or raw UTF-8 bytes?
 11. **What `offset` gives.** On a pointer, a moved pointer. On an array,
     `offset(s, 1)` gives the element. Is it the element, or its address?
-    And on a struct, is it a member's byte offset, like C's `offsetof`?
-12. **`# import code`.** An earlier design listed `code` among the import
-    features. What does it do?
+    (A member's byte offset is now [`offsetof`](#offsetof).)
+12. **Answered.** It is now [`# code`](#the-code-instruction). Was:
+    **`# import code`.**
 13. **`# import data "Hello World";`** How is the embedded string reached
     afterwards? The example gives it no name.
 
@@ -561,8 +712,276 @@ global one.
     writing to it change the array?
 24. **A `for` variable afterwards.** After `for n..m -> c`, does `c` hold
     the last value, or one past it?
-25. **`# run if` with a block.** Does `# run if ... { ... }` exist, with
-    `else`?
+25. **Answered.** `# run if` is gone; [`# code`](#the-code-instruction)
+    takes a block and, with `if`, an `else`. Was: **`# run if` with a
+    block.**
+26. **A missing `;` before `}`.** Can the last statement in braces leave it
+    out?
+
+### Procedures
+
+27. **Constants in seal and pure procedures.** Can they read a module-level
+    constant such as `var MAX as 100;`? The natural answer is yes.
+28. **Coroutine parameters.** Are they read on the first call only, or on
+    every call?
+29. **Seal coroutines.** Can a coroutine be `@(.seal)`?
+30. **Global coroutines and threads.** See
+    [Coroutine state](#coroutine-state).
+31. **`try other()` on a value.** For a call that returns a `sint`, must
+    the procedure after `try` return a `sint` too?
+32. **An empty procedure pointer.** What happens when `proc x;` is called
+    before it is given a procedure: a compile error where the compiler can
+    tell, an abort otherwise?
+33. **Reading a `varg`.** `cast<sint>(offset(v, 0))`: `offset` gives a
+    pointer, so does the cast read the value, or convert the address?
+34. **Overflow in release builds.** Wrap, as recommended in
+    [Number rules](#number-rules-how-zig-and-rust-compare)?
+35. **The abort handler.** Only in the module with `main`, as recommended
+    in [What an abort does](#what-an-abort-does)?
+
+### Types
+
+36. **Clashing inherited members.** When two inherited structs have a
+    member with the same name, is that an error?
+37. **The base type shortcut with unions and templates.**
+    `type U as SomeUnion { }` or `type B as Box<sint> { }`?
+38. **Too few values for a struct.** Do the members not given become
+    zero, as with arrays?
+39. **Types in destructuring.** Can the type be left out:
+    `var { x; y } = foo();`?
+40. **What the enum match procedure is for.** Is it used to compare a
+    value against the enum's values in `which` and `when`? And does
+    `string.compare` give `true` for equal?
+
+### Resources and safety
+
+41. **A resource never freed.** A compile error when the compiler can see
+    it, and an abort otherwise? And when: as the holder leaves its scope?
+42. **The `.track` settings.** What else can be tracked, besides
+    `req_free` and `proc_free`?
+43. **Writing through a guarded `Pointer`.** When a `Pointer` wraps a
+    read-only pointer and the program writes through it, is that an
+    `Error`, or an abort?
+
+### Automations and allocators
+
+44. **Public and private members with the same name.** Is a public `r` its
+    own value, or a way to reach a private `c.r`?
+45. **Procedure automations and kinds.** Can the procedures behind one
+    name be of different kinds, one `@(.pure)` and one regular?
+46. **An automation without a variable.** Can one be made and passed
+    straight to a procedure, `paint_with((0.5));`? If so, when does its
+    `# .quit` run?
+47. **Values for the inherited `# .init`.** How are they given? C++ writes
+    `Brush() : Coloring(0.5) {}`.
+48. **`Foo foo;` without assignment.** A compile error, or the same as
+    `Foo foo = ();`?
+49. **`# .event overflow # error;`** A compile error when the compiler can
+    see the overflow, or an abort while the program runs?
+50. **`get` and `set`.** Optional, with plain access when absent, as
+    proposed?
+51. **Attaching a variable to an allocator.** `@(.allocator=heap)`, or
+    another spelling?
+52. **Allocator events in release builds.** Always run, as proposed?
+
+### Added after the cleanup
+
+53. **A short copy found while the program runs.** When an array's length
+    is only known at runtime, is copying it into a shorter array an abort?
+54. **Answered.** Automatic dereference is opt-in, and the number of `^`
+    after the name sets the levels: `^^sint pp^` means `p`, `pp^^` means
+    `x`. Was: **How far `^^` dereferences.**
+55. **Answered.** Yes, by the answer to question 2. Was: **`ptrof(p)` for `^^`.** The new pointer-to-pointer example writes
+    `^^sint pp = ptrof(p);`, which needs question 2 answered yes.
+56. **Answered.** No: an attribute on a variable or member cannot know the order of the value assigned. Byte order attributes go on literals. Was: **Byte order on struct members.** `@(.LEnd) u032 size;` and
+    `@(.BEnd) u016 length;` in a struct, with the compiler swapping on read
+    and write, as recommended in
+    [Byte order on integer literals](#text-as-numbers-0c)?
+57. **Struct members through a pointer.** `pb^.name`, or may `pb.name`
+    follow one level by itself, as in Go and Zig? Declaring
+    `^Book pb^` already gives `pb.name`.
+58. **Indexing through a pointer to an array.** `pa^[2]`, or `pa[2]` as
+    in C?
+59. **Automatic dereference on a struct member.** A member declared
+    `^sint count^;` cannot be pointed elsewhere, so when is it given its
+    address: only when the struct is created?### Allocators: the base allocator
+
+**Status:** Proposed. What is settled is on the
+[Allocators](allocator.md) page.
+
+**The plan:** build out the base `Allocator` first, then design
+`HeapAllocator` on top of it. Here is a proposal for the base.
+
+#### 1. Handlers: the jobs
+
+| Job | Required | Called when | Signature |
+|-----|----------|-------------|-----------|
+| `alloc` | yes | memory is asked for | `(u064 size, u064 align) ^void &Error` |
+| `free` | yes | memory is given back | `(^void)` |
+| `resize` | no | memory grows or shrinks | `(^void, u064 size) ^void &Error` |
+| `get` | no | an element is read | `(^void, u064 index)`, returning the element |
+| `set` | no | an element is written | `(^void, u064 index, value)` |
+
+`Allocator` fixes the signatures, so the compiler can check that a handler
+fits its job. Running out of memory is an `Error`, so `try` handles it.
+
+**Make `get` and `set` optional, and cheap when absent.** If every read and
+write goes through a procedure, every `a[i]` becomes a call, which is a
+hidden cost on the hottest path in a program. Instead: without `get` and
+`set`, an access is a plain memory access, and the compiler inserts only
+the checks the events need (a bounds check for `overflow`). `get` and
+`set` are for allocators that really must see every access: memory on
+another device, a cache, a debugging allocator.
+
+#### 2. Events: what can happen
+
+| Event | Happens when | Sensible default |
+|-------|--------------|------------------|
+| `overflow` | an index past the end | abort |
+| `underflow` | an index before the start | abort |
+| `out_of_memory` | `alloc` fails | return the `Error` |
+| `double_free` | memory is freed twice | abort |
+| `use_after_free` | freed memory is used | abort |
+| `leak` | the holder leaves scope without freeing | abort |
+| `scope_exit` | the holder leaves scope | nothing |
+
+`scope_exit` with `free` gives automatic freeing: a `StackAllocator` or an
+arena can free on its own when the variable goes away.
+
+#### 3. Actions: what can follow the event
+
+| Action | Does |
+|--------|------|
+| a procedure call, `extend()` | runs it; the procedure can fix the problem |
+| `abort` | aborts the program |
+| `ignore` | carries on (an arena ignores `leak`: it frees everything at once) |
+| `free` | frees the memory (useful on `scope_exit`) |
+
+**A rule for fixing procedures:** after `extend()` returns, the access is
+tried again, once. If it still does not fit, the program aborts. That way
+an event cannot loop forever.
+
+Each event gives its procedure a fixed set of values, so it knows what
+happened: `overflow` passes the resource and the index, so `extend` knows
+how far to grow.
+
+**`# .event overflow # error;`** from the concept design: `# error` stops
+*compilation*. If the intent is "a compile error when the compiler can see
+the overflow", that is a good rule, and it could apply to every event
+(as with dividing by a literal `0`). If the intent is a runtime error,
+`abort` is the word.
+
+#### 4. Using an allocator
+
+Two ways, both proposed:
+
+```hen
+HeapAllocator heap = ();
+
+^[? sint] a = heap.alloc<sint>(100);      # -- explicit: ask for memory
+
+@(.allocator=heap) [? sint] list;         # -- attached: the variable belongs to heap
+list[200] = 5;                            # -- overflow event: heap grows it
+```
+
+The attached form is the "automatic allocator support": the events apply
+to every use of `list`. The explicit form is for passing memory around.
+
+Either way, the resource remembers its allocator, so freeing it with a
+different one is a compile error.
+
+#### 5. Event checks in release builds
+
+Overflow and division checks are debug only. Allocator events are
+different: they are behaviour the programmer asked for (`extend()` must
+run in release too). The recommendation: events the allocator defines
+always run; defaults that only abort follow the debug rule.
+
+#### 6. The three ready-made allocators, in outline
+
+| Allocator | Handlers | Events |
+|-----------|----------|--------|
+| `HeapAllocator` | `alloc`, `free`, `resize` from the `memory` module | `overflow` abort, `out_of_memory` returns the `Error`, `leak` abort |
+| `StackAllocator` | from a fixed block on the stack; freed in reverse order | `scope_exit` free, `out_of_memory` returns the `Error` |
+| `HeapArenaAllocator` | `alloc` from big heap blocks; `free` does nothing | `leak` ignore; everything freed in `# .quit` |
+
+The earlier ideas still apply: typed helpers (`heap.new<Book>()`), and
+passing an allocator to library procedures rather than using a hidden
+global one.
+
+## Open questions
+
+### Pointers and constants
+
+1. **Answered.** `foo(p)`: with no automatic dereference, `p` is the pointer itself. Was: **Passing a pointer to a `^` parameter.** The manual writes
+   `foo(ptrval(p))`, since `p` on its own means the value. Could `foo(p)`
+   be allowed when the parameter is a pointer? That is shorter, but makes
+   `p` mean different things in different places.
+2. **Answered.** `ptrof(<var>)` is always the address of the variable, so `ptrof(p)` is a `^^sint`. Was: **`ptrof` on a pointer.** Is `ptrof(p)` the address of the pointer
+   variable itself, a `^^sint`? That keeps `ptrof` meaning "the address of
+   this variable" everywhere. Recommended: yes.
+3. **`as` while the program runs.** `^sint f as alloc();` takes its value
+   at runtime. Is `sint n as read_sensor();` allowed the same way?
+4. **`.reduce` or `.lossy`?** See [A better name](#a-better-name-than-reduce).
+
+### Compiler and literals
+
+5. **The command file.** `hen @build.txt`, one option per line, as
+   proposed? Can it hold comments (`# --`)?
+6. **Answered.** The first character goes in the highest byte, the way the number is written, on every platform: `0c(d016)"AB" == 0x4142`. See [Text as numbers](#text-as-numbers-0c). Was: **Byte order in `0c`.** In `0c(d016)"AB"`, is `"A"` the low byte (as
+   the text sits in memory on most machines) or the high byte?
+7. **Comparing with `0c`.** `0c"A" == 65` compares a `d008` with a number.
+   Can `data` be compared with numbers anywhere, or only through `0c`?
+8. **Feature names.** A feature is requested as `USE_R080_TYPE` and tested
+   as `HAS_R064_TYPE`. Is the `USE_` / `HAS_` pairing the rule for every
+   feature?
+9. **`bool` default.** The example configuration lists `sint`, `uint`,
+   `real` and `data`. What does `bool` map to by default?
+10. **Numbers in `\c[ ]`.** Is each number in `\c[0xffeedd]` a code point,
+    or raw UTF-8 bytes?
+11. **What `offset` gives.** On a pointer, a moved pointer. On an array,
+    `offset(s, 1)` gives the element. Is it the element, or its address?
+    (A member's byte offset is now [`offsetof`](#offsetof).)
+12. **Answered.** It is now [`# code`](#the-code-instruction). Was:
+    **`# import code`.**
+13. **`# import data "Hello World";`** How is the embedded string reached
+    afterwards? The example gives it no name.
+
+### Arrays
+
+14. **Answered.** Yes: only the matching indexes are overwritten; the rest keep their values. The runtime part is now question 53. Was: **Copying into a longer array.** After `a = b;` with `a` longer, do
+    the elements past the copy keep their values? And when a length is
+    only known while the program runs, is a short copy an abort?
+15. **Answered.** `[_ data]`. In the concept designs, "data" means an array of `data` (usually `d008`). Was: **The copy example.** The concept design wrote
+    `[_ sint] b = "hello";`. The manual writes `[_ data] b`, since a
+    string is `data`. Confirm.
+16. **A unit into a longer array.** `x = 44;` is shown for a one-element
+    array. Is it an error for `[10 sint]`, or does it set every element?
+17. **`Array` back to `[sint]`.** A static array converts to `Array`
+    automatically. Does an `Array` convert back automatically, and what is
+    checked?
+18. **An element of an array of arrays.** `y[2][5]`?
+19. **`ptrof` on a string at module level.** Inside a procedure the
+    temporary is on the stack. At the top of a module, is it in storage?
+
+### Control flow and loops
+
+20. **Scope of an `if` block.** A block has its own scope and can shadow
+    outer variables. Should shadowing be allowed at all? Many safe
+    languages warn on it.
+21. **`else then`.** Is `then` required after `else` in the single
+    statement form, or optional?
+22. **`..=` with a custom step.** When the step skips over the end, does
+    the range stop below it, or at the first value past it? The simplest
+    rule: `..` and `..=` never go past the end.
+23. **The variable's type in a `for`.** `for s -> b008 i` goes over a
+    `[data]` with a `b008`. Must the sizes match? Is `i` a copy, or does
+    writing to it change the array?
+24. **A `for` variable afterwards.** After `for n..m -> c`, does `c` hold
+    the last value, or one past it?
+25. **Answered.** `# run if` is gone; [`# code`](#the-code-instruction)
+    takes a block and, with `if`, an `else`. Was: **`# run if` with a
+    block.**
 26. **A missing `;` before `}`.** Can the last statement in braces leave it
     out?
 
