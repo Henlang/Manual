@@ -146,7 +146,7 @@ offsetof(Dim.Pos.x);       # -- x, through the inherited Pos
 ```
 
 :::{note}
-Do not confuse it with [`offset`](pointer.md#pointer-arithmetic), which
+Do not confuse it with [`ptr_offset`](pointer.md#pointer-arithmetic), which
 moves a pointer.
 :::
 

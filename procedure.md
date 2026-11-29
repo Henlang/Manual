@@ -531,7 +531,8 @@ Inside the procedure it can be read as in C:
 ```hen
 proc foo as (varg v) {
     sizeof(v);
-    var x = cast<sint>(offset(v, 0));
+    ^sint p = @(.trust) cast(ptr_offset<d008>(v, 0));
+    sint x = p^;
 }
 ```
 

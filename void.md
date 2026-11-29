@@ -29,11 +29,11 @@ means no parameters.
 
 `^void` points at memory whose type the compiler does not know, such as
 memory fresh from an allocator. Before it can be used, `cast` tells the
-compiler what it is.
+compiler what it is, with `@(.trust)`.
 
 ```hen
 ^void p = mem.alloc(40);
-^[10 sint] numbers = cast(p);
+^[10 sint] numbers = @(.trust) cast(p);
 ```
 
 :::{warning}

@@ -17,6 +17,7 @@ Instructions are carried out during compilation.
 | [`# address`](#address)   | mark a number as a literal memory address | |
 | [`# run`](#run)           | run code while compiling | |
 | [`# code`](#code)         | generate code only when a condition holds | |
+| [`# resource`](#resource) | state whether a resource was released | |
 | [`# inherit`](#inherit)   | place another struct's members inside this one | |
 | [`# macro`](#macro)       | declare an [automation](automation.md) | `object`, `proc`, `interface` |
 
@@ -382,6 +383,24 @@ Open: whether the dropped branch is **type** checked as well as parsed,
 when the code ends, and in which pass `# code` is resolved. See
 [Design Notes](design_notes.md#the-code-instruction).
 :::
+
+## resource
+
+States what happened to a [resource](memory_safety.md#resources) when the
+compiler cannot know, such as after a foreign procedure marked
+`.maybe_rel`.
+
+```hen
+# resource x released;
+# resource x active;
+# resource x result == 1 ? released : active;
+```
+
+`# resource` generates code that runs with the program: the state does not
+have to be known while compiling, and the
+[ternary operator](operator.md#choosing-a-value) can choose it.
+
+See [Foreign procedures](memory_safety.md#foreign-procedures).
 
 ## inherit
 

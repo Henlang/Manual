@@ -23,12 +23,12 @@ A quick reference to every reserved word and symbol in this manual.
 | `is`, `is not` | test the kind or type of a name; `x is _` tests that it exists | [Macro Programming](macro.md#testing-names-is) |
 | `label`  | name a place, a loop or a block | [Loops](loop.md#labels) |
 | `loop`   | loop while a condition holds, or forever | [Loops](loop.md#loop) |
-| `offset` | move a pointer, or reach into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
+| `ptr_offset` | move a pointer, or point into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
 | `offsetof` | byte offset of a member or element | [Macro Programming](macro.md#byte-offsets-offsetof) |
 | `or`     | either condition; in an enum, join a label and a literal | [Enums](enum.md#labels-and-literals-together) |
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
-| `ptr_borrow` | lend an owned pointer without giving it away | [Pointers](pointer.md#borrowing) |
+| `rsrc_borrow` | lend a resource without giving it away | [Memory Safety](memory_safety.md#moving-and-borrowing) |
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `not`    | negate a condition; `!` also works | [Operators](operator.md#logic) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
@@ -47,7 +47,7 @@ A quick reference to every reserved word and symbol in this manual.
 
 :::{note}
 Removed keywords: `none` (use `void(_)`), `def` and `isdef` (now `x is _`), `begin`,
-`end`, `errn` (use [`Error`](error_handling.md)) and `rsrc` (use [`.track`](attribute.md#tracking-resources)).
+`end`, `errn` (use [`Error`](error_handling.md)) and the `rsrc` type (use [`@(.rsrc)`](attribute.md#tracking-resources)). `.track` is now `.rsrc`.
 `macro` is gone: `macro foo();` is now `# run foo();`. `# run if` and
 `# import if` are now [`# code`](compiler_instructions.md#code). `# automation` is now `# macro object`.
 `# include` is now `# import`, and `# import file data` is now
@@ -110,6 +110,7 @@ is one: it can still be used as a name.
 | `# import data` | embed a string as data | [Compiler Instructions](compiler_instructions.md#import-data) |
 | `# import binary` | embed a file as data | [Compiler Instructions](compiler_instructions.md#import-binary) |
 | `# code` | generate code when a condition holds | [Compiler Instructions](compiler_instructions.md#code) |
+| `# resource` | state whether a resource was released | [Compiler Instructions](compiler_instructions.md#resource) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
 | `# feature` | request a feature | [Platforms and Features](platform.md#features) |
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
@@ -147,7 +148,7 @@ is one: it can still be used as a name.
 | `-x` | negate | [Operators](operator.md#arithmetic) |
 | `[10 [20 data]]` | array of arrays | [Static Arrays](array.md#arrays-of-arrays) |
 | `->` | the variable of a `for` loop | [Loops](loop.md#for) |
-| `'` | divides the parts of a `loop` | [Loops](loop.md#a-step-and-loop-variables) |
+| `.init` `.cond` `.next` | the named parts of a `loop` | [Loops](loop.md#setup-condition-and-step-named-parts) |
 | `::` | attach a label to a loop or block | [Loops](loop.md#naming-a-loop) |
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |

@@ -95,8 +95,8 @@ The manual uses `.reduce` until this is confirmed.
 
 ### Are `cast` and `offset` the best names?
 
-**Status:** Recommended: keep `cast`; keep `offset` only if it keeps its
-array and struct uses.
+**Status:** Settled: `cast` stays; `offset` is now `ptr_offset` and only
+gives pointers (see [offset](#offset)). Earlier reasoning:
 
 **`cast`:** keep it. Every C and C++ reader knows the word. Zig spells it
 `@as`, `@intCast` and `@ptrCast`, and Rust `as`, which Hen already uses
@@ -322,6 +322,16 @@ See [Macro Programming](macro.md#testing-names-is).
 Members (`.name`), elements (`.[n]`) and inherited types (`.Name`) chain
 as far as needed. See [Macro Programming](macro.md#byte-offsets-offsetof).
 
+### offset
+
+**Status:** Done. See [Pointers](pointer.md#pointer-arithmetic).
+
+`ptr_offset` always gives a pointer, and counts in elements of the type
+pointed at; `ptr_offset<d008>` counts in bytes. On an array or struct it gives
+a pointer into it. Answers question 11.
+
+**Name:** settled: `ptr_offset`.
+
 ### The code instruction
 
 **Status:** Done, with open points
@@ -395,10 +405,9 @@ hardware speak in codes too.
 
 ### Casting between structs
 
-**Status:** Recommended: drop the type-only matching step in `cast`, or put
-it behind an attribute such as `@(.match="type")`. Matching `{sint count;}`
-to `{sint x;}` by type alone is a surprise. Also: `.from` and `.type`
-take strings; a type name and a word would let the compiler check them.
+**Status:** Done. Mapping between unrelated structs needs `@(.map)`, so it
+is never done by accident; the matching order stays. See
+[Casting](cast.md#between-structs-that-are-not-related-map).
 
 ### which and when
 
@@ -509,7 +518,7 @@ Decided by the manual (confirm):
 [Pointers](pointer.md#ownership-and-borrowing).
 
 Settled: only pointers that own memory carry a state; assigning moves; a
-borrow (`ptr_borrow`) cannot free and cannot outlive its owner; no
+borrow (`rsrc_borrow`) cannot free and cannot outlive its owner; no
 lifetimes; where the compiler cannot prove it, it asks for a `Pointer`,
 checked while running; use after a move is a compile error, or an abort
 through `Pointer`. A null pointer means freed, so `Status` is only kept if
@@ -517,8 +526,8 @@ through `Pointer`. A null pointer means freed, so `Status` is only kept if
 
 Decided by the manual (confirm):
 
-- **Passing an owning pointer to a parameter moves it,** like assigning.
-  To lend it, pass `ptr_borrow(q)`.
+- **Passing an owning pointer to a parameter lends it**, as for every
+  resource; a `.take` parameter moves it.
 - **A borrow can read and write.** There is no read-only borrow yet;
   `@(.ro)` may cover it.
 
@@ -534,8 +543,62 @@ and a generation number; freeing bumps the generation, so the slot can be
 reused. No counting, no freeing, and a late borrower always finds a valid
 slot that says "gone".
 
-**Note:** `ptr_borrow` has an underscore, while `ptrof`, `sizeof` and the
-others do not.
+### Named parts of a loop
+
+**Status:** Done. ``loop .init `...` .cond `...` .next `...` { }`` replaces
+the `'` form. The `=` can be left out; an unnamed part is the condition.
+Decided by the manual: the last `;` inside a part's code string is
+optional.
+
+**To consider:** you said language commands get named parameters. `for`
+(`.step` is already an attribute on its range) and `@(.once)` on `loop`
+could follow: `loop .once x < 20 { }`.
+
+### Ideas for cast, from modern C++
+
+**Status:** Done. See [Casting](cast.md).
+
+Every risky kind of cast is asked for by name: `@(.map)` for struct
+mapping between unrelated structs, `@(.bits)` for keeping the bits (sizes
+must match), `@(.trust)` for unknown memory. Narrowing is checked unless
+`@(.reduce)`. There is no `const_cast`; `Object` gives checked downcasts.
+`.type` is gone, and `.from` takes a type, not a string.
+
+Decided by the manual (confirm): narrowing is checked in debug builds, as
+for overflow; an integer turned into a pointer needs `.trust`.
+
+### Resources
+
+**Status:** Done, with open points. See
+[Memory Safety](memory_safety.md#resources).
+
+Settled: a resource is acquired and must be released; stack and binary
+memory are not resources; tracking is not optional; `.rsrc` with nested
+settings; `# resource` states what happened; parameter roles `.borrow`
+(default), `.take` and `.maybe_rel`; `rsrc_borrow`; every resource
+parameter comes in a resource layer, exported to C as a struct; foreign
+procedures are unsafe for resources unless declared, and a resource passed
+to a foreign parameter with no role is a compile error.
+
+Decided by the manual (confirm):
+
+- **`rsrc`, not `res` or `resource`,** to match `rsrc_borrow`. `res` reads
+  as "result".
+- A compile error for a resource still held at the end of its scope
+  without `.auto_rel` or `.leak`. `@(.leak)` alone
+  is short for `@(.rsrc(.leak))`.
+- **`# resource x released;` and `# resource x active;`** as the two
+  states.
+- **Settled:** `.free` is `.rel_proc` and automatic release is
+  `.auto_rel`. `# resource` generates runtime logic, so the state can be
+  chosen with the ternary operator and is stored in the resource layer.
+- **Passing to a parameter lends** by default, for pointers too; `.take`
+  moves.
+
+Open:
+
+- **The layer's fields** beyond `freed`: is `indirection` needed, and
+  does a layer passed on to a further procedure point at the first one?
 
 ### Allocators: the base allocator
 
@@ -672,276 +735,8 @@ global one.
    `real` and `data`. What does `bool` map to by default?
 10. **Numbers in `\c[ ]`.** Is each number in `\c[0xffeedd]` a code point,
     or raw UTF-8 bytes?
-11. **What `offset` gives.** On a pointer, a moved pointer. On an array,
-    `offset(s, 1)` gives the element. Is it the element, or its address?
-    (A member's byte offset is now [`offsetof`](#offsetof).)
-12. **Answered.** It is now [`# code`](#the-code-instruction). Was:
-    **`# import code`.**
-13. **`# import data "Hello World";`** How is the embedded string reached
-    afterwards? The example gives it no name.
-
-### Arrays
-
-14. **Answered.** Yes: only the matching indexes are overwritten; the rest keep their values. The runtime part is now question 53. Was: **Copying into a longer array.** After `a = b;` with `a` longer, do
-    the elements past the copy keep their values? And when a length is
-    only known while the program runs, is a short copy an abort?
-15. **Answered.** `[_ data]`. In the concept designs, "data" means an array of `data` (usually `d008`). Was: **The copy example.** The concept design wrote
-    `[_ sint] b = "hello";`. The manual writes `[_ data] b`, since a
-    string is `data`. Confirm.
-16. **A unit into a longer array.** `x = 44;` is shown for a one-element
-    array. Is it an error for `[10 sint]`, or does it set every element?
-17. **`Array` back to `[sint]`.** A static array converts to `Array`
-    automatically. Does an `Array` convert back automatically, and what is
-    checked?
-18. **An element of an array of arrays.** `y[2][5]`?
-19. **`ptrof` on a string at module level.** Inside a procedure the
-    temporary is on the stack. At the top of a module, is it in storage?
-
-### Control flow and loops
-
-20. **Scope of an `if` block.** A block has its own scope and can shadow
-    outer variables. Should shadowing be allowed at all? Many safe
-    languages warn on it.
-21. **`else then`.** Is `then` required after `else` in the single
-    statement form, or optional?
-22. **`..=` with a custom step.** When the step skips over the end, does
-    the range stop below it, or at the first value past it? The simplest
-    rule: `..` and `..=` never go past the end.
-23. **The variable's type in a `for`.** `for s -> b008 i` goes over a
-    `[data]` with a `b008`. Must the sizes match? Is `i` a copy, or does
-    writing to it change the array?
-24. **A `for` variable afterwards.** After `for n..m -> c`, does `c` hold
-    the last value, or one past it?
-25. **Answered.** `# run if` is gone; [`# code`](#the-code-instruction)
-    takes a block and, with `if`, an `else`. Was: **`# run if` with a
-    block.**
-26. **A missing `;` before `}`.** Can the last statement in braces leave it
-    out?
-
-### Procedures
-
-27. **Constants in seal and pure procedures.** Can they read a module-level
-    constant such as `var MAX as 100;`? The natural answer is yes.
-28. **Coroutine parameters.** Are they read on the first call only, or on
-    every call?
-29. **Seal coroutines.** Can a coroutine be `@(.seal)`?
-30. **Global coroutines and threads.** See
-    [Coroutine state](#coroutine-state).
-31. **`try other()` on a value.** For a call that returns a `sint`, must
-    the procedure after `try` return a `sint` too?
-32. **An empty procedure pointer.** What happens when `proc x;` is called
-    before it is given a procedure: a compile error where the compiler can
-    tell, an abort otherwise?
-33. **Reading a `varg`.** `cast<sint>(offset(v, 0))`: `offset` gives a
-    pointer, so does the cast read the value, or convert the address?
-34. **Overflow in release builds.** Wrap, as recommended in
-    [Number rules](#number-rules-how-zig-and-rust-compare)?
-35. **The abort handler.** Only in the module with `main`, as recommended
-    in [What an abort does](#what-an-abort-does)?
-
-### Types
-
-36. **Clashing inherited members.** When two inherited structs have a
-    member with the same name, is that an error?
-37. **The base type shortcut with unions and templates.**
-    `type U as SomeUnion { }` or `type B as Box<sint> { }`?
-38. **Too few values for a struct.** Do the members not given become
-    zero, as with arrays?
-39. **Types in destructuring.** Can the type be left out:
-    `var { x; y } = foo();`?
-40. **What the enum match procedure is for.** Is it used to compare a
-    value against the enum's values in `which` and `when`? And does
-    `string.compare` give `true` for equal?
-
-### Resources and safety
-
-41. **A resource never freed.** A compile error when the compiler can see
-    it, and an abort otherwise? And when: as the holder leaves its scope?
-42. **The `.track` settings.** What else can be tracked, besides
-    `req_free` and `proc_free`?
-43. **Writing through a guarded `Pointer`.** When a `Pointer` wraps a
-    read-only pointer and the program writes through it, is that an
-    `Error`, or an abort?
-
-### Automations and allocators
-
-44. **Public and private members with the same name.** Is a public `r` its
-    own value, or a way to reach a private `c.r`?
-45. **Procedure automations and kinds.** Can the procedures behind one
-    name be of different kinds, one `@(.pure)` and one regular?
-46. **An automation without a variable.** Can one be made and passed
-    straight to a procedure, `paint_with((0.5));`? If so, when does its
-    `# .quit` run?
-47. **Values for the inherited `# .init`.** How are they given? C++ writes
-    `Brush() : Coloring(0.5) {}`.
-48. **`Foo foo;` without assignment.** A compile error, or the same as
-    `Foo foo = ();`?
-49. **`# .event overflow # error;`** A compile error when the compiler can
-    see the overflow, or an abort while the program runs?
-50. **`get` and `set`.** Optional, with plain access when absent, as
-    proposed?
-51. **Attaching a variable to an allocator.** `@(.allocator=heap)`, or
-    another spelling?
-52. **Allocator events in release builds.** Always run, as proposed?
-
-### Added after the cleanup
-
-53. **A short copy found while the program runs.** When an array's length
-    is only known at runtime, is copying it into a shorter array an abort?
-54. **Answered.** Automatic dereference is opt-in, and the number of `^`
-    after the name sets the levels: `^^sint pp^` means `p`, `pp^^` means
-    `x`. Was: **How far `^^` dereferences.**
-55. **Answered.** Yes, by the answer to question 2. Was: **`ptrof(p)` for `^^`.** The new pointer-to-pointer example writes
-    `^^sint pp = ptrof(p);`, which needs question 2 answered yes.
-56. **Answered.** No: an attribute on a variable or member cannot know the order of the value assigned. Byte order attributes go on literals. Was: **Byte order on struct members.** `@(.LEnd) u032 size;` and
-    `@(.BEnd) u016 length;` in a struct, with the compiler swapping on read
-    and write, as recommended in
-    [Byte order on integer literals](#text-as-numbers-0c)?
-57. **Struct members through a pointer.** `pb^.name`, or may `pb.name`
-    follow one level by itself, as in Go and Zig? Declaring
-    `^Book pb^` already gives `pb.name`.
-58. **Indexing through a pointer to an array.** `pa^[2]`, or `pa[2]` as
-    in C?
-59. **Automatic dereference on a struct member.** A member declared
-    `^sint count^;` cannot be pointed elsewhere, so when is it given its
-    address: only when the struct is created?### Allocators: the base allocator
-
-**Status:** Proposed. What is settled is on the
-[Allocators](allocator.md) page.
-
-**The plan:** build out the base `Allocator` first, then design
-`HeapAllocator` on top of it. Here is a proposal for the base.
-
-#### 1. Handlers: the jobs
-
-| Job | Required | Called when | Signature |
-|-----|----------|-------------|-----------|
-| `alloc` | yes | memory is asked for | `(u064 size, u064 align) ^void &Error` |
-| `free` | yes | memory is given back | `(^void)` |
-| `resize` | no | memory grows or shrinks | `(^void, u064 size) ^void &Error` |
-| `get` | no | an element is read | `(^void, u064 index)`, returning the element |
-| `set` | no | an element is written | `(^void, u064 index, value)` |
-
-`Allocator` fixes the signatures, so the compiler can check that a handler
-fits its job. Running out of memory is an `Error`, so `try` handles it.
-
-**Make `get` and `set` optional, and cheap when absent.** If every read and
-write goes through a procedure, every `a[i]` becomes a call, which is a
-hidden cost on the hottest path in a program. Instead: without `get` and
-`set`, an access is a plain memory access, and the compiler inserts only
-the checks the events need (a bounds check for `overflow`). `get` and
-`set` are for allocators that really must see every access: memory on
-another device, a cache, a debugging allocator.
-
-#### 2. Events: what can happen
-
-| Event | Happens when | Sensible default |
-|-------|--------------|------------------|
-| `overflow` | an index past the end | abort |
-| `underflow` | an index before the start | abort |
-| `out_of_memory` | `alloc` fails | return the `Error` |
-| `double_free` | memory is freed twice | abort |
-| `use_after_free` | freed memory is used | abort |
-| `leak` | the holder leaves scope without freeing | abort |
-| `scope_exit` | the holder leaves scope | nothing |
-
-`scope_exit` with `free` gives automatic freeing: a `StackAllocator` or an
-arena can free on its own when the variable goes away.
-
-#### 3. Actions: what can follow the event
-
-| Action | Does |
-|--------|------|
-| a procedure call, `extend()` | runs it; the procedure can fix the problem |
-| `abort` | aborts the program |
-| `ignore` | carries on (an arena ignores `leak`: it frees everything at once) |
-| `free` | frees the memory (useful on `scope_exit`) |
-
-**A rule for fixing procedures:** after `extend()` returns, the access is
-tried again, once. If it still does not fit, the program aborts. That way
-an event cannot loop forever.
-
-Each event gives its procedure a fixed set of values, so it knows what
-happened: `overflow` passes the resource and the index, so `extend` knows
-how far to grow.
-
-**`# .event overflow # error;`** from the concept design: `# error` stops
-*compilation*. If the intent is "a compile error when the compiler can see
-the overflow", that is a good rule, and it could apply to every event
-(as with dividing by a literal `0`). If the intent is a runtime error,
-`abort` is the word.
-
-#### 4. Using an allocator
-
-Two ways, both proposed:
-
-```hen
-HeapAllocator heap = ();
-
-^[? sint] a = heap.alloc<sint>(100);      # -- explicit: ask for memory
-
-@(.allocator=heap) [? sint] list;         # -- attached: the variable belongs to heap
-list[200] = 5;                            # -- overflow event: heap grows it
-```
-
-The attached form is the "automatic allocator support": the events apply
-to every use of `list`. The explicit form is for passing memory around.
-
-Either way, the resource remembers its allocator, so freeing it with a
-different one is a compile error.
-
-#### 5. Event checks in release builds
-
-Overflow and division checks are debug only. Allocator events are
-different: they are behaviour the programmer asked for (`extend()` must
-run in release too). The recommendation: events the allocator defines
-always run; defaults that only abort follow the debug rule.
-
-#### 6. The three ready-made allocators, in outline
-
-| Allocator | Handlers | Events |
-|-----------|----------|--------|
-| `HeapAllocator` | `alloc`, `free`, `resize` from the `memory` module | `overflow` abort, `out_of_memory` returns the `Error`, `leak` abort |
-| `StackAllocator` | from a fixed block on the stack; freed in reverse order | `scope_exit` free, `out_of_memory` returns the `Error` |
-| `HeapArenaAllocator` | `alloc` from big heap blocks; `free` does nothing | `leak` ignore; everything freed in `# .quit` |
-
-The earlier ideas still apply: typed helpers (`heap.new<Book>()`), and
-passing an allocator to library procedures rather than using a hidden
-global one.
-
-## Open questions
-
-### Pointers and constants
-
-1. **Answered.** `foo(p)`: with no automatic dereference, `p` is the pointer itself. Was: **Passing a pointer to a `^` parameter.** The manual writes
-   `foo(ptrval(p))`, since `p` on its own means the value. Could `foo(p)`
-   be allowed when the parameter is a pointer? That is shorter, but makes
-   `p` mean different things in different places.
-2. **Answered.** `ptrof(<var>)` is always the address of the variable, so `ptrof(p)` is a `^^sint`. Was: **`ptrof` on a pointer.** Is `ptrof(p)` the address of the pointer
-   variable itself, a `^^sint`? That keeps `ptrof` meaning "the address of
-   this variable" everywhere. Recommended: yes.
-3. **`as` while the program runs.** `^sint f as alloc();` takes its value
-   at runtime. Is `sint n as read_sensor();` allowed the same way?
-4. **`.reduce` or `.lossy`?** See [A better name](#a-better-name-than-reduce).
-
-### Compiler and literals
-
-5. **The command file.** `hen @build.txt`, one option per line, as
-   proposed? Can it hold comments (`# --`)?
-6. **Answered.** The first character goes in the highest byte, the way the number is written, on every platform: `0c(d016)"AB" == 0x4142`. See [Text as numbers](#text-as-numbers-0c). Was: **Byte order in `0c`.** In `0c(d016)"AB"`, is `"A"` the low byte (as
-   the text sits in memory on most machines) or the high byte?
-7. **Comparing with `0c`.** `0c"A" == 65` compares a `d008` with a number.
-   Can `data` be compared with numbers anywhere, or only through `0c`?
-8. **Feature names.** A feature is requested as `USE_R080_TYPE` and tested
-   as `HAS_R064_TYPE`. Is the `USE_` / `HAS_` pairing the rule for every
-   feature?
-9. **`bool` default.** The example configuration lists `sint`, `uint`,
-   `real` and `data`. What does `bool` map to by default?
-10. **Numbers in `\c[ ]`.** Is each number in `\c[0xffeedd]` a code point,
-    or raw UTF-8 bytes?
-11. **What `offset` gives.** On a pointer, a moved pointer. On an array,
-    `offset(s, 1)` gives the element. Is it the element, or its address?
-    (A member's byte offset is now [`offsetof`](#offsetof).)
+11. **Answered.** `ptr_offset` always gives a pointer. See [offset](#offset).
+    Was: **What `offset` gives.**
 12. **Answered.** It is now [`# code`](#the-code-instruction). Was:
     **`# import code`.**
 13. **`# import data "Hello World";`** How is the embedded string reached

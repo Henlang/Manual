@@ -278,11 +278,12 @@ px^[2] = 10;    # -- compiler error: size unknown
 ## Telling the compiler what it cannot know
 
 Memory from outside, such as an allocator, comes with no information. Use
-`cast` to tell the compiler what it is.
+[`@(.trust) cast`](cast.md#memory-the-compiler-knows-nothing-about-trust)
+to tell the compiler what it is.
 
 ```hen
 ^void px = allocate_memory();    # -- memory may be allocated, the info is unknown
-^[10 sint] py = cast(px);        # -- you state it is ten sint
+^[10 sint] py = @(.trust) cast(px);    # -- you state it is ten sint
 ```
 
 :::{warning}
@@ -338,25 +339,34 @@ in embedded programming, where hardware lives at fixed addresses.
 
 ## Pointer arithmetic
 
-`offset` moves a pointer. Without a template argument it counts in bytes,
-and you must give the exact number. With one, it counts in elements of that
-type.
+`ptr_offset` always gives a **pointer**. On a pointer, it moves it. It counts
+in elements of the type pointed at, as C does. A template argument counts
+in elements of another type instead; `d008` counts in bytes. On a `^void`,
+which has no element size, give one.
 
 ```hen
 ^[sint] pi  = # address 0xff;
-^[sint] pi2 = offset(pi, sizeof(sint));    # -- one sint further, in bytes
-^[sint] pi3 = offset<sint>(pi, 1);         # -- the same, in elements
+^[sint] pi2 = ptr_offset(pi, 1);           # -- one sint further
+^[sint] pi3 = ptr_offset<d008>(pi, 4);     # -- four bytes further
 ```
 
-`offset` works on arrays and structs as well:
+On an array or a struct, `ptr_offset` gives a pointer **into** it. Cast that
+pointer to read the data from a different start:
 
 ```hen
 [data] s = "Hello World";
-# print offset(s, 1);    # -- e
+^[data] w = ptr_offset(s, 6);    # -- points at "World"
 ```
 
+To read one element, index the array: `s[1]`.
+
+:::{note}
+`ptr_offset` gives an address. The byte distance to a member is
+[`offsetof`](macro.md#byte-offsets-offsetof).
+:::
+
 :::{seealso}
-[Templates](template.md) for the `<sint>` in `offset<sint>`.
+[Templates](template.md) for the `<d008>` in `ptr_offset<d008>`.
 :::
 
 ### Comparing pointers
@@ -379,8 +389,8 @@ if start < end then copy();
 A pointer converts to an integer, and back:
 
 ```hen
-u064 n = cast(p);     # -- the address as a number
-^sint q = cast(n);    # -- and back to a pointer
+u064 n = cast(p);                # -- the address as a number
+^sint q = @(.trust) cast(n);     # -- and back to a pointer: you vouch for it
 ```
 
 ## Ownership and borrowing
@@ -401,8 +411,9 @@ Memory that must be freed, such as memory from an
 ### Moving
 
 Assigning an owning pointer **moves** it. The new pointer owns the memory,
-and the old one can no longer be used. Passing it to a parameter moves it
-too.
+and the old one can no longer be used. Passing it to a parameter lends it
+for the call, unless the parameter
+[takes ownership](memory_safety.md#resources-as-parameters).
 
 ```hen
 ^sint p = heap_alloc();    # -- memory that must be freed
@@ -412,11 +423,12 @@ p^ = 5;                    # -- compile error: p was moved
 
 ### Borrowing
 
-`ptr_borrow` lends the memory without giving it away. The owner keeps it,
+`rsrc_borrow` lends the memory without giving it away, as it does for
+any [resource](memory_safety.md#moving-and-borrowing). The owner keeps it,
 and the borrower may read and write through it.
 
 ```hen
-^sint r = ptr_borrow(q);    # -- q still owns, r borrows
+^sint r = rsrc_borrow(q);    # -- q still owns, r borrows
 r^ = 5;
 ```
 
@@ -442,8 +454,8 @@ Pointer<sint> kept;       # -- module variable
 
 proc keep as () {
     ^sint q = heap_alloc();
-    saved = ptr_borrow(q);    # -- compile error: saved outlives q
-    kept = ptr_borrow(q);     # -- allowed: checked while running
+    saved = rsrc_borrow(q);    # -- compile error: saved outlives q
+    kept = rsrc_borrow(q);     # -- allowed: checked while running
     mem.free(q);
 }
 ```

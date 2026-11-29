@@ -34,9 +34,9 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'ptr_borrow',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
-                  'offset')
+                  'ptr_offset')
 
 CONSTANTS = ('true', 'false', 'SELF')
 

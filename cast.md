@@ -34,14 +34,38 @@ Dim d;
 Pos p = Pos(d);
 ```
 
+### Narrowing is checked
+
+A cast to a smaller type is checked. If the value does not fit, the
+program [aborts](error_handling.md#aborts) in a debug build, as for
+[overflow](operator.md#integer-overflow); with a constant, it is a compile
+error. `@(.reduce)` says the loss is meant: the value is cut down
+with no check.
+
+```hen
+s032 big = 300;
+s008 a = s008(big);              # -- aborts: 300 does not fit
+s008 b = @(.reduce) s008(big);   # -- keeps the low 8 bits: 44
+```
+
 ## cast
 
-`cast` does everything a type cast does, and more.
+`cast` does everything a type cast does, and more. Each of the extra
+kinds is asked for **by name**, with an attribute, so every risky cast can
+be found by searching for it.
 
-### Between structs that are not related
+| Written as | Does | Like C++ |
+|------------|------|----------|
+| `cast(x)` | the type cast | `static_cast` |
+| `@(.map) cast(x)` | maps members between unrelated structs | |
+| `@(.bits) cast(x)` | keeps the bits, changes the type | `std::bit_cast` |
+| `@(.trust) cast(x)` | states what unknown memory is | `reinterpret_cast` |
 
-When one struct does not inherit from the other, a type cast fails, but
-`cast` **maps** the members across.
+### Between structs that are not related: .map
+
+When one struct does not inherit from the other, a type cast fails.
+`@(.map) cast` **maps** the members across. Without `.map`, it is a compile
+error.
 
 ```hen
 type Dim2 as struct {
@@ -54,11 +78,12 @@ type Dim2 as struct {
 };
 
 Dim2 d2;
-Pos a = Pos(d2);     # -- compile error: the types are not related
-Pos b = cast(d2);    # -- works: x and y are mapped by name and type
+Pos a = Pos(d2);              # -- compile error: the types are not related
+Pos b = cast(d2);             # -- compile error: say .map
+Pos c = @(.map) cast(d2);     # -- works: x and y are mapped by name and type
 ```
 
-`cast` looks for each member of the target in this order:
+`.map` looks for each member of the target in this order:
 
 1. **Name and type match.** This is always used when it is found.
 2. **Type only.** Used when exactly one member has the right type. If more
@@ -73,39 +98,47 @@ member can quietly change what it is paired with. When the names should
 match, check that they do.
 :::
 
-### Changing how a cast is done
+### Keeping the bits: .bits
 
-Attributes on `cast` change how it works. A type cast does not take them.
+`@(.bits) cast` keeps the bits exactly as they are; only their type
+changes. Both types must be the same size, or it is a compile error.
 
 ```hen
-sint x = 25;
-real r = @(.from="data", .type="bitcasting") cast(x);
+s032 x = 25;
+r032 r = @(.bits) cast(x);    # -- the same 32 bits, read as a real
 ```
 
-This casts `x` to `data` first, then from `data` to `real`. The bits are
-kept as they are; only their type changes.
+`.from` passes through another type on the way:
 
-| Attribute | Means |
-|-----------|-------|
-| `.from` | the type to pass through on the way |
-| `.type` | the kind of cast, such as `"bitcasting"` |
+```hen
+real r2 = @(.from=d032, .bits) cast(x);
+```
 
-### Memory the compiler knows nothing about
+### Memory the compiler knows nothing about: .trust
 
-`cast` also tells the compiler what unknown memory is. After that,
+`@(.trust) cast` tells the compiler what unknown memory is. After that,
 [you are the source of truth](pointer.md#telling-the-compiler-what-it-cannot-know).
+Without `.trust`, casting unknown memory is a compile error.
 
 ```hen
 ^void px = allocate_memory();
-^[10 sint] py = cast(px);
+^[10 sint] py = @(.trust) cast(px);
 ```
 
-:::{admonition} Design note
-:class: design
+An integer turned into a pointer is unknown memory too:
 
-Type-only matching, and the string values of `.from` and `.type`, are
-under discussion. See [Design Notes](design_notes.md#casting-between-structs).
-:::
+```hen
+u064 n = cast(p);                 # -- the address as a number: safe
+^sint q = @(.trust) cast(n);      # -- and back: you vouch for it
+```
+
+### What cast does not do
+
+- **Read-only never becomes writable.** C++ has `const_cast`; Hen has no
+  way to do it. See [Memory Safety](memory_safety.md#losses-that-are-never-allowed).
+- **Checked downcasts** come from [`Object`](high_level_types.md#object-a-pointer-to-any-type):
+  `^Ferrari f^ = o;` aborts if `o` is not a `Ferrari`. This is C++'s
+  `dynamic_cast`.
 
 :::{seealso}
 - [Complex Types](struct.md#inheriting-a-struct) for `# inherit`.
@@ -117,6 +150,5 @@ under discussion. See [Design Notes](design_notes.md#casting-between-structs).
 :::{admonition} To be written
 :class: todo
 
-- The full list of `.type` values.
 - Casts between primitive types, and which are automatic.
 :::

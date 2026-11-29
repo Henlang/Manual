@@ -20,8 +20,8 @@ different names.
 Some attributes take a value:
 
 ```hen
-@(.free="sfree")
-sint x = 0x0005;
+for @(.step=2) 1..10 {
+}
 ```
 
 ## Switching an attribute on
@@ -47,8 +47,7 @@ naming the member alone sets it to `true`.
 |--------------|---------|---------|
 | `.volatile`  | boolean | The value can change outside the program's control. Every read and write must really happen. |
 | `.register`  | boolean | Ask the compiler to keep the variable in a CPU register. |
-| `.track`     | string  | Track the value as a [resource](#tracking-resources). |
-| `.free`      | string  | Shortcut for `.track` when the value must be freed. |
+| `.rsrc`      | settings | Mark the value as a [resource](#tracking-resources), with its settings inside. |
 | `.direct`    | boolean | On `ptrof` of a literal: point straight into the binary, with no copy. See [Pointers](pointer.md#pointing-into-the-binary). |
 | `.seal`      | boolean | On a procedure: no global variables unless passed in. See [Procedures](procedure.md#seal-procedures). |
 | `.pure`      | boolean | On a procedure: a mathematically pure function. See [Procedures](procedure.md#pure-procedures). |
@@ -60,76 +59,58 @@ naming the member alone sets it to `true`.
 | `.once`      | boolean | On a `loop`: run the body once before the first test. See [Loops](loop.md#running-at-least-once). |
 | `.wrap`      | boolean | On an integer: wrap on overflow instead of aborting. See [Operators](operator.md#integer-overflow). |
 | `.ro`        | boolean | On a pointer: the data it points to is read-only. See [Pointers](pointer.md#constant-pointers-and-read-only-data). |
-| `.reduce`    | boolean | On `cast`: information is lost on purpose. See [Memory Safety](memory_safety.md#losing-information). |
+| `.reduce`    | boolean | On a cast: information is lost on purpose. See [Memory Safety](memory_safety.md#losing-information). |
+| `.map`       | boolean | On `cast`: map members between unrelated structs. See [Casting](cast.md#between-structs-that-are-not-related-map). |
+| `.bits`      | boolean | On `cast`: keep the bits, change the type. See [Casting](cast.md#keeping-the-bits-bits). |
+| `.trust`     | boolean | On `cast`: state what unknown memory is. See [Casting](cast.md#memory-the-compiler-knows-nothing-about-trust). |
 | `.inline`    | boolean | On a procedure: a request to inline it. See [Procedures](procedure.md#asking-for-inlining). |
 | `.noreturn`  | boolean | On a procedure: it never returns, and the compiler checks. See [Procedures](procedure.md#procedures-that-never-return). |
 | `.LEnd`      | boolean | On `0c`: little-endian order, the first character in the lowest byte. See [Literals](literal.md#text-as-numbers-0c). |
 | `.BEnd`      | boolean | On `0c`: big-endian order, the default. |
-| `.leak`      | boolean | On a resource: it is not freed, on purpose. See [Tracking resources](#a-resource-that-is-not-freed). |
+| `.leak`      | boolean | On a resource: it is not freed, on purpose; short for `.rsrc(.leak)`. See [Tracking resources](#a-resource-that-is-not-freed). |
 | `.override`  | boolean | In an automation: replaces the part it inherited. See [Automations](automation.md#building-on-another-automation). |
-| `.from`      | string  | On `cast`: the type to pass through. See [Casting](cast.md#changing-how-a-cast-is-done). |
-| `.type`      | string  | On `cast`: the kind of cast, such as `"bitcasting"`. See [Casting](cast.md#changing-how-a-cast-is-done). |
+| `.from`      | type    | On `cast`: the type to pass through. See [Casting](cast.md#keeping-the-bits-bits). |
 
 ## Tracking resources
 
-A **resource** is something the compiler tracks for you during compilation,
-such as a handle that must be released. [Pointers](pointer.md) and
-[static arrays](array.md#what-the-compiler-tracks) are tracked this way
-automatically. `.track` asks the compiler to track a value of your own.
+`.rsrc` marks a value as a [resource](memory_safety.md#resources): something
+acquired that must be released. Its settings go inside it, so the settings
+that belong together stay together.
 
 ```hen
-@(.track="req_free=1;proc_free=sfree;")
-sint x = 0x0005;
+@(.rsrc(.rel_proc=sfree)) sint x = 0x0005;
 
 sfree(x);
 ```
 
-The value of `.track` is a list of settings, each ending with `;`.
+| Setting | Means |
+|---------|-------|
+| `.rel_proc=proc` | the procedure that releases it |
+| `.auto_rel` | release it automatically at the end of its scope |
+| `.leak` | it is not released, on purpose |
+| `.borrow` | on a parameter: borrowed, never released (the default) |
+| `.take` | on a parameter: ownership moves to the procedure |
+| `.maybe_rel` | on a parameter: the procedure may release it |
 
-| Setting | Meaning |
-|---------|---------|
-| `req_free=1` | the value must be freed |
-| `proc_free=sfree` | the procedure that frees it is `sfree` |
+[Pointers](pointer.md) to heap memory are resources by themselves.
 
 ### A resource that is not freed
 
-Not every resource has to be freed. A pointer into the binary, for
-example, never is. A resource that **must** be freed and never is makes the
-program [abort](error_handling.md#aborts).
+A resource that must be freed and is still held at the end of its scope is
+a compile error. Where only the running program can tell, it
+[aborts](error_handling.md#aborts).
 
-To say on purpose that a resource is not freed, mark it `@(.leak)`:
+To say on purpose that a resource is not freed, mark it `.leak`. On its
+own, `@(.leak)` is short for `@(.rsrc(.leak))`:
 
 ```hen
 @(.leak) ^void table = mem.alloc(4096);    # -- lives until the program ends
 ```
 
-:::{admonition} Design note
-:class: design
-
-When exactly the abort happens, and whether the compiler can report it
-earlier, is still open. See [Design Notes](design_notes.md#open-questions).
-:::
-
-### The free shortcut
-
-Freeing is the most common case, so it has a shortcut. This is the same as
-the example above:
-
-```hen
-@(.track, .free="sfree")
-sint x = 0x0005;
-
-sfree(x);
-```
-
-:::{admonition} To be written
-:class: todo
-
-- The full list of `.track` settings.
-:::
-
 :::{note}
-`.track` replaces the earlier `.rsrcprof` attribute and the `rsrc` type.
+`.rsrc` replaces `.track`, its string of settings
+(`"req_free=1;proc_free=sfree;"`) and the `.free` shortcut; `.free` is
+now `.rel_proc`.
 :::
 
 :::{admonition} To be written

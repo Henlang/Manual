@@ -135,38 +135,54 @@ C's `do { } while`.
 }
 ```
 
-### A step and loop variables
+### Setup, condition and step: named parts
 
-A `loop` can have up to three parts. When there is more than the
-condition, the condition is wrapped in `'`. Setup goes to its left, and
-the step, run at the end of each pass, to its right.
+A `loop` has up to three parts. Each can be given by name, as a
+[code string](literal.md#code-strings):
 
-| Written as | Parts |
-|------------|-------|
-| `loop condition { }` | the condition |
-| `loop 'condition' step { }` | the condition, then a step |
-| `loop setup 'condition' { }` | setup, then the condition |
-| `loop setup 'condition' step { }` | all three |
+| Name | Part | Runs |
+|------|------|------|
+| `.init` | setup | once, before the loop starts |
+| `.cond` | condition | before each pass; the loop stops when it is false |
+| `.next` | step | at the end of each pass |
 
 ```hen
-loop 'x < 20' x = x + 1 {
+loop .init `sint x;` .cond `x < 20` .next `x++;` {
 }
 ```
 
-Variables declared in the setup belong to the loop. They are gone once the
-loop ends.
+The `=` after the name can be left out: ``.cond = `x < 20` `` and
+``.cond `x < 20` `` are the same.
+
+A part without a name is the **condition**, so only the other parts need
+naming. These all loop while `x < 20`:
 
 ```hen
-loop sint x 'x < 20' x = x + 1 {
+loop x < 20 {
+}
+
+loop .cond `x < 20` {
+}
+
+loop .init `sint x = 15` x < 21 {
 }
 ```
 
-A part can hold several statements, divided by `;`:
+Once a part is given by name, it must be a code string. The code inside is
+regular Hen code; the final `;` in it can be left out.
+
+Variables declared in `.init` belong to the loop. They are gone once the
+loop ends. A part can hold several statements:
 
 ```hen
-loop sint x; sint y; 'x < 20' x = x + 1; y = y + 1 {
+loop .init `sint x; sint y;` .cond `x < 20` .next `x++; y++;` {
 }
 ```
+
+:::{note}
+The old form, with the condition between `'` (`loop sint x 'x < 20' x++ { }`),
+is gone.
+:::
 
 ## The single statement form
 
@@ -178,7 +194,7 @@ for 1..10 -> sint i then total += i;
 
 loop x < 20 then x++;
 
-loop 'x < 20' x = x + 1 then foo(x);
+loop .cond `x < 20` .next `x++;` then foo(x);
 ```
 
 `then` covers **one** statement only, as with `if`.

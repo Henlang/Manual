@@ -211,7 +211,8 @@ sint i = cast(2.7);        # -- a real into an integer
 ```
 
 In a debug build, the compiler adds a check that aborts if the cast loses
-data.
+data. `@(.reduce) cast(big)` says the loss is meant: the value is cut down
+with no check. See [Casting](cast.md#narrowing-is-checked).
 
 ## Division
 

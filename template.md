@@ -78,11 +78,11 @@ foo<.K=real>();
 
 ## Templates elsewhere
 
-Some keywords take a template argument too. [`offset`](pointer.md#pointer-arithmetic)
-uses one to count in elements instead of bytes:
+Some keywords take a template argument too. [`ptr_offset`](pointer.md#pointer-arithmetic)
+uses one to count in elements of another type:
 
 ```hen
-^[sint] p2 = offset<sint>(pi, 1);
+^[sint] p2 = ptr_offset<sint>(pi, 1);
 ```
 
 :::{seealso}
