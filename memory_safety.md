@@ -3,8 +3,7 @@
 Hen lets you write low-level code and reach for high-level features when
 you need them. It aims at the core kinds of memory safety that Google's
 research on the subject defines (below). Hen also accepts that some errors
-cannot be ruled out in a low-level language. So it checks for them, while
-compiling where it can and while the program runs where it must, and
+cannot be ruled out in a low-level language. So it provides built-in checkers that run during compile-time, if possible, or runtime, and
 [aborts](error_handling.md#aborts) when a check fails, instead of carrying
 on with memory it can no longer trust.
 
@@ -15,7 +14,7 @@ The categories follow a
 
 | Kind | Protects against | How Hen does it |
 |------|------------------|-----------------|
-| Spatial | reading or writing past the end | checked at compile time when the size and index are known; otherwise an index outside the array [aborts](error_handling.md#aborts) |
+| Spatial | reading or writing past the end | checked at compile time when the size and index are known; otherwise a runtime check is done; an index outside the array [aborts](error_handling.md#aborts) |
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void(_)` |
 | Temporal | using memory after it is freed | every owned pointer has one owner; [moves and borrows](pointer.md#ownership-and-borrowing) are checked while compiling, and through `Pointer` while running |

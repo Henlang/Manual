@@ -10,13 +10,13 @@ Simple
 : Syntax that is easy to read and easy to write.
 
 Modern
-: Modern features are part of the language, not bolted on.
+: Modern features are built into the language.
 
 Safe
-: Multiple safety features help make sure safe code is written.
+: Safety features are built into the language.
 
 Low-level
-: Direct memory management when you need it, and other low-level access.
+: Allows direct memory management when you need it.
 
 ## What can Hen be used for?
 
