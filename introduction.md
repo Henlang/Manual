@@ -2,49 +2,48 @@
 
 ## What is Hen?
 
-Hen is a simple, modern, safe, low-level programming language. Its primary
-purpose is writing drivers and native applications. It can be compared to the
-C programming language.
+Hen is a simple, modern, safe, low-level programming language for the work
+C has always done: drivers, libraries, native applications and games.
 
 Simple
-: Syntax that is easy to read and easy to write.
-
-Modern
-: Modern features are built into the language.
+: Syntax that reads left to right and says what it means.
 
 Safe
-: Safety features are built into the language.
+: The compiler tracks memory and [resources](resources.md) while it
+  compiles, and stops on what it cannot prove.
 
 Low-level
-: Allows direct memory management when you need it.
+: What you declare is what is stored. Nothing is added behind your back.
 
-## What can Hen be used for?
-
-Everything C has been used for, and more. To name a few:
-
-- Drivers
-- Libraries
-- Apps
-- Games
+Modern
+: Templates, error handling, coroutines and compile-time code are built in.
 
 ## A first look
 
 ```hen
-# -- Variables start at zero unless you say otherwise.
-s032 count;
+# import module "io" as io;
 
 # -- Types say exactly how big they are: s032 is a signed 32-bit integer.
-u008 flags = 0b1010;
+proc sum as (s032 a, s032 b) s032 {
+    return a + b;
+}
 
-if count == 0 {
-    count = 10;
+proc main as () {
+    s032 total;                    # -- starts at zero
+
+    for 1..10 -> s032 i {
+        total = sum(total, i);
+    }
+
+    if total > 50 then io.print("big");
 }
 ```
 
 :::{seealso}
-- [Comments](comment.md) for the `# --` syntax.
-- [Primitive Types](primitive_types.md) for how type names like `s032` are built.
-- [Variables](variable.md) for initialization rules.
+- [Variables and Constants](variable.md) for declarations and zero
+  initialization.
+- [Primitive Types](primitive_types.md) for how names like `s032` are built.
+- [Procedures](procedure.md) for `proc` and `main`.
 :::
 
 ## How to read this manual

@@ -14,9 +14,9 @@ px^ = 5;                # -- x == 5
 ```
 
 :::{note}
-A pointer is a [resource](attribute.md#tracking-resources): the compiler tracks
-it during compilation. To keep that tracking in the running program, use the
-[high-level equivalent](#the-high-level-equivalent).
+A pointer that owns heap memory is a [resource](resources.md), written `%^`.
+The compiler tracks every pointer while compiling. To keep that tracking in
+the running program, use [`Pointer`](#the-high-level-equivalent).
 :::
 
 ## The pointer and its value
@@ -145,8 +145,8 @@ through this pointer.
 | `@(.ro) ^sint p as a;` | constant | read-only | `const int * const p` |
 
 ```hen
-^sint f as alloc();             # -- f always points at this memory
-@(.ro) ^[data] g as alloc();    # -- and here, the data cannot be changed either
+^sint f as ptrof(x);            # -- f always points at x
+@(.ro) ^sint g as ptrof(x);     # -- and here, x cannot be changed through g
 ```
 
 ## Typed pointers
@@ -275,35 +275,62 @@ it:
 px^[2] = 10;    # -- compiler error: size unknown
 ```
 
-## Telling the compiler what it cannot know
-
-Memory from outside, such as an allocator, comes with no information. Use
-[`@(.trust) cast`](cast.md#memory-the-compiler-knows-nothing-about-trust)
-to tell the compiler what it is.
+When the length is only known while the program runs, state it with
+[`@(.trust) cast`](cast.md#memory-the-compiler-knows-nothing-about-trust).
+The length can be a variable. The compiler takes your word for it, and
+nothing is checked while the program runs:
 
 ```hen
-^void px = allocate_memory();    # -- memory may be allocated, the info is unknown
-^[10 sint] py = @(.trust) cast(px);    # -- you state it is ten sint
+u064 n = count_items();
+%^[n sint] list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
+
+list^[2] = 10;    # -- trusted: not checked
 ```
 
-:::{warning}
-After a `cast`, **you are the source of truth**. The compiler believes you.
-If the memory is not really ten `sint`, nothing will catch it.
-:::
+To have every index checked while the program runs, cast to
+[`Array`](high_level_types.md#giving-an-array-its-length) instead, and
+give it the length in brackets. The `Array` keeps it:
+
+```hen
+Resource<Pointer<Array<sint>(n)>> list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
+
+list^[2] = 10;    # -- checked: a bad index aborts
+```
 
 ## Pointer to void
 
-`^void` is a pointer to something unknown.
+`^void` points at memory whose type the compiler does not know, such as
+memory fresh from an allocator. Before it can be used,
+[`@(.trust) cast`](cast.md#memory-the-compiler-knows-nothing-about-trust)
+tells the compiler what it is.
 
 ```hen
-^void p;
+%^void p = mem.alloc(40);
+%^[10 sint] numbers = @(.trust) cast(p);    # -- you state it is ten sint
 ```
 
 :::{warning}
-`^void` is high risk. The compiler does not know what it points to, so it
-cannot check conversions or catch mistakes. Use a typed pointer whenever you
-can.
+After `@(.trust)`, **you are the source of truth**. The compiler believes
+you: if the memory is not really ten `sint`, nothing will catch it. Use a
+typed pointer whenever you can.
 :::
+
+## Pointers to local variables
+
+A local variable is gone when its procedure returns, so a pointer to it
+must not outlive it. Returning one is a compile error, and so is storing
+one anywhere that lasts longer than the variable, such as a module
+variable:
+
+```hen
+^sint saved;              # -- module variable
+
+proc bad as () ^sint {
+    sint x;
+    saved = ptrof(x);     # -- compile error: saved outlives x
+    return ptrof(x);      # -- compile error: x is gone after the return
+}
+```
 
 ## Pointer to a pointer
 
@@ -362,7 +389,7 @@ To read one element, index the array: `s[1]`.
 
 :::{note}
 `ptr_offset` gives an address. The byte distance to a member is
-[`offsetof`](macro.md#byte-offsets-offsetof).
+[`offsetof`](compile_time.md#offsetof).
 :::
 
 :::{seealso}
@@ -393,123 +420,31 @@ u064 n = cast(p);                # -- the address as a number
 ^sint q = @(.trust) cast(n);     # -- and back to a pointer: you vouch for it
 ```
 
-## Ownership and borrowing
+## Owning memory
 
-Some pointers carry a **state**: who owns the memory, and whether it has
-been freed. Only pointers that need it have one. A pointer to the stack or
-the binary does not own anything, and can be copied freely:
+A pointer that owns heap memory is a [resource](resources.md): `%^sint`
+instead of `^sint`. Assigning it moves it, borrowing or sharing it lends it, and it
+must be released. See [Resources and Ownership](resources.md).
 
-```hen
-sint x;
-^sint p = ptrof(x);    # -- no state needed
-^sint p2 = p;          # -- a plain copy
-```
-
-Memory that must be freed, such as memory from an
-[allocator](allocator.md), has exactly one **owner**.
-
-### Moving
-
-Assigning an owning pointer **moves** it. The new pointer owns the memory,
-and the old one can no longer be used. Passing it to a parameter lends it
-for the call, unless the parameter
-[takes ownership](memory_safety.md#resources-as-parameters).
-
-```hen
-^sint p = heap_alloc();    # -- memory that must be freed
-^sint q = p;               # -- moved: q owns it now
-p^ = 5;                    # -- compile error: p was moved
-```
-
-### Borrowing
-
-`rsrc_borrow` lends the memory without giving it away, as it does for
-any [resource](memory_safety.md#moving-and-borrowing). The owner keeps it,
-and the borrower may read and write through it.
-
-```hen
-^sint r = rsrc_borrow(q);    # -- q still owns, r borrows
-r^ = 5;
-```
-
-A borrow follows two rules:
-
-- **It cannot free.** Freeing through `r` is a compile error.
-- **It cannot outlive its owner.** It cannot be stored where it would last
-  longer than the owner: not in a module variable, not in a struct that is
-  returned, not exported.
-
-With those rules the compiler can prove that every borrow ends before the
-owner frees the memory. There is nothing to annotate.
-
-### When the compiler cannot prove it
-
-The compiler checks what it can. When it cannot prove that a borrow ends in
-time, it reports an error and asks for a [`Pointer`](#the-high-level-equivalent)
-at that point. From there the check happens while the program runs.
-
-```hen
-^sint saved;              # -- module variable
-Pointer<sint> kept;       # -- module variable
-
-proc keep as () {
-    ^sint q = heap_alloc();
-    saved = rsrc_borrow(q);    # -- compile error: saved outlives q
-    kept = rsrc_borrow(q);     # -- allowed: checked while running
-    mem.free(q);
-}
-```
-
-A `Pointer` borrow learns when the owner frees the memory. Using `kept`
-afterwards [aborts](error_handling.md#aborts) instead of reading freed
-memory. So does using a pointer after it was moved, when the compiler could
-not see the move.
-
-:::{admonition} Design note
-:class: design
-
-Where the runtime record that tells a `Pointer` borrow the memory is freed
-lives is still open. See
-[Design Notes](design_notes.md#pointer-state-ownership-and-borrowing).
-:::
-
-### In C
-
-A low-level `^` pointer has no state while the program runs. It is a plain
-C pointer, and keeping track is up to you. A `Pointer` reaches C as a
-struct, with its hidden data and the procedures that work on it.
-
-## Losing information
-
-The compiler tracks what kind of memory a pointer points at: the stack, the
-heap, or the binary (read-only or read-write). If passing a pointer to a
-parameter would lose that information, the compiler stops with an error.
-Change the parameter's type, or use `@(.reduce) cast` to say the loss is
-intended. Some losses are never allowed, such as read-only data becoming
-writable. See [Memory Safety](memory_safety.md#losing-information).
+A pointer that would lose what the compiler knows about it, such as
+read-only data becoming writable, is stopped. See
+[Losing information](memory_safety.md#losing-information).
 
 ## The high-level equivalent
 
 A `^sint` is just an address. Everything the compiler knows about it exists
-only during compilation. `Pointer` is the built-in
-[high-level equivalent](high_level_types.md), which keeps that information in
-the running program.
+only while compiling. [`Pointer`](high_level_types.md#pointer) keeps that
+information in the running program: the kind of memory, the size and the
+unit size.
 
 ```hen
 Pointer<sint> x;
 Pointer<Array<sint>> y;
 ```
 
-Converting a low-level pointer to a `Pointer` adds a runtime guard. Writing
-through the read-only `py` from above is then caught while the program runs:
-
-```hen
-Pointer<Array<data>> pz = py;
-Var pz2 = py;    # -- shortcut: Var always gives the high-level type
-```
-
 :::{seealso}
 - [High-Level Types](high_level_types.md) for `Pointer`, `Array` and `Var`.
+- [Resources and Ownership](resources.md) for pointers that own memory.
 - [Static Arrays](array.md)
 - [Attributes](attribute.md) for `.direct`.
 :::

@@ -102,6 +102,27 @@ Data types hold bytes with no meaning attached. String and character
 | `d064` | 8 bytes  |
 | `d128` | 16 bytes |
 
+## void
+
+`void` means **no type and no size**. It is used wherever there is
+nothing to name.
+
+| Written as | Means |
+|------------|-------|
+| `() {}` | a procedure that takes nothing and returns nothing |
+| `^void` | a [pointer to something unknown](pointer.md#pointer-to-void) |
+| `void{_}` | leave a variable [uninitialized](variable.md#uninitialized-variables) |
+
+A procedure that takes no parameters, or returns nothing, does not need to
+say `void`. These two are the same:
+
+```hen
+() {}               # -- void is inferred
+(void) void {}      # -- written out
+```
+
+Unlike C before C23, `()` always means no parameters.
+
 ## Type defaults
 
 Names such as `sint`, `uint`, `real`, `bool` and `data` are not built-in
@@ -114,7 +135,7 @@ sint count = 10;    # -- s032 on a typical desktop
 
 :::{seealso}
 [Platforms and Features](platform.md#type-defaults) for how the defaults are
-chosen and how to redefine them.
+chosen and how to change them.
 :::
 
 ## Platform support
@@ -127,14 +148,12 @@ have to request.
 Using a type the target platform does not support is a compile error.
 :::
 
-You cannot redefine a primitive type or a type default in source code. This
-avoids confusion. You can tell the compiler to substitute one type for
-another from the command line.
+A primitive type or a type default cannot be redefined in source code. A
+type default can be changed [on the command line](platform.md#changing-a-type-default).
 
 :::{seealso}
-- [Platforms and Features](platform.md) for features, `--redefine` and the
-  `HAS_` feature enums.
-- [Complex Types](complex_types.md) for `struct`, `union` and `enum`.
-- [Macro Programming](macro.md#constants-and-type-aliases) for creating your
-  own type names.
+- [Platforms and Features](platform.md) for features and the `HAS_`
+  feature enums.
+- [Structs](struct.md), [Unions](union.md) and [Enums](enum.md).
+- [Type names](variable.md#type-names) for naming your own types.
 :::

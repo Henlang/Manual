@@ -1,7 +1,7 @@
 # Templates
 
 A template leaves a placeholder, usually a type, to be filled in where the
-template is used. Procedures and complex types can be templates.
+template is used. Procedures, structs and unions can be templates.
 
 ## Procedure templates
 
@@ -15,7 +15,7 @@ proc foo as <T> () {}         # -- short form: type is assumed
 `<type T>` is the full form. It is written out so that placeholders other
 than types can be added later. `<T>` is the shortcut.
 
-## Complex type templates
+## Type templates
 
 ```hen
 type Box as <type T> struct { T a; };
@@ -87,5 +87,5 @@ uses one to count in elements of another type:
 
 :::{seealso}
 - [Procedures](procedure.md)
-- [Complex Types](complex_types.md)
+- [Structs](struct.md)
 :::

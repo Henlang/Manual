@@ -6,7 +6,7 @@ The words this manual uses, and what each one means.
 
 Compile time
 : While the compiler is turning source code into a program.
-  [Macro programming](macro.md) and
+  [Compile-time code](compile_time.md) and
   [compiler instructions](compiler_instructions.md) happen here.
 
 Runtime
@@ -47,32 +47,40 @@ Equivalent types
 : A low-level type and its high-level equivalent. The compiler converts
   between them automatically.
 
-Type cast
-: A conversion written with the type's name, `Pos(d)`. It only works
-  between related types. See [Casting](cast.md).
+Re-declaration cast
+: `Resource: x;` or `Var: x;`: the same variable as its high-level type
+  until the end of the scope, cast back automatically. Only ever goes up
+  to the high-level type, never down. See
+  [Casting](cast.md#re-declaration-cast).
+
+Initializer
+: A type's name and braces, `sint{5}`: a value of that type made from what
+  is in the braces. With one value of a related type, it converts it, like
+  a cast. See [Casting](cast.md#initializing-with-a-type).
 
 Base type
 : The struct written after `as` in `type MyError as Error { }`. It is
   inherited as if `# inherit` were the first member. See
-  [Complex Types](struct.md#naming-a-base-type).
+  [Structs](struct.md#naming-a-base-type).
 
 Bit field
 : A struct member smaller than a byte. The compiler packs neighbouring ones
   into as few bytes as it can. See
-  [Complex Types](struct.md#bit-fields).
+  [Structs](struct.md#bit-fields).
 
 Wrap
 : On overflow, carry on from the other end of the type's range. Asked for
-  with `@(.wrap)`. See [Operators](operator.md#integer-overflow).
+  on a `Number` with `@(.wrap)`. See
+  [Operators](operator.md#integer-overflow).
 
 Inherit
 : Place the members of one struct directly inside another, with
   `# inherit`. Nothing happens at runtime. See
-  [Complex Types](struct.md#inheriting-a-struct).
+  [Structs](struct.md#inheriting-a-struct).
 
 Automation
 : Glue code the compiler writes for you, declared with `# macro`. See
-  [Automations](automation.md).
+  [Macro Automations](automation.md).
 
 Object automation
 : Data tied to the procedures that act on it, with how to start and stop
@@ -80,7 +88,7 @@ Object automation
 
 Procedure automation
 : One name for several procedures with different parameters. Declared with
-  `# macro proc`.
+  `# macro procedure`.
 
 Method
 : A procedure that is called on an object automation, as `value.method()`.
@@ -143,9 +151,17 @@ Dereference
   See [Pointers](pointer.md#automatic-dereference).
 
 Resource
-: Something the compiler tracks for you during compilation, such as a
-  pointer or a handle that must be freed. See
-  [Attributes](attribute.md#tracking-resources).
+: A number with an action behind it: something acquired that must be
+  released, such as heap memory or an open file. Written `%sint`, or
+  `Resource<sint>` to keep its state at runtime. See
+  [Resources and Ownership](resources.md).
+
+Owner, borrower
+: The one name that releases a resource, and a name it is lent to for a
+  while. Assigning or passing moves ownership; `rsrc_borrow` lends to
+  readers, `rsrc_share` to one writer. See
+  [Owners and moves](resources.md#owners-and-moves) and
+  [Borrowing and sharing](resources.md#borrowing-and-sharing).
 
 Allocator
 : An object automation that hands out memory and reacts to what happens to
@@ -162,12 +178,13 @@ Read-only
 
 Information loss
 : Passing a value somewhere that cannot hold everything the compiler knows
-  about it. The compiler reports it unless it is made explicit with `cast`.
+  about it. The compiler reports it unless it is made explicit with
+`@(.reduce) cast`.
   See [Memory Safety](memory_safety.md#losing-information).
 
 Source of truth
 : Whoever the compiler believes about a value. Normally the compiler itself;
-  after a `cast`, you. See [Pointers](pointer.md#telling-the-compiler-what-it-cannot-know).
+  after `@(.trust) cast`, you. See [Pointers](pointer.md#pointer-to-void).
 
 ## Control
 

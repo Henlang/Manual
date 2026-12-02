@@ -12,6 +12,12 @@ struct {
 
 A struct is laid out in memory in the order its members are declared.
 
+| Kind | Holds | Page |
+|------|-------|------|
+| `struct` | several members at once, each with its own storage | this page |
+| `union` | one of its members at a time; they share the storage | [Unions](union.md) |
+| `enum` | one value from a set of allowed values | [Enums](enum.md) |
+
 ## Several members at once
 
 Members of the same type can share one declaration:
@@ -78,8 +84,7 @@ error.
 
 ## Naming a struct
 
-`type` gives a struct a name. See
-[Naming a complex type](complex_types.md#naming-a-complex-type).
+`type` gives a struct a name. See [Type names](variable.md#type-names).
 
 ```hen
 type Pos as struct { sint x; sint y; };
@@ -157,8 +162,8 @@ knows where the inherited members sit, and picks them out.
 
 ```hen
 Dim d;
-Pos p = cast(d);     # -- or Pos(d)
-Size s = cast(d);    # -- or Size(d)
+Pos p = cast(d);     # -- or Pos{d}
+Size s = cast(d);    # -- or Size{d}
 ```
 
 :::{note}
@@ -174,10 +179,9 @@ where they came from.
 :::
 
 :::{seealso}
-- [Complex Types](complex_types.md)
 - [Unions](union.md)
 - [Destructuring](destructuring.md) for taking a struct apart.
 - [Casting](cast.md) for casting between structs that are not related.
-- [Automations](automation.md) for tying procedures to a struct.
+- [Macro Automations](automation.md) for tying procedures to a struct.
 - [Attributes](attribute.md) for `.pack` and `.align`.
 :::

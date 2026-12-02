@@ -28,40 +28,23 @@ embedded system, for example, `s064` may not exist. If you use a feature the
 target platform does not support, you get a compile error.
 :::
 
-There are two ways to handle an unsupported feature.
-
-## Redefine from the command line
-
-Pass `--redefine` to the compiler to swap one type for another.
-
-```console
-hen --redefine r064=r032 main.hen
-```
-
-Everywhere your code uses `r064`, the compiler compiles it as `r032`. Your
-source code is not changed.
-
-:::{tip}
-This is the recommended method. The code stays the same for every platform,
-and the difference lives in the build command.
-:::
-
 ## Feature enums
 
-For more precision, test for a feature in the code. Just before compilation,
-the compiler defines an enum for every possible feature, set for the platform
-it is compiling for.
+To handle a feature that may be missing, test for it in the code. Before
+compiling, the compiler defines an enum for every possible feature, set
+for the platform it is compiling for.
 
 ```hen
-# code if HAS_R064_TYPE {
-    r064 x = 40.5;
-} else {
-    r032 x = 40.5;
-};
+# code
+if HAS_R064_TYPE
+`    r064 x = 40.5;`
+else
+`    r032 x = 40.5;`
+;
 ```
 
 :::{note}
-The example uses [`# code if`](compiler_instructions.md#code)
+The example uses [`# code if`](compile_time.md#generating-code-code)
 so that `x` is still visible afterwards. A regular `if` can test a feature
 enum as well, but anything declared inside its braces stays inside them.
 :::
@@ -77,11 +60,12 @@ They can be tested the same way.
 | `IS_ENDIAN_BIG` | the platform stores the highest byte of a number first |
 
 ```hen
-# code if IS_ENDIAN_LITTLE {
-    u032 tag as @(.LEnd) 0c(d032)"RIFF";
-} else {
-    u032 tag as 0c(d032)"RIFF";
-};
+# code
+if IS_ENDIAN_LITTLE
+`    u032 tag as @(.LEnd) 0c(d032)"RIFF";`
+else
+`    u032 tag as 0c(d032)"RIFF";`
+;
 ```
 
 ## Type defaults
@@ -130,7 +114,7 @@ Instead of writing every option on the command line, list them in a
 ```text
 --project com.website.projectname
 --redefine sint=s064
---redefine r064=r032
+--redefine real=r032
 ```
 
 `--project` names the project. It is part of every
@@ -145,6 +129,6 @@ hen @build.txt main.hen
 - [Primitive Types](primitive_types.md) for the sized types.
 - [Compiler Instructions](compiler_instructions.md) for `# feature` and
   `# code`.
-- [Macro Programming](macro.md#constants-and-type-aliases) for creating your
+- [Type names](variable.md#type-names) for creating your
   own type names.
 :::

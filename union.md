@@ -3,6 +3,9 @@
 A union holds **one** of its members at a time. All members share the same
 storage.
 
+A union cannot hold a [resource](resources.md#arrays-and-structs): writing
+another member would lose it.
+
 ```hen
 union {
     s032 a;
@@ -51,7 +54,7 @@ registers, where the layout must be exact.
 :::
 
 :::{seealso}
-- [Complex Types](complex_types.md)
+- [Structs](struct.md)
 - [Structs](struct.md)
 - [Attributes](attribute.md) for `.untag`.
 :::

@@ -1,10 +1,10 @@
 # Allocators
 
-An allocator hands out memory and takes it back. In Hen, an allocator is an
-[object automation](automation.md) that builds on one of the built-in
-allocator types. Memory from an allocator is a
-[resource](attribute.md#tracking-resources): the compiler tracks it, and
-the allocator decides what happens to it.
+An allocator hands out memory and takes it back. In Hen, an allocator is
+declared with its own macro, `# macro allocator`. Memory from a heap
+allocator is a [resource](resources.md): the compiler tracks it, and the
+allocator decides what happens to it. Memory from `StackAllocator` is
+stack memory, which is not a resource: it goes when its scope ends.
 
 :::{admonition} Design note
 :class: design
@@ -23,12 +23,13 @@ proposals are in [Design Notes](design_notes.md#allocators-the-base-allocator).
 ```hen
 # import module "memory" as mem;
 
-^void p = mem.alloc(64);    # -- raw memory
+%^void p = mem.alloc(64);    # -- raw memory: a resource
 mem.free(p);
 ```
 
 Raw memory is still a tracked resource. The compiler still checks that it
-is freed. What it does not get is the allocator's automatic support.
+is freed. What it does not get is the allocator's automatic support. If
+`mem.alloc` cannot give the memory, the program aborts.
 
 ## The built-in allocator types
 
@@ -39,17 +40,22 @@ is freed. What it does not get is the allocator's automatic support.
 | `StackAllocator` | memory from the stack, ready to use |
 | `HeapArenaAllocator` | an arena on the heap: many allocations, freed together, ready to use |
 
-The last three can be used as they are, or
-[inherited](automation.md#data-is-private) to build on them or override
-parts of them.
+The last three can be used as they are. A new allocator is declared with
+`# macro allocator`:
 
 ```hen
-# macro object MyAllocator
-    # inherit Allocator
+# macro allocator MyAllocator
 {
     # -- every part written here
 }
 ```
+
+:::{admonition} Work in progress
+:class: todo
+
+`# macro allocator` is still being designed: what goes inside it, and how
+a new allocator reuses a built-in one.
+:::
 
 ## Handlers: what does the work
 
@@ -77,8 +83,8 @@ gave out.
 events.
 
 :::{seealso}
-- [Automations](automation.md)
+- [Macro Automations](automation.md)
 - [Pointers](pointer.md)
-- [Attributes](attribute.md#tracking-resources) for resource tracking.
+- [Attributes](resources.md) for resource tracking.
 - [High-Level Types](high_level_types.md)
 :::

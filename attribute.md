@@ -1,21 +1,14 @@
 # Attributes
 
-Attributes attach extra information to a declaration or an expression. They
-are written as `@( ... )` before it. Each attribute name starts with a dot.
-
-```hen
-@(.volatile, .register)
-s032 x;
-```
-
-The attributes do not need a line of their own. This is the same declaration:
+Attributes attach extra information to a declaration or an expression.
+They are written as `@( ... )` in front of it, and each name starts with a
+dot.
 
 ```hen
 @(.volatile, .register) s032 x;
 ```
 
-Attribute names are **case sensitive**: `.LEnd` and `.lend` are
-different names.
+Names are **case sensitive**: `.LEnd` and `.lend` are different names.
 
 Some attributes take a value:
 
@@ -24,106 +17,79 @@ for @(.step=2) 1..10 {
 }
 ```
 
-## Switching an attribute on
-
-Many attributes are booleans: they are either on or off. Writing the name
-alone is the shortcut for setting it to `true`. These three lines are the
-same:
+Most are booleans. Writing the name alone sets it to `true`, so these are
+the same:
 
 ```hen
 ^[data] py = @(.direct=true) ptrof("Hello World!");
-^[data] py = @(.direct=1) ptrof("Hello World!");
 ^[data] py = @(.direct) ptrof("Hello World!");
 ```
 
-:::{note}
-This is not special to attributes. Anywhere a struct member is a boolean,
-naming the member alone sets it to `true`.
-:::
+The same shortcut works anywhere a struct member is a boolean.
 
 ## Known attributes
 
-| Attribute    | Value   | Meaning |
-|--------------|---------|---------|
-| `.volatile`  | boolean | The value can change outside the program's control. Every read and write must really happen. |
-| `.register`  | boolean | Ask the compiler to keep the variable in a CPU register. |
-| `.rsrc`      | settings | Mark the value as a [resource](#tracking-resources), with its settings inside. |
-| `.direct`    | boolean | On `ptrof` of a literal: point straight into the binary, with no copy. See [Pointers](pointer.md#pointing-into-the-binary). |
-| `.seal`      | boolean | On a procedure: no global variables unless passed in. See [Procedures](procedure.md#seal-procedures). |
-| `.pure`      | boolean | On a procedure: a mathematically pure function. See [Procedures](procedure.md#pure-procedures). |
-| `.pack`      | boolean | On a struct: no padding between members. See [Complex Types](struct.md#packing-and-alignment). |
-| `.align`     | number  | On a struct: the boundary it starts on, in bytes. |
-| `.untag`     | boolean | On a union: no hidden tag; you track the member in use. See [Complex Types](union.md#tagged-by-default). |
-| `.step`      | number  | On a range: the fixed step. See [Ranges](range.md#changing-the-step). |
-| `.iterate`   | code string | On a range: a procedure that gives the next value from the current one. See [Ranges](range.md#the-explicit-form). |
-| `.once`      | boolean | On a `loop`: run the body once before the first test. See [Loops](loop.md#running-at-least-once). |
-| `.wrap`      | boolean | On an integer: wrap on overflow instead of aborting. See [Operators](operator.md#integer-overflow). |
-| `.ro`        | boolean | On a pointer: the data it points to is read-only. See [Pointers](pointer.md#constant-pointers-and-read-only-data). |
-| `.reduce`    | boolean | On a cast: information is lost on purpose. See [Memory Safety](memory_safety.md#losing-information). |
-| `.map`       | boolean | On `cast`: map members between unrelated structs. See [Casting](cast.md#between-structs-that-are-not-related-map). |
-| `.bits`      | boolean | On `cast`: keep the bits, change the type. See [Casting](cast.md#keeping-the-bits-bits). |
-| `.trust`     | boolean | On `cast`: state what unknown memory is. See [Casting](cast.md#memory-the-compiler-knows-nothing-about-trust). |
-| `.inline`    | boolean | On a procedure: a request to inline it. See [Procedures](procedure.md#asking-for-inlining). |
-| `.noreturn`  | boolean | On a procedure: it never returns, and the compiler checks. See [Procedures](procedure.md#procedures-that-never-return). |
-| `.LEnd`      | boolean | On `0c`: little-endian order, the first character in the lowest byte. See [Literals](literal.md#text-as-numbers-0c). |
-| `.BEnd`      | boolean | On `0c`: big-endian order, the default. |
-| `.leak`      | boolean | On a resource: it is not freed, on purpose; short for `.rsrc(.leak)`. See [Tracking resources](#a-resource-that-is-not-freed). |
-| `.override`  | boolean | In an automation: replaces the part it inherited. See [Automations](automation.md#building-on-another-automation). |
-| `.from`      | type    | On `cast`: the type to pass through. See [Casting](cast.md#keeping-the-bits-bits). |
+Each attribute is explained on the page for its topic.
 
-## Tracking resources
+### Variables and memory
 
-`.rsrc` marks a value as a [resource](memory_safety.md#resources): something
-acquired that must be released. Its settings go inside it, so the settings
-that belong together stay together.
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.volatile` | boolean | The value can change outside the program's control; every read and write really happens. |
+| `.register` | boolean | Ask for the variable to be kept in a CPU register. |
+| `.ro` | boolean | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
+| `.direct` | boolean | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
+| `.wrap` | boolean | On a `Number` of an integer type: [wrap on overflow](operator.md#integer-overflow) instead of aborting. |
 
-```hen
-@(.rsrc(.rel_proc=sfree)) sint x = 0x0005;
+### Resources
 
-sfree(x);
-```
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.rel_proc` | procedure | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
+| `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
+| `.borrow` | boolean | The resource is [borrowed](resources.md#borrowing-and-sharing): read only, any number at once. Required on a parameter; optional on a local. Short for `.rsrc(.borrow)`. |
+| `.share` | boolean | The resource is [shared](resources.md#borrowing-and-sharing): one at a time, can write and replace. Required on a parameter; optional on a local. Short for `.rsrc(.share)`. |
 
-| Setting | Means |
-|---------|-------|
-| `.rel_proc=proc` | the procedure that releases it |
-| `.auto_rel` | release it automatically at the end of its scope |
-| `.leak` | it is not released, on purpose |
-| `.borrow` | on a parameter: borrowed, never released (the default) |
-| `.take` | on a parameter: ownership moves to the procedure |
-| `.maybe_rel` | on a parameter: the procedure may release it |
+### Casting
 
-[Pointers](pointer.md) to heap memory are resources by themselves.
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.reduce` | boolean | Information is [lost on purpose](memory_safety.md#losing-information). |
+| `.map` | boolean | [Map members](cast.md#between-structs-that-are-not-related-map) between unrelated structs. |
+| `.bits` | boolean | [Keep the bits](cast.md#keeping-the-bits-bits), change the type. |
+| `.trust` | boolean | [State what unknown memory is](cast.md#memory-the-compiler-knows-nothing-about-trust). |
+| `.from` | type | The type to pass through on the way. |
 
-### A resource that is not freed
+### Procedures
 
-A resource that must be freed and is still held at the end of its scope is
-a compile error. Where only the running program can tell, it
-[aborts](error_handling.md#aborts).
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.seal` | boolean | No global variables unless passed in. See [Seal procedures](procedure.md#seal-procedures). |
+| `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
+| `.inline` | boolean | A request to [inline](procedure.md#asking-for-inlining) it. |
+| `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
 
-To say on purpose that a resource is not freed, mark it `.leak`. On its
-own, `@(.leak)` is short for `@(.rsrc(.leak))`:
+### Types and layout
 
-```hen
-@(.leak) ^void table = mem.alloc(4096);    # -- lives until the program ends
-```
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.pack` | boolean | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
+| `.align` | number | On a struct: the boundary it starts on, in bytes. |
+| `.untag` | boolean | On a union: [no hidden tag](union.md#tagged-by-default). |
+| `.LEnd` | boolean | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
+| `.BEnd` | boolean | On `0c`: big-endian order, the default. |
 
-:::{note}
-`.rsrc` replaces `.track`, its string of settings
-(`"req_free=1;proc_free=sfree;"`) and the `.free` shortcut; `.free` is
-now `.rel_proc`.
-:::
+### Ranges and loops
+
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.step` | number | The fixed [step](loop.md#changing-the-step) of a range. |
+| `.iterate` | code string | A procedure that gives a range's next value. |
+| `.once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
 
 :::{admonition} To be written
 :class: todo
 
-- The full list of attributes.
-- What attributes can be attached to (variables, struct members,
-  procedures, expressions).
-:::
-
-:::{seealso}
-- [Pointers](pointer.md) for `.direct`.
-- [Procedures](procedure.md#kinds-of-procedure) for `.seal` and `.pure`.
-- [High-Level Types](high_level_types.md) for tracking that continues at
-  runtime.
+- What attributes can be attached to: variables, struct members,
+  procedures, expressions.
 :::

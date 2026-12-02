@@ -1,4 +1,4 @@
-# Variables
+# Variables and Constants
 
 A variable is declared with its type first, then its name.
 
@@ -32,7 +32,7 @@ starts at `0`.
 
 A variable at the top of a module is set before the program starts, so its
 value must be known while compiling. To use a procedure, run it while
-compiling with [`# run`](macro.md#running-a-procedure-with-run):
+compiling with [`# run`](compile_time.md#running-a-procedure-run):
 
 ```hen
 sint x = # run foo();
@@ -40,15 +40,15 @@ sint x = # run foo();
 
 ## Uninitialized variables
 
-To leave a variable uninitialized, assign it `void(_)` when you declare it.
+To leave a variable uninitialized, assign it `void{_}` when you declare it.
 
 ```hen
-s032 x = void(_);
+s032 x = void{_};
 ```
 
 :::{warning}
 An uninitialized variable holds whatever was already in memory. Use
-`void(_)` only when you are going to write the variable before you read it,
+`void{_}` only when you are going to write the variable before you read it,
 for example a large buffer that is filled straight away.
 :::
 
@@ -72,14 +72,21 @@ var x = y;      # -- x is s032
 
 ## Constants
 
-Binding a name with `as` instead of `=` makes it a **constant**: its value
-never changes. When the value is known while compiling, as here, it is a
-compile-time constant.
+One rule covers values and types alike:
+
+- **`as`** binds a name **permanently**. It is a constant.
+- **`=`** binds a name that **can change later**. It is a variable.
 
 ```hen
 sint x as 10;
 real y as 7.9;
+
+var MAX as 100;
+var MIN as s016{20};    # -- the value carries its own type
 ```
+
+When the value is known while compiling, as here, the constant is a
+compile-time constant.
 
 An array bound with `as` cannot be changed at all, neither as a whole nor
 one element at a time:
@@ -89,22 +96,44 @@ one element at a time:
 a[0] = 0c"J";    # -- compile error: a is constant
 ```
 
-A pointer is made constant the same way. See
+A pointer bound with `as` always points at the same place. See
 [Constant pointers](pointer.md#constant-pointers-and-read-only-data).
 
-With `var`, the type is inferred from the value:
+:::{tip}
+Prefer `as` unless the name really has to change. A constant can never
+surprise the reader further down the file.
+:::
+
+## Type names
+
+`type` names a type. The same `as` rule applies:
 
 ```hen
-var MAX as 100;
-var MIN as s016(20);    # -- the value carries its own type
+type byte as u008;    # -- a constant name for u008
+type float = r032;    # -- a type name that can change later
+float = r064;
 ```
 
+Structs, unions and enums are named the same way, and the name is then
+used like any built-in type:
+
+```hen
+type Pos as struct { sint x; sint y; };
+type Number as union { sint i; real r; };
+type Color as enum sint { RED, BLUE, GREEN };
+
+Pos p;
+p.x = 10;
+```
+
+`sint`, `real` and the other [type defaults](platform.md#type-defaults)
+belong to the compiler, and cannot be named again.
+
 :::{seealso}
-- [Macro Programming](macro.md#constants-and-type-aliases) for the full `as`
-  versus `=` rule.
 - [Attributes](attribute.md) to mark a variable `volatile`, `register`, and
   so on.
-- [Platforms and Features](platform.md#type-defaults) for `sint` and `real`.
+- [Compile-Time Code](compile_time.md) for what else happens while
+  compiling.
 :::
 
 ## Declaration order

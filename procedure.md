@@ -27,7 +27,7 @@ This is a value, like `5` or `"text"`. It has no name until you give it one.
 
 A procedure is held by a name declared with `proc`. Binding it with `as`
 makes the name a compile-time constant, the same
-[`as` rule](macro.md#constants-and-type-aliases) used for every other
+[`as` rule](variable.md#constants) used for every other
 constant.
 
 ```hen
@@ -653,6 +653,11 @@ the compiler adds code and memory behind the scenes to save the state
 between calls.
 :::
 
+:::{note}
+A resource held across a `yield` must be a
+[`Resource`](resources.md#coroutines).
+:::
+
 :::{admonition} Design note
 :class: design
 
@@ -704,7 +709,7 @@ The last line says outright what `proc bar as foo;` does under the hood.
 - [Attributes](attribute.md) for `.pure` and `.seal`.
 - [Control Flow](control_flow.md) for `then`.
 - [Loops](loop.md#labels) for labels.
-- [Macro Programming](macro.md#running-logic-at-compile-time) for running a
+- [Compile-Time Code](compile_time.md#running-a-procedure-run) for running a
   procedure at compile time.
 :::
 

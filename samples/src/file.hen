@@ -1,0 +1,52 @@
+# import module "io" as io;
+
+# import label "os_open": proc os_open as (@(.ro) ^[data] path) s032;
+# import label "os_write": proc os_write as (s032 fd, @(.ro) ^[data] text) s032;
+# import label "os_close": proc os_close as (s032 fd) s032;
+
+# -- ! Opens a file for writing. The caller owns it.
+proc fopen as (@(.ro) ^[data] path) @(.rel_proc=fclose) %s032 &Error {
+    s032 fd = os_open(path);
+    if fd < 0 then return Error{fd};
+    return rsrc_acquire(fd);
+}
+
+# -- ! Writes text. Shares the file, since writing changes it.
+proc fwrite as (@(.share) %s032 f, @(.ro) ^[data] text) &Error {
+    if os_write(f, text) < 0 then return Error{-1};
+}
+
+# -- ! Closes the file. It is released either way, and a failed close is
+# -- ! reported, since the data may only be written out now.
+proc fclose as (%s032 f) &Error {
+    s032 result = os_close(rsrc_release(f));    # -- the OS gets the plain number
+    if result < 0 then return Error{result};
+}
+
+# -- ! Writes a short report.
+proc save as (@(.ro) ^[data] path, @(.ro) ^[data] header,
+              @(.ro) ^[data] body) &Error {
+    %s032 f = fopen(path) try(Error e) { return e; };
+
+    fwrite(rsrc_share(f), header) try(Error e) {
+        fclose(f) try(Error ignored) { }    # -- ignoring it is written out
+        return e;
+    };
+
+    fwrite(rsrc_share(f), body) try(Error e) {
+        fclose(f) try(Error ignored) { }
+        return e;
+    };
+
+    return fclose(f);                       # -- a failed close is an error too
+}
+
+proc main as () s032 {
+    save(@(.direct) ptrof("report.txt"),
+         @(.direct) ptrof("Report\n"),
+         @(.direct) ptrof("all good\n")) try(Error e) {
+        io.print("could not save the report");
+        return 1;
+    };
+    return 0;
+}

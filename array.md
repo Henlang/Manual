@@ -18,20 +18,20 @@ element type.
 | `= {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}` | every element is given |
 | `= {1, 2, 3}` | the first three are given, the rest are `0` |
 | `= {.[4]=5}` | the fifth element is given, the rest are `0` |
-| `= 1..10` | filled from a [range](range.md) |
-| `= void(_)` | every element is left uninitialized |
-| `= {1, 2, 3, ...void(_)}` | the first three are given, the rest are uninitialized |
-| `= {1, 2, 3, .[3..9]=void(_)}` | the same, written out explicitly |
+| `= 1..10` | filled from a [range](loop.md#ranges) |
+| `= void{_}` | every element is left uninitialized |
+| `= {1, 2, 3, ...void{_}}` | the first three are given, the rest are uninitialized |
+| `= {1, 2, 3, .[3..9]=void{_}}` | the same, written out explicitly |
 
 ```hen
 [10 sint] y;                                     # -- default to 0s
 [10 sint] z = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};   # -- each element
 [10 sint] a = {1, 2, 3};                         # -- first 3, remaining 0
 [10 sint] b = {.[4]=5};                          # -- the 5th element, remaining 0
-[10 sint] c = void(_);                           # -- all uninitialized
+[10 sint] c = void{_};                           # -- all uninitialized
 [10 sint] d = 1..10;                             # -- from a range
-[10 sint] e = {1, 2, 3, ...void(_)};             # -- first 3, remaining uninitialized
-[10 sint] f = {1, 2, 3, .[3..9]=void(_)};        # -- the same, explicit
+[10 sint] e = {1, 2, 3, ...void{_}};             # -- first 3, remaining uninitialized
+[10 sint] f = {1, 2, 3, .[3..9]=void{_}};        # -- the same, explicit
 ```
 
 ### Picking out elements
@@ -39,9 +39,9 @@ element type.
 Inside the braces, a dot and an index in brackets names the element to set.
 
 - `.[4]=5` sets one element. Indexes start at `0`, so this is the fifth.
-- `.[3..9]=void(_)` sets a [range](range.md) of elements.
+- `.[3..9]=void{_}` sets a [range](loop.md#ranges) of elements.
 - `...` stands for **all the remaining elements**. It takes a value, here
-  `void(_)`.
+  `void{_}`.
 
 :::{note}
 Elements you do not mention are zero-initialized, the same as any
@@ -151,7 +151,7 @@ proc foo as () {
 Whenever it has the information, the compiler keeps track of what an array
 is: its length, its element type, its binary type and so on. It uses that to
 report an error when code does something unsafe with the array. This tracking
-is where the [resource](attribute.md#tracking-resources) feature comes from.
+is where the [resource](resources.md) feature comes from.
 
 :::{important}
 `[10 sint]` is exactly `10 * sizeof(sint)` bytes. Nothing extra is stored
@@ -201,8 +201,8 @@ proc get as () Array<sint> {
 - [High-Level Types](high_level_types.md) for `Array` and how the conversion
   works.
 - [Pointers](pointer.md) for pointing at an array.
-- [Ranges](range.md)
-- [Variables](variable.md#uninitialized-variables) for `void(_)`.
+- [Ranges](loop.md#ranges)
+- [Variables](variable.md#uninitialized-variables) for `void{_}`.
 :::
 
 :::{admonition} To be written

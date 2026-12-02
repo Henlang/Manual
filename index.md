@@ -37,24 +37,24 @@ What Hen is, what it is for, and how it compares to C.
 :::
 
 :::{grid-item-card} The basics
-:link: comment
+:link: variable
 :link-type: doc
 
-Comments, literals, variables, attributes and procedures.
+Variables, constants, operators, control flow, loops and procedures.
 :::
 
-:::{grid-item-card} Types
-:link: primitive_types
+:::{grid-item-card} Memory
+:link: memory_safety
 :link-type: doc
 
-Integers, booleans, reals, raw data, structs, arrays and pointers.
+Memory safety, resources and ownership, and allocators.
 :::
 
-:::{grid-item-card} Macro programming
-:link: macro
+:::{grid-item-card} Compile time
+:link: compile_time
 :link-type: doc
 
-Constants, type aliases, compile-time logic and code generation.
+Constants, `is`, `# run` and `# code`: work done while compiling.
 :::
 ::::
 
@@ -64,7 +64,6 @@ Constants, type aliases, compile-time logic and code generation.
 :hidden:
 
 introduction
-memory_safety
 ```
 
 ```{toctree}
@@ -74,10 +73,8 @@ memory_safety
 
 comment
 literal
-range
 variable
 operator
-attribute
 control_flow
 loop
 procedure
@@ -90,30 +87,57 @@ error_handling
 :hidden:
 
 primitive_types
-void
-complex_types
+array
+pointer
 struct
 union
 enum
 destructuring
 template
-array
-pointer
-high_level_types
 cast
+high_level_types
+```
+
+```{toctree}
+:caption: Memory
+:maxdepth: 2
+:hidden:
+
+memory_safety
+resources
+allocator
+```
+
+```{toctree}
+:caption: Compile Time
+:maxdepth: 2
+:hidden:
+
+compile_time
+automation
+module
+foreign
 platform
 ```
 
 ```{toctree}
-:caption: Macro Programming
+:caption: Samples
 :maxdepth: 2
 :hidden:
 
-macro
-compiler_instructions
-automation
-allocator
-module
+samples/general
+samples/memory
+samples/file
+samples/automation
+samples/stress
+```
+
+```{toctree}
+:caption: Under Consideration
+:maxdepth: 2
+:hidden:
+
+todo/others
 ```
 
 ```{toctree}
@@ -121,6 +145,8 @@ module
 :maxdepth: 2
 :hidden:
 
+compiler_instructions
+attribute
 keywords
 declarations
 glossary

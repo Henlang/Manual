@@ -116,7 +116,7 @@ else {
 }
 ```
 
-A `when` can also take a [range](range.md):
+A `when` can also take a [range](loop.md#ranges):
 
 ```hen
 which x
@@ -189,7 +189,7 @@ program compiles**:
 
 | Construct      | What it does | See |
 |----------------|--------------|-----|
-| `# code if`    | chooses which source code is generated; its braces have **no scope** | [Compiler Instructions](compiler_instructions.md#code) |
+| `# code if`    | chooses which source code is generated; its code strings have **no scope** | [Compiler Instructions](compiler_instructions.md#code) |
 
 :::{seealso}
 [Error Handling](error_handling.md) for `try`.

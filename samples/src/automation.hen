@@ -1,0 +1,67 @@
+# import module "memory" as mem;
+# import module "io" as io;
+
+# -- ! A text buffer that owns its memory. It holds a resource, so it is
+# -- ! one too: it moves, and is never copied.
+# macro object Buffer
+{
+    %^[256 data] bytes;
+    u064 used;
+
+    # .field u064 limit;                   # -- public
+
+    # .init () {
+        bytes = @(.trust) cast(mem.alloc(256));
+        limit = 256;
+    }
+
+    # .quit () {
+        mem.free(bytes);                    # -- the compiler checks this is here
+    }
+
+    # .method proc add as (data c) {
+        if used < limit {
+            bytes^[used] = c;
+            used += 1;
+        }
+    }
+
+    # .method proc size as () u064 { return used; }
+}
+
+# -- ! A counter. No resources: it can be copied freely.
+# macro object Counter
+{
+    u064 count;
+
+    # .method proc tick as () { count += 1; }
+    # .method proc size as () u064 { return count; }
+}
+
+# -- ! One name for two procedures. The call picks by type.
+proc show_text as (@(.ro) ^[data] text) { io.print(text); }
+proc show_count as (u064 n) { io.print(\f"{n}"); }
+
+# macro procedure show { show_text, show_count };
+
+# -- ! Anything with a size(). The compiler checks each one assigned.
+# macro interface Sized { proc size as () u064; }
+
+proc report as (@(.ro) ^[data] name, Sized s) {
+    show(name);                             # -- show_text
+    show(s.size());                         # -- show_count
+}
+
+proc main as () s032 {
+    Buffer buf = ();
+    Counter clicks = ();
+
+    buf.add(0c"h");
+    buf.add(0c"i");
+    clicks.tick();
+
+    report(@(.direct) ptrof("buffer"), ptrof(buf));       # -- runs Buffer.size
+    report(@(.direct) ptrof("clicks"), ptrof(clicks));    # -- runs Counter.size
+
+    return 0;
+}    # -- buf's # .quit runs here: the memory is freed

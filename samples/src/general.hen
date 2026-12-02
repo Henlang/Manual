@@ -1,0 +1,47 @@
+# import module "io" as io;
+
+type Kind as enum sint { FRUIT, TOOL };
+
+type Item as struct {
+    @(.ro) ^[data] name;
+    Kind kind;
+    sint count;
+};
+
+# -- ! Adds up the counts. The pointer carries the array's length, so
+# -- ! nothing is passed separately.
+proc total as (@(.ro) ^[3 Item] items) sint {
+    sint sum;                          # -- starts at zero
+    for items^ -> Item it {
+        sum += it.count;
+    }
+    return sum;
+}
+
+# -- ! Returns a sint, or an error. The caller must handle the error.
+proc divide as (sint a, sint b) sint &Error {
+    if b == 0 then return Error{-1};
+    return a / b;
+}
+
+proc main as () s032 {
+    [3 Item] items = {
+        {@(.direct) ptrof("apple"), FRUIT, 4},
+        {@(.direct) ptrof("hammer"), TOOL, 1},
+        {@(.direct) ptrof("pear"), FRUIT, 2},
+    };
+
+    sint sum = total(ptrof(items));
+
+    for items -> Item it {
+        which it.kind
+        when FRUIT then io.print(\f"{it.name}: fruit");
+        when TOOL then io.print(\f"{it.name}: tool");    # -- no fall-through
+        ;
+    }
+
+    sint average = divide(sum, 3) try 0;
+
+    io.print(\f"total {sum}, average {average}");
+    return 0;
+}

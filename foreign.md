@@ -1,0 +1,371 @@
+# Working with C
+
+Hen is built to sit beside C. A Hen program calls C libraries and the
+operating system directly, and C code can call Hen. Nothing stands between
+them: a Hen procedure with plain types is a C function, and a Hen struct is
+a C struct.
+
+This page shows both directions: [importing](#importing-a-c-procedure) C
+procedures into Hen, and [exporting](#exporting-to-c) Hen procedures to C.
+
+## Types that match
+
+These types are the same in memory on both sides, so they cross with no
+conversion:
+
+| Hen | C |
+|-----|---|
+| `s008`, `s016`, `s032`, `s064` | `int8_t`, `int16_t`, `int32_t`, `int64_t` |
+| `u008`, `u016`, `u032`, `u064` | `uint8_t`, `uint16_t`, `uint32_t`, `uint64_t` |
+| `r032`, `r064` | `float`, `double` |
+| `^T` | `T *` |
+| `@(.ro) ^T` | `const T *` |
+| `^[data]` | `char *` |
+| `^void` | `void *` |
+| `struct` | `struct`, laid out the same by default |
+| `@(.untag) union` | `union` |
+| `enum s032` | an `enum`, or an `int` of named values |
+| `proc((sint) sint)` | `int (*)(int)` |
+| `varg` | `...` |
+
+`sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
+they follow the platform, as `int` does. For a C library, use the sized
+type that matches the C declaration.
+
+## Importing a C procedure
+
+[`# import label`](compiler_instructions.md#import-label) brings in a
+procedure from a C library. The string is its name in the binary, and the
+declaration after the colon is how Hen sees it.
+
+### One to one
+
+The simplest import is the C declaration, written in Hen:
+
+```hen
+# import label "abs": proc abs as (s032 n) s032;
+# import label "puts": proc puts as (@(.ro) ^[data] text) s032;
+
+s032 a = abs(-5);                      # -- 5
+puts(@(.direct) ptrof("hello"));
+```
+
+The name in Hen does not have to be the C name:
+
+```hen
+# import label "strlen": proc c_length as (@(.ro) ^[data] text) u064;
+```
+
+The library can be named with `from`:
+
+```hen
+# import label "cos" from "libm": proc cos as (r064 x) r064;
+```
+
+`printf` and the other procedures with `...` take a [`varg`](procedure.md#variable-arguments):
+
+```hen
+# import label "printf": proc printf as (@(.ro) ^[data] format, varg) s032;
+
+printf(@(.direct) ptrof("%d items\n"), s032{3});
+```
+
+:::{warning}
+The compiler cannot see into C. The declaration is what it believes, so it
+must match the real C function.
+:::
+
+### C structs
+
+A C struct is declared as a Hen struct with the same members in the same
+order. It is laid out the way C lays it out:
+
+```hen
+# -- C: struct timespec { int64_t tv_sec; int64_t tv_nsec; };
+type TimeSpec as struct {
+    s064 seconds;
+    s064 nanoseconds;
+};
+
+# import label "clock_gettime": proc clock_gettime as (s032 clock, ^TimeSpec t) s032;
+
+TimeSpec now;
+clock_gettime(0, ptrof(now));
+```
+
+A struct that C keeps private, used only through a pointer, is an empty
+struct in Hen:
+
+```hen
+type Queue as struct {};    # -- C: typedef struct queue Queue;
+
+# import label "queue_new": proc queue_new as () ^Queue;
+```
+
+For a packed C struct, use [`@(.pack)`](struct.md#packing-and-alignment).
+For a C union, use [`@(.untag)`](union.md#tagged-by-default): a Hen union
+has a hidden tag unless told not to.
+
+### Callbacks
+
+A Hen procedure can be handed to C as a function pointer, as long as its
+signature uses C types. `qsort` calls it to compare two elements:
+
+```hen
+# import label "qsort": proc qsort as (^void base, u064 count, u064 size,
+                                       proc((@(.ro) ^void, @(.ro) ^void) s032) compare);
+
+proc by_value as (@(.ro) ^void a, @(.ro) ^void b) s032 {
+    @(.ro) ^s032 x = @(.trust) cast(a);
+    @(.ro) ^s032 y = @(.trust) cast(b);
+    return x^ - y^;
+}
+
+[5 s032] values = {4, 1, 5, 2, 3};
+qsort(@(.reduce) cast(ptrof(values)), countof(values), sizeof(s032), by_value);
+```
+
+`@(.reduce)` gives up the array's length on purpose, since `qsort` takes a
+plain `void *`. The two `@(.trust)` casts take C's word that the pointers
+are `s032`s.
+
+## Resources and C
+
+C has no [resources](resources.md). A C function that opens, allocates or
+closes something can be declared in two ways: as C sees it, with plain
+types, or with Hen types that say what it does with the resource.
+
+### Two ways to declare the same function
+
+C's `close` always releases the file it is given. Here it is both ways:
+
+::::{tab-set}
+
+:::{tab-item} Plain types
+```hen
+# import label "close": proc os_close as (s032 fd) s032;
+
+proc sclose as (%s032 h) {
+    os_close(rsrc_release(h));    # -- h is marked released; C gets the number
+}
+
+sclose(file);
+```
+:::
+
+:::{tab-item} Hen types
+```hen
+# import label "close": proc os_close as (%s032 fd) s032;    # -- releases fd
+
+os_close(file);    # -- file moves in, and is released
+```
+:::
+
+::::
+
+| | Plain types | Hen types |
+|-|-------------|-----------|
+| The declaration | exactly C's | says what C does with the resource |
+| Each call | names what happens, with a command | is checked like any Hen call |
+| If C does not do what is written | the call site is wrong | the declaration is wrong, and every call with it |
+| Best for | a function used in one or two places | a function used everywhere |
+
+Both are taken on trust: the compiler cannot see into C. A Hen-typed
+declaration puts that trust in one place, where it can be checked against
+the C documentation once.
+
+### Plain types: a command at each crossing
+
+With plain types, each call says what happens to the resource:
+
+| C | Written as |
+|---|------------|
+| gives a resource | `%s032 h = rsrc_acquire(c_open(path));` |
+| only reads it | `c_read(rsrc_borrow(h));` |
+| changes it | `c_write(rsrc_share(h));` |
+| releases it | `c_close(rsrc_release(h));` |
+| may or may not release it | `c_maybe(rsrc_share_releasable(h));` |
+| keeps it | `c_keep(rsrc_leak(h));` |
+
+A borrow or a share given to a plain parameter passes the plain number,
+and the owner keeps the resource. Lending it that way is your promise: with
+a borrow, that C does not change it; with a share, that C does not release
+it.
+
+### Hen types: upgrading a signature
+
+A Hen-typed declaration can say:
+
+| Written | Says |
+|---------|------|
+| `%s032 fd` | C takes the resource: it releases it, or keeps it for good |
+| `@(.borrow) %s032 fd` | C only reads it |
+| `@(.share) %s032 fd` | C may change it, but does not release it |
+| `@(.rel_proc=c_free) %^void` returned | C gives a resource, released with `c_free` |
+| `@(.ro) ^T` | C does not write through the pointer |
+
+```hen
+# import label "free": proc c_free as (%^void p);
+# import label "fsync": proc c_sync as (@(.borrow) %s032 fd) s032;
+# import label "write": proc c_write as (@(.borrow) %s032 fd,
+                                        @(.ro) ^void bytes, u064 n) s064;
+```
+
+Writing to a file changes what is in it, not the number that stands for
+it, so `write` only borrows the descriptor.
+
+### Upgrade only what C always does
+
+A Hen-typed declaration must hold on every call. `close` always releases,
+so it can say so. `open` gives a resource only when it succeeds, and `-1`
+otherwise, so a declaration that returns `%s032` would make a resource out
+of `-1`.
+
+Keep such a function plain, and wrap it in a small Hen procedure that
+checks the result:
+
+```hen
+# import label "open": proc os_open as (@(.ro) ^[data] path, s032 flags) s032;
+
+proc fopen as (@(.ro) ^[data] path) @(.rel_proc=sclose) %s032 &Error {
+    s032 fd = os_open(path, 0);
+    if fd < 0 then return Error{fd};
+    return rsrc_acquire(fd);    # -- a resource only once it is real
+}
+```
+
+The same goes for `malloc`, which returns null when memory runs out.
+
+### When C may or may not release it
+
+Some C functions take ownership only when they succeed. This queue keeps
+the item when it returns `0`, and leaves it with the caller otherwise:
+
+```hen
+# import label "queue_push": proc queue_push as (^Queue q, ^void item) s032;
+
+%^void item = mem.alloc(64);
+
+if queue_push(q, rsrc_share_releasable(item)) == 0 {
+    rsrc_release(item);    # -- the queue has it now
+} else {
+    rsrc_acquire(item);    # -- still ours
+    mem.free(item);
+}
+```
+
+After [`rsrc_share_releasable`](resources.md#when-c-may-or-may-not-release-it),
+`item` cannot be used until every path says what happened. Leaving either
+out is a compile error.
+
+:::{warning}
+C can keep a pointer it was lent, and use it after the owner releases it.
+Hen cannot see into C, so this one risk stays with the C code.
+:::
+
+## Exporting to C
+
+[`# export label`](compiler_instructions.md#export) makes a Hen label
+available to C. Types it depends on are exported with it.
+
+```hen
+proc add as (s032 a, s032 b) s032 { return a + b; }
+
+# export label add;
+```
+
+```c
+int32_t add(int32_t a, int32_t b);    /* what C sees */
+```
+
+`as` gives the label the name C should see. That keeps Hen names short
+inside a module, and C names prefixed, as C libraries do:
+
+```hen
+# export label add as mylib_add;
+
+# export label {
+    log_open as mylib_log_open;
+    log_close as mylib_log_close;
+};
+```
+
+### What C sees
+
+Plain types cross one to one. Hen features that C does not have reach it
+in a C form:
+
+| Hen | C sees |
+|-----|--------|
+| plain types, structs, `@(.untag)` unions | the same |
+| a resource, `%s032` | the plain number |
+| a borrow or share parameter | the plain number |
+| a tagged union | a struct, with the tag as a member |
+| `&Error` in a return type | a wrapper struct the compiler generates |
+| a [high-level type](high_level_types.md): `Array`, `Pointer`, `Resource`, `Error` | a struct with its hidden data, and the procedures that work on it |
+| an object automation | its internal struct, a plain struct |
+| an interface automation | a struct of a data pointer and procedure pointers |
+
+### Limits, and the way around them
+
+C cannot be checked, so what Hen proves inside a module ends at its edge.
+The way around each limit is the same: a small procedure at the edge,
+written for C.
+
+**Resources.** C gets a plain number, and nothing checks that it releases
+it, or releases it once. An exported procedure that takes a resource takes
+C's word that the number is one, as `rsrc_acquire` does. Export a pair, one
+to open and one to close, so that C has a clear rule to follow:
+
+```hen
+proc log_open as () @(.rel_proc=log_close) %s032 { ... }
+proc log_close as (%s032 log) { ... }
+
+# export label { log_open; log_close; };
+```
+
+**Errors.** C has no `&Error`. The generated wrapper works, but a plain
+return code is what C code expects. Write one:
+
+```hen
+proc save as (@(.ro) ^[data] path) &Error { ... }
+
+proc save_c as (@(.ro) ^[data] path) s032 {
+    save(path) try(Error e) { return e.code; };
+    return 0;
+}
+
+# export label save_c as save;    # -- C sees save, returning a code
+```
+
+**Procedure automations.** C has no overloading, so one name for several
+procedures cannot cross. Export each procedure under its own name.
+
+**Methods.** C calls procedures, not methods. Export a plain procedure that
+takes a pointer to the automation:
+
+```hen
+proc size_of_buffer as (^Buffer b) u064 { return b^.size(); }
+
+# export label size_of_buffer as buffer_size;
+```
+
+**High-level types.** C gets a struct it must not change by hand. At the
+edge, prefer the low-level type, or a pointer and a length, which C knows
+how to use.
+
+:::{admonition} Design note
+:class: design
+
+Still open: how a [template](template.md) is exported, since C has no
+templates (one exported label for each type it is used with?), and whether
+a [coroutine](procedure.md#coroutines) can be exported at all. See
+[Design Notes](design_notes.md#foreign-procedures).
+:::
+
+:::{seealso}
+- [Compiler Instructions](compiler_instructions.md#import-label) for
+  `# import label` and `# export label`.
+- [Resources and Ownership](resources.md#foreign-procedures) for the rules.
+- [Memory Safety](memory_safety.md) for `@(.reduce)` and `@(.trust)`.
+:::

@@ -177,5 +177,5 @@ Enums cannot be [templates](template.md).
 :::{seealso}
 - [Control Flow](control_flow.md#which-and-when) for choosing by an enum
   value.
-- [Complex Types](complex_types.md)
+- [Structs](struct.md)
 :::

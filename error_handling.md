@@ -115,7 +115,7 @@ type ErrorType as enum s032 {
 
 proc divide as (sint dividend, sint divisor) sint &Error {
     if divisor == 0 {
-        return Error({FAILURE});
+        return Error{FAILURE};
     }
 
     return dividend / divisor;
@@ -184,7 +184,7 @@ To pass the error on (to *throw* it), return it:
 
 ```hen
 sint q5 = divide(5, 0) try(Error e) {
-    if e.code != FAILURE then return Error({e.code});
+    if e.code != FAILURE then return Error{e.code};
     set 0;
 }
 ```
@@ -207,25 +207,31 @@ cannot carry on from. These all abort:
 | losing data in a `cast` to a smaller type, in a debug build | [Operators](operator.md#going-to-a-smaller-type) |
 | a `which` that gives a value and matches nothing | [Control Flow](control_flow.md#choosing-a-value-set) |
 | an index outside an array | [Static Arrays](array.md#reading-elements) |
-| a resource that is never freed | [Attributes](attribute.md#tracking-resources) |
+| a [`Resource`](resources.md#runtime-state-resource) that breaks a rule: used after it is released, or never released | [Resources](resources.md#how-hen-treats-ownership) |
 | an invalid cast | [Memory Safety](memory_safety.md) |
 
-:::{admonition} Design note
-:class: design
+An abort does not run deferred calls, `.auto_rel` releases or `# .quit`:
+the program's state cannot be trusted after one. By default it prints the
+cause, the message and where it happened, then stops.
 
-An abort does not run deferred calls or try to clean up: the program's
-state cannot be trusted after one. What else it does (print, call a
-handler of your own) is not decided yet. See
-[Design Notes](design_notes.md#what-an-abort-does).
-:::
+A program can replace that with its own **abort handler**, as in Zig. Only
+the module with `main` can have one, and it never returns:
 
-:::{note}
-`Error` replaces the earlier `errn` type.
-:::
+```hen
+proc on_abort as @(.abort, .noreturn) (Abort a) {
+    uart_write(a.message);
+    reset_device();    # -- put the hardware back in a safe state
+}
+```
+
+`Abort` tells the handler the cause (overflow, division by zero, index,
+resource, unhandled error), the message, and where. The operating system
+takes back memory and files after an abort, but not the state of hardware,
+such as a held lock: putting that right is the handler's job.
 
 :::{seealso}
 - [Procedures](procedure.md#parameters-and-return-values)
-- [Complex Types](struct.md#inheriting-a-struct) for `# inherit`.
+- [Structs](struct.md#inheriting-a-struct) for `# inherit`.
 - [Enums](enum.md)
 - [Control Flow](control_flow.md#which-and-when) for `which`, `when` and `set`.
 :::

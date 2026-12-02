@@ -85,20 +85,20 @@ Only integers convert. To test a real, compare it: `r != 0.0`.
 
 ## Logic
 
-Logic operators are words. `!` is also allowed for `not`.
+Logic operators are words.
 
 | Operator | True when |
 |----------|-----------|
 | `and` | both are true |
 | `or` | either is true |
 | `xor` | exactly one is true |
-| `not`, `!` | the value is false |
+| `not` | the value is false |
 
 ```hen
 if ready and not busy {
 }
 
-if !busy then start();
+if not busy then start();
 ```
 
 ## Choosing a value
@@ -244,17 +244,30 @@ An integer overflows when a result does not fit in its type.
 | debug | the compiler adds checks, and the program [aborts](error_handling.md) when one fails |
 | release | no checks, by default |
 
-A variable can ask to **wrap** instead: on overflow it carries on from the
-other end of its range, the way the hardware does.
+To have overflow checked in every build, release too, use the high-level
+[`Number`](high_level_types.md):
 
 ```hen
-@(.wrap) u008 counter;    # -- 255 + 1 is 0
+Number<s032> total;    # -- overflow aborts, in every build
+Number<real> speed;    # -- infinity or NaN aborts, in every build
 ```
 
-A compiler flag makes every integer wrap.
+For a real, `Number` aborts when a result becomes infinite or is not a
+number (NaN), so a bad value stops the program where it is made, instead
+of spreading through later calculations.
+
+To **wrap** on purpose, carrying on from the other end of the range the
+way the hardware does, ask a `Number` for it. Hashes, checksums and
+counters that go round need this:
+
+```hen
+@(.wrap) Number<u008> counter;    # -- 255 + 1 is 0, in every build
+```
+
+A plain integer cannot wrap on purpose: in a debug build, its overflow
+always aborts.
 
 :::{seealso}
 - [Control Flow](control_flow.md) for conditions.
-- [Attributes](attribute.md) for `.wrap`.
 - [Modules](module.md)
 :::

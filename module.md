@@ -35,6 +35,36 @@ that is a compile error. Use `as` unless the module is small and well
 known.
 :::
 
+## Choosing what to import
+
+A module does not have to be imported whole. A list in braces picks the
+labels to bring in: procedures, types, variables, anything the module
+exports. Only those are imported.
+
+```hen
+# import module "math" { sin; tan; cos as cosine; };
+
+real a = sin(x);
+real b = cosine(x);    # -- cos, under the name given with as
+```
+
+Inside the list, `as` renames a label, as `# export label` does. Naming a
+label the module does not export is a compile error.
+
+The chosen labels can still be put under a local name, with `as` after the
+list:
+
+```hen
+# import module "io" { read; } as io;
+
+io.read(buffer);
+io.print("done");    # -- compile error: print was not imported
+```
+
+Without a local name, the chosen labels join your own code's names, and
+the [clash rule](#without-a-name) applies to them. Choosing only what you
+use keeps clashes few.
+
 ## Finding a module
 
 A module is named by its path, **relative to the file that imports it**. A
@@ -59,6 +89,9 @@ proc random_sint as () sint {};
 # export label random_sint;
 ```
 
+A label can be exported under another name with `as`:
+`# export label random_sint as random;`.
+
 Everything in a module is **private** unless it is exported. The one
 exception: when an exported label depends on something, such as a type in
 its signature, that is exported with it.
@@ -66,7 +99,7 @@ its signature, that is exported with it.
 :::{note}
 `# import module` is one of the `# import` family of
 [compiler instructions](compiler_instructions.md#import). The others bring in
-a source file, data, or conditionally chosen code.
+a source file, data, a file's contents, or a label from another binary.
 :::
 
 :::{admonition} To be written

@@ -7,6 +7,8 @@ and one high-level.
 |----------------|-----------------|----|
 | `[sint]`       | `Array<sint>`   | an [array](array.md) |
 | `^sint`        | `Pointer<sint>` | a [pointer](pointer.md) |
+| `%sint`        | `Resource<sint>` | a [resource](resources.md) |
+| `sint`, `real` | `Number<sint>`, `Number<real>` | a number, checked for [overflow](operator.md#integer-overflow) in every build; an integer can wrap with `.wrap` |
 
 ## Why two types
 
@@ -40,18 +42,51 @@ Not every high-level type has a low-level equivalent:
 | `ArrayView` | a view into an array: `pos` and `len` |
 | `Allocator` | a memory allocator; see [Allocators](allocator.md) |
 | `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
-| `Object` | a pointer to a value of any type, that knows the type; see [below](#object-a-pointer-to-any-type) |
+| `Anything` | a pointer to a value of any type, that knows the type; see [below](#anything-a-pointer-to-any-type) |
 
 ```hen
 [data] s = "Hello World";
 ArrayView v = s;    # -- auto conversion: a view of the whole array
 ```
- A
-[coroutine](procedure.md#coroutines) is a high-level procedure.
 
-## Object: a pointer to any type
+A [coroutine](procedure.md#coroutines) is a high-level procedure.
 
-`Object` points at a value of **any** type, and remembers which type it
+## Pointer
+
+`Pointer<T>` is a pointer that keeps its **pointer information** in the
+running program: the kind of memory it points at, the size, and the unit
+size. Reading past the end, or writing read-only memory, is then caught
+while the program runs, even in code the compiler never saw.
+
+```hen
+^[data] py = @(.direct) ptrof("Hello World!");
+
+Pointer<Array<data>> pz = py;
+Var pz2 = py;    # -- the same: Var always gives the high-level type
+```
+
+`Pointer` does not record ownership. That is the job of
+[`Resource`](resources.md#runtime-state-resource), and the two combine:
+`Resource<Pointer<sint>>` is a pointer with both.
+
+### Giving an array its length
+
+When the length is only known while the program runs, give it to `Array`
+in brackets, after the type:
+
+```hen
+u064 n = count_items();
+Pointer<Array<sint>(n)> list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
+```
+
+`Array` takes the value of `n` when `list` is made. Changing `n` afterwards
+does not change the length; [growing it](resources.md#growing-a-resource)
+does. When the compiler can count the length itself, as from a static
+array, the brackets are left out: `Pointer<Array<data>> pz = py;`.
+
+## Anything: a pointer to any type
+
+`Anything` points at a value of **any** type, and remembers which type it
 is. It is like `any` in other languages: a union with no list of members,
 that can be checked while the program runs.
 
@@ -59,10 +94,10 @@ that can be checked while the program runs.
 Ferrari f = ();
 Car c = ();
 
-Object o = ptrof(f);
+Anything o = ptrof(f);
 ```
 
-An `Object` only ever holds a pointer.
+An `Anything` only ever holds a pointer.
 
 ### Getting the value back
 
@@ -89,7 +124,7 @@ when is Car {
 };
 ```
 
-Without an `else`, a `which` on an `Object` that matches no `when`
+Without an `else`, a `which` on an `Anything` that matches no `when`
 aborts, as a [`which` that gives a value](control_flow.md#choosing-a-value-set)
 does. Give an `else`, or test with `if`, to handle it yourself.
 
@@ -99,8 +134,8 @@ Every type has a **type id**: a 256-bit hash of its full path, made of
 the project name, the module and the type. Template arguments are part of
 the path, so `Box<sint>` and `Box<real>` have different ids.
 
-The hash is not stored in the `Object`. The compiler writes one read-only
-record per type, holding its hash and full name, and an `Object` holds a
+The hash is not stored in the `Anything`. The compiler writes one read-only
+record per type, holding its hash and full name, and an `Anything` holds a
 pointer to that record beside the pointer to the value: two pointers in
 all. Records from every module and library are merged into one, so each
 type has exactly one record in the program. Checks compare hashes, so they
@@ -140,13 +175,6 @@ proc get as () Array<sint> {
 }
 ```
 
-High-level types can be combined:
-
-```hen
-Pointer<sint> x;
-Pointer<Array<sint>> y;
-```
-
 :::{warning}
 You are allowed to export a low-level type such as `[10 sint] x;` directly.
 Then you are on your own: keeping its use correct is your responsibility,
@@ -157,6 +185,11 @@ like C.
 A simple rule: low-level types inside a module, high-level types at its
 edge.
 :::
+
+For one block only, a [re-declaration cast](cast.md#re-declaration-cast)
+turns a variable into its high-level type until the end of the scope:
+`Var: list;` gives `list` runtime checks there, and the plain type
+everywhere else.
 
 ## var and Var
 

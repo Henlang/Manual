@@ -122,6 +122,6 @@ cannot be used. The members must be named in the struct's definition.
 :::
 
 :::{seealso}
-- [Complex Types](struct.md)
+- [Structs](struct.md)
 - [Procedures](procedure.md#parameters-and-return-values)
 :::

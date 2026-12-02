@@ -1,4 +1,4 @@
-# Loops
+# Loops and Ranges
 
 Hen has two loops:
 
@@ -7,9 +7,51 @@ Hen has two loops:
 | [`for`](#for) | the range is known: a range of numbers, or the elements of an array |
 | [`loop`](#loop) | the end is not known: run until a condition is false, or forever |
 
+## Ranges
+
+A range is a sequence of values written as its two ends, with `..`
+between them. Loops are its main use, but a range also fills an
+[array](array.md) and matches a [`when`](control_flow.md#which-and-when).
+
+```hen
+1..20;    # -- 1 to 20 inclusive
+```
+
+### Where a range stops
+
+Ranges are **inclusive** by default. A symbol after the `..` changes where
+the range stops.
+
+| Written  | Stops | Gives |
+|----------|-------|-------|
+| `1..20`  | at 20 (the same as `..=`) | 1 to 20 |
+| `1..=20` | at 20 | 1 to 20 |
+| `1..<20` | before 20 | 1 to 19 |
+| `1..>20` | at the first value greater than 20 | 1 to 21 |
+
+### Changing the step
+
+`.step` sets a fixed step:
+
+```hen
+@(.step=2) 0..20;    # -- 0, 2, 4 ... 20
+```
+
+`.iterate` gives a procedure that takes the current value and gives the
+next one, as a [code string](literal.md#code-strings). Use it for sequences
+a single step cannot describe:
+
+```hen
+@(.iterate=`(sint) sint { return $1 * 2; }`) 1..64;    # -- 1, 2, 4 ... 64
+```
+
+With a custom step, a range may never land exactly on its end. The stop
+symbol decides what happens: `..<` stops below the end, `..>` stops at the
+first value past it.
+
 ## for
 
-`for` runs once for every value in a [range](range.md). `->` names the
+`for` runs once for every value in a [range](#ranges). `->` names the
 variable that takes each value in turn.
 
 ```hen
@@ -69,7 +111,7 @@ for s -> b008 i {
 ### Over the indexes of an array
 
 To work with the position as well, loop over a range of indexes.
-[`countof`](macro.md#macro-keywords) gives the number of elements. It
+[`countof`](compile_time.md#asking-about-types) gives the number of elements. It
 knows the element type from the array.
 
 ```hen
@@ -95,7 +137,7 @@ Array indexes start at `0`, so the range stops **before** the count:
 
 ### Changing the step
 
-The [range attributes](range.md#changing-the-step) work here too:
+The [range attributes](#changing-the-step) work here too:
 
 ```hen
 for @(.step=2) 1..10 {
@@ -178,11 +220,6 @@ loop ends. A part can hold several statements:
 loop .init `sint x; sint y;` .cond `x < 20` .next `x++; y++;` {
 }
 ```
-
-:::{note}
-The old form, with the condition between `'` (`loop sint x 'x < 20' x++ { }`),
-is gone.
-:::
 
 ## The single statement form
 
@@ -331,7 +368,6 @@ label scan::loop {
 ```
 
 :::{seealso}
-- [Ranges](range.md)
 - [Control Flow](control_flow.md)
 - [Procedures](procedure.md#defer) for `defer` with labels.
 :::

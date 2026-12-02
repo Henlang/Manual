@@ -85,7 +85,7 @@ power `Y`.
 :::
 
 :::{note}
-Two dots make a [range](range.md), not a real. `1..20` is the range from 1
+Two dots make a [range](loop.md#ranges), not a real. `1..20` is the range from 1
 to 20, never `1.` followed by `.20`.
 :::
 
@@ -266,13 +266,22 @@ A code string is only used where the compiler asks for one. It is not a
 value the program can work with, like a normal string: it tells the
 compiler about code.
 
+A code string over several lines goes between three backticks, the way a
+[block string](#block-strings) goes between three quotes:
+
+````hen
+```
+    sint level = 2;
+    log_start(level);
+```
+````
+
 | Used for | Example |
 |----------|---------|
-| naming an [operator](automation.md#operators) | `` # .operator `+` (Vec2 a, Vec2 b) Vec2 {} `` |
-| the procedure of [`.iterate`](range.md#the-explicit-form) | `` @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20; `` |
+| the procedure of [`.iterate`](loop.md#changing-the-step) | `` @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20; `` |
+| the code [`# code`](compile_time.md#generating-code-code) generates | `` # code true `yield 5;`; `` |
 
 ```hen
-# .operator `+` (Vec2 a, Vec2 b) Vec2 {}
 @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20;
 ```
 
@@ -294,7 +303,7 @@ Each prefix works on a normal string and on a block string.
 :::
 
 :::{seealso}
-- [Ranges](range.md) for `1..20`.
+- [Ranges](loop.md#ranges) for `1..20`.
 - [Static Arrays](array.md) for `{1, 2, 3}`.
 - [Primitive Types](primitive_types.md) for the integer, real and data types.
 - [Variables](variable.md#uninitialized-variables) for leaving a variable

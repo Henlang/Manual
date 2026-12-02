@@ -28,17 +28,18 @@ __all__ = ['HenLexer']
 # Control flow and block structure.
 KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
             'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set',
-            'for', 'loop', 'break', 'continue', 'label', 'goto')
+            'for', 'loop', 'break', 'continue', 'label', 'goto',
+            'self')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow', 'rsrc_share_releasable', 'rsrc_share', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
                   'ptr_offset')
 
-CONSTANTS = ('true', 'false', 'SELF')
+CONSTANTS = ('true', 'false')
 
 SPECIAL_TYPES = ('void', 'varg')
 
@@ -53,11 +54,11 @@ TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
 HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error',
-                    'Object')
+                    'Anything', 'Resource', 'Number')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
-                        'set', 'object', 'proc', 'interface')
+                        'set', 'object', 'procedure', 'interface')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'
@@ -118,7 +119,8 @@ class HenLexer(RegexLexer):
             (r'\\f"', String.Affix, 'format-string'),
             (r'(0c)(")', bygroups(String.Affix, String.Char), 'string'),
             (r'"', String.Double, 'string'),
-            (r'`[^`\n]*`', String.Backtick),    # code string: `+`
+            (r'(?s)```.*?```', String.Backtick),  # block code string
+            (r'`[^`\n]*`', String.Backtick),     # code string: `+`
             (r'0x[0-9A-Fa-f_]+', Number.Hex),
             (r'0b[01_]+', Number.Bin),
             (r'0o[0-7_]+', Number.Oct),
@@ -145,6 +147,7 @@ class HenLexer(RegexLexer):
             (r'[A-Za-z_]\w*', Name),
 
             # -- symbols ----------------------------------------------------
+            (r'\$\$', Name.Variable.Magic),          # $$: the value given to a parameter
             (r'\$-?\d+', Name.Variable.Magic),   # $-1 error, $0 return, $1 parameter
             (r'\$[A-Za-z_]\w*', Name.Variable.Magic),  # $x: a member target
             (r'\$(?=\{)', Punctuation),       # var ${ }: targeted destructuring
