@@ -160,7 +160,7 @@ program runs is kept for one block only, with no second variable:
 loop more() {
     Resource: current;              # -- a Resource<sint> from here
     if broken() then sclose(current);
-    if !rsrc_active(current) then current = sopen();
+    if not rsrc_active(current) then current = sopen();
 }                                   # -- cast back to %sint here
 
 sclose(current);
@@ -198,9 +198,10 @@ is the plain low-level type again.
 
 - **Read-only never becomes writable.** C++ has `const_cast`; Hen has no
   way to do it. See [Memory Safety](memory_safety.md#losses-that-are-never-allowed).
-- **Checked downcasts** come from [`Anything`](high_level_types.md#anything-a-pointer-to-any-type):
-  `^Ferrari f^ = o;` aborts if `o` is not a `Ferrari`. This is C++'s
-  `dynamic_cast`.
+- **A resource is never copied.** A cast of a resource moves it, and a
+  cast that would drop a member holding a resource is a compile error. A
+  plain number comes out of a resource only through `rsrc_borrow`,
+  `rsrc_share`, `rsrc_release` or `rsrc_leak`.
 
 :::{seealso}
 - [Structs](struct.md#inheriting-a-struct) for `# inherit`.

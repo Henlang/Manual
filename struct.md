@@ -182,6 +182,6 @@ where they came from.
 - [Unions](union.md)
 - [Destructuring](destructuring.md) for taking a struct apart.
 - [Casting](cast.md) for casting between structs that are not related.
-- [Macro Automations](automation.md) for tying procedures to a struct.
+- [Procedure Automations](automation.md#no-objects) for procedures that act on a struct.
 - [Attributes](attribute.md) for `.pack` and `.align`.
 :::

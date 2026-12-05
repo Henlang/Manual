@@ -28,14 +28,13 @@ __all__ = ['HenLexer']
 # Control flow and block structure.
 KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
             'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set',
-            'for', 'loop', 'break', 'continue', 'label', 'goto',
-            'self')
+            'for', 'loop', 'break', 'continue', 'label', 'goto')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow', 'rsrc_share_releasable', 'rsrc_share', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow', 'rsrc_share_releasable', 'rsrc_share', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active', 'rsrc_swap',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
                   'ptr_offset')
 
@@ -54,11 +53,11 @@ TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
 HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error',
-                    'Anything', 'Resource', 'Number')
+                    'Resource', 'Number')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
-                        'set', 'object', 'procedure', 'interface')
+                        'set', 'procedure', 'allocator')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'
@@ -101,7 +100,7 @@ class HenLexer(RegexLexer):
              bygroups(Command, Whitespace, Command, Command)),
             (r'(#)([ \t]*)([A-Za-z_]\w*)',
              bygroups(Command, Whitespace, Command)),
-            # "# .init", "# .quit": the special procedures of an automation.
+            # "# .handler", "# .event", "# .match": parts of an allocator or enum.
             (r'(#)([ \t]*)(\.[A-Za-z_]\w*)',
              bygroups(Command, Whitespace, Command)),
 
@@ -153,7 +152,7 @@ class HenLexer(RegexLexer):
             (r'\$(?=\{)', Punctuation),       # var ${ }: targeted destructuring
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
-            (r'[-+*/%&|^~<>=!]=?|<<=?|>>=?', Operator),
+            (r'!=|[-+*/%&|^~<>=]=?|<<=?|>>=?', Operator),   # a lone ! is not an operator
             (r"[{}()\[\];,.:?']", Punctuation),     # ' divides the parts of a loop
         ],
 

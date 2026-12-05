@@ -3,65 +3,54 @@
 
 # -- ! A text buffer that owns its memory. It holds a resource, so it is
 # -- ! one too: it moves, and is never copied.
-# macro object Buffer
-{
+type Buffer as struct {
     %^[256 data] bytes;
     u064 used;
+    u064 limit;
+};
 
-    # .field u064 limit;                   # -- public
-
-    # .init () {
-        bytes = @(.trust) cast(mem.alloc(256));
-        limit = 256;
-    }
-
-    # .quit () {
-        mem.free(bytes);                    # -- the compiler checks this is here
-    }
-
-    # .method proc add as (data c) {
-        if used < limit {
-            bytes^[used] = c;
-            used += 1;
-        }
-    }
-
-    # .method proc size as () u064 { return used; }
+proc buffer_free as (Buffer b) {
+    mem.free(b.bytes);                      # -- the compiler checks this is here
 }
+
+proc buffer_make as () @(.rel_proc=buffer_free) Buffer {
+    return {@(.trust) cast(mem.alloc(256)), 0, 256};
+}
+
+proc buffer_add as (@(.share) Buffer b, data c) {
+    if b.used < b.limit {
+        b.bytes^[b.used] = c;
+        b.used += 1;
+    }
+}
+
+proc buffer_size as (@(.borrow) Buffer b) u064 { return b.used; }
 
 # -- ! A counter. No resources: it can be copied freely.
-# macro object Counter
-{
-    u064 count;
+type Counter as struct { u064 count; };
 
-    # .method proc tick as () { count += 1; }
-    # .method proc size as () u064 { return count; }
-}
+proc counter_tick as (^Counter c^) { c.count += 1; }
+proc counter_size as (Counter c) u064 { return c.count; }
 
-# -- ! One name for two procedures. The call picks by type.
+# -- ! One name for several procedures. The call picks by type.
 proc show_text as (@(.ro) ^[data] text) { io.print(text); }
 proc show_count as (u064 n) { io.print(\f"{n}"); }
 
 # macro procedure show { show_text, show_count };
-
-# -- ! Anything with a size(). The compiler checks each one assigned.
-# macro interface Sized { proc size as () u064; }
-
-proc report as (@(.ro) ^[data] name, Sized s) {
-    show(name);                             # -- show_text
-    show(s.size());                         # -- show_count
-}
+# macro procedure size { buffer_size, counter_size };
 
 proc main as () s032 {
-    Buffer buf = ();
-    Counter clicks = ();
+    @(.auto_rel) Buffer buf = buffer_make();
+    Counter clicks;
 
-    buf.add(0c"h");
-    buf.add(0c"i");
-    clicks.tick();
+    buffer_add(rsrc_share(buf), 0c"h");
+    buffer_add(rsrc_share(buf), 0c"i");
+    counter_tick(ptrof(clicks));
 
-    report(@(.direct) ptrof("buffer"), ptrof(buf));       # -- runs Buffer.size
-    report(@(.direct) ptrof("clicks"), ptrof(clicks));    # -- runs Counter.size
+    show(@(.direct) ptrof("buffer"));       # -- show_text
+    show(size(rsrc_borrow(buf)));           # -- buffer_size, then show_count
+    show(@(.direct) ptrof("clicks"));
+    show(size(clicks));                     # -- counter_size: picked by type
 
     return 0;
-}    # -- buf's # .quit runs here: the memory is freed
+}    # -- .auto_rel: buffer_free(buf) runs here

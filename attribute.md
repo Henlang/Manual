@@ -46,6 +46,7 @@ Each attribute is explained on the page for its topic.
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
 | `.rel_proc` | procedure | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
+| `.from` | parameter names | On a return type: the result [depends on](resources.md#what-a-result-depends-on) these parameters. Needed only where the compiler cannot read the body: a foreign procedure or a compiled module. |
 | `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
 | `.borrow` | boolean | The resource is [borrowed](resources.md#borrowing-and-sharing): read only, any number at once. Required on a parameter; optional on a local. Short for `.rsrc(.borrow)`. |
 | `.share` | boolean | The resource is [shared](resources.md#borrowing-and-sharing): one at a time, can write and replace. Required on a parameter; optional on a local. Short for `.rsrc(.share)`. |

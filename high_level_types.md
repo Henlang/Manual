@@ -42,7 +42,6 @@ Not every high-level type has a low-level equivalent:
 | `ArrayView` | a view into an array: `pos` and `len` |
 | `Allocator` | a memory allocator; see [Allocators](allocator.md) |
 | `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
-| `Anything` | a pointer to a value of any type, that knows the type; see [below](#anything-a-pointer-to-any-type) |
 
 ```hen
 [data] s = "Hello World";
@@ -83,80 +82,6 @@ Pointer<Array<sint>(n)> list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
 does not change the length; [growing it](resources.md#growing-a-resource)
 does. When the compiler can count the length itself, as from a static
 array, the brackets are left out: `Pointer<Array<data>> pz = py;`.
-
-## Anything: a pointer to any type
-
-`Anything` points at a value of **any** type, and remembers which type it
-is. It is like `any` in other languages: a union with no list of members,
-that can be checked while the program runs.
-
-```hen
-Ferrari f = ();
-Car c = ();
-
-Anything o = ptrof(f);
-```
-
-An `Anything` only ever holds a pointer.
-
-### Getting the value back
-
-`is` tests the type, **while the program runs**:
-
-```hen
-if o is Ferrari {
-    ^Ferrari f^ = o;
-}
-```
-
-Taking the pointer back out is checked as well. If `o` does not point at a
-`Ferrari`, `^Ferrari f^ = o;` [aborts](error_handling.md#aborts).
-
-`which` tests several types at once:
-
-```hen
-which o
-when is Ferrari {
-    ^Ferrari f^ = o;
-}
-when is Car {
-    ^Car c^ = o;
-};
-```
-
-Without an `else`, a `which` on an `Anything` that matches no `when`
-aborts, as a [`which` that gives a value](control_flow.md#choosing-a-value-set)
-does. Give an `else`, or test with `if`, to handle it yourself.
-
-### How a type is recognised
-
-Every type has a **type id**: a 256-bit hash of its full path, made of
-the project name, the module and the type. Template arguments are part of
-the path, so `Box<sint>` and `Box<real>` have different ids.
-
-The hash is not stored in the `Anything`. The compiler writes one read-only
-record per type, holding its hash and full name, and an `Anything` holds a
-pointer to that record beside the pointer to the value: two pointers in
-all. Records from every module and library are merged into one, so each
-type has exactly one record in the program. Checks compare hashes, so they
-also work across binaries.
-
-### The project name
-
-The project name is set in the [command file](platform.md#a-command-file).
-Write it like a JavaScript package name:
-
-```text
---project authorname.projectname
---project companyname.projectname
---project com.website.projectname
-```
-
-:::{warning}
-The project name **must be unique**: two libraries with the same project,
-module and type names would have the same type ids. Changing the project
-name changes every type id, and can break binaries built before.
-:::
 
 ## Using them together
 
@@ -241,5 +166,4 @@ decides it is necessary, for example when the value is exported.
 
 - What each high-level type stores.
 - The full list of high-level types.
-- How exporting a label is written.
 :::

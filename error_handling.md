@@ -210,7 +210,7 @@ cannot carry on from. These all abort:
 | a [`Resource`](resources.md#runtime-state-resource) that breaks a rule: used after it is released, or never released | [Resources](resources.md#how-hen-treats-ownership) |
 | an invalid cast | [Memory Safety](memory_safety.md) |
 
-An abort does not run deferred calls, `.auto_rel` releases or `# .quit`:
+An abort does not run deferred calls or `.auto_rel` releases:
 the program's state cannot be trusted after one. By default it prints the
 cause, the message and where it happened, then stops.
 

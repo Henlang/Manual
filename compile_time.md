@@ -10,7 +10,7 @@ costs nothing in the finished program.
 | Test what a name is | [`is`](#testing-names-is) |
 | Run a procedure | [`# run`](#running-a-procedure-run) |
 | Choose which code is compiled | [`# code`](#generating-code-code) |
-| Have the compiler write glue code | [Macro Automations](automation.md) |
+| Give several procedures one name | [Procedure Automations](automation.md) |
 
 ## Asking about types
 
@@ -111,9 +111,7 @@ when is sint {}
 when is real {};
 ```
 
-`is` is answered while compiling, with one exception: on an
-[`Anything`](high_level_types.md#anything-a-pointer-to-any-type), it is checked
-while the program runs.
+`is` is always answered while compiling.
 
 :::{admonition} Design note
 :class: design
@@ -264,8 +262,9 @@ other code: its syntax, its types and its names.
 :::{admonition} Design note
 :class: design
 
-Open: whether the dropped branch is **type** checked as well as parsed,
-where the code ends, and in which pass `# code` is resolved. See
+`# code` is waiting for a redesign. Also open: whether the dropped branch
+is **type** checked as well as parsed, and in which pass `# code` is
+resolved. See
 [Design Notes](design_notes.md#the-code-instruction).
 :::
 

@@ -9,8 +9,9 @@ stack memory, which is not a resource: it goes when its scope ends.
 :::{admonition} Design note
 :class: design
 
-Allocators are being designed now. This page holds what is decided. The
-proposals are in [Design Notes](design_notes.md#allocators-the-base-allocator).
+Allocators are being redesigned around `# macro allocator`. This page
+holds what is decided. Earlier proposals, on hold until then, are in
+[Design Notes](design_notes.md#allocators-the-base-allocator).
 :::
 
 ## Two ways to get memory
@@ -83,7 +84,7 @@ gave out.
 events.
 
 :::{seealso}
-- [Macro Automations](automation.md)
+- [Procedure Automations](automation.md)
 - [Pointers](pointer.md)
 - [Attributes](resources.md) for resource tracking.
 - [High-Level Types](high_level_types.md)

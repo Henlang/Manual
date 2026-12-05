@@ -19,10 +19,7 @@ for their topic, linked from each entry.
 | [`# run`](#run)           | run code while compiling | |
 | [`# code`](#code)         | generate code only when a condition holds | |
 | [`# inherit`](#inherit)   | place another struct's members inside this one | |
-| [`# macro`](#macro)       | declare a [macro automation](automation.md) | `object`, `procedure`, `interface`, `allocator` |
-
-Inside an object automation, instructions that start with a dot describe
-its parts: `# .init`, `# .quit`, `# .method` and `# .field`. See [Macro Automations](automation.md).
+| [`# macro`](#macro)       | declare a procedure automation or an allocator | `procedure`, `allocator` |
 
 Some instructions have **features**: a second word that picks what the
 instruction does. Each of those has its own table below.
@@ -297,23 +294,14 @@ See [Structs](struct.md#inheriting-a-struct).
 
 ## macro
 
-Declares an [automation](automation.md). It has four features.
+It has two features.
 
 | Written as | Declares |
 |------------|----------|
-| `# macro object` | an [object automation](automation.md#object-automations): data with its methods |
-| `# macro procedure` | a [procedure automation](automation.md#procedure-automations): one name for several procedures |
-| `# macro interface` | an [interface automation](automation.md#interface-automations): procedures an object automation must have |
+| `# macro procedure` | a [procedure automation](automation.md): one name for several procedures |
 | `# macro allocator` | an [allocator](allocator.md); work in progress |
 
 ```hen
-# macro object Coloring
-{
-    Color c;
-    # .init () { c = {.a = 1}; }
-    # .method proc white as () { c.r = 1; c.g = 1; c.b = 1; }
-}
-
 # macro procedure bar { bar1, bar2, bar3 };
 ```
 
@@ -342,5 +330,5 @@ support, with a clear message, at build time.
 - [Comments](comment.md)
 - [Compile-Time Code](compile_time.md)
 - [Modules](module.md)
-- [Macro Automations](automation.md)
+- [Procedure Automations](automation.md)
 :::

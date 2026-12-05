@@ -409,6 +409,16 @@ belongs to the procedure.
 }
 ```
 
+A deferred statement is checked as if it were written at each exit. A
+deferred release of a [resource](resources.md) that has moved by then is
+a compile error, since the resource is dead there:
+
+```hen
+%sint f = sopen();
+defer sclose(f);
+consume(f);        # -- compile error: the deferred sclose(f) would use a dead f
+```
+
 When several calls are deferred, they run in **reverse** order: the last
 one deferred runs first. What is set up later usually depends on what was
 set up earlier, so it is undone first.
@@ -658,11 +668,9 @@ A resource held across a `yield` must be a
 [`Resource`](resources.md#coroutines).
 :::
 
-:::{admonition} Design note
-:class: design
-
-What happens when several threads call the same global coroutine is not
-decided yet. See [Design Notes](design_notes.md#coroutine-state).
+:::{note}
+Threads are not covered by Hen yet, so neither is a global coroutine
+called from several threads.
 :::
 
 ### Where the state lives

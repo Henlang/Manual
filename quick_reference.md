@@ -217,7 +217,7 @@ may or may not release, lend with `rsrc_share_releasable(x)`, then call
 Low-level types are exactly their data and are checked while compiling.
 High-level types carry that information into the program and are checked
 while it runs too. Use them where code is exported. `Var` always infers the
-high-level type. `Anything` points at a value of any type.
+high-level type.
 [High-Level Types](high_level_types.md)
 
 ## Casting
@@ -267,7 +267,7 @@ An instruction starts with `#` and ends with `;`. It talks to the compiler.
 
 [Compiler Instructions](compiler_instructions.md) · [Modules](module.md)
 
-## Struct inheritance and automations
+## Struct inheritance and procedure automations
 
 ```hen
 type Dim as struct {
@@ -275,21 +275,11 @@ type Dim as struct {
     sint w, h;
 };
 
-# macro object Coloring {
-    Color c;                     # -- private
-    # .field real r;             # -- public
-    # .init () { c = {.a = 1}; }
-    # .method proc white as () { c.r = 1; c.g = 1; c.b = 1; }
-}
-
 # macro procedure bar { bar1, bar2, bar3 };     # -- one name, several procedures
-# macro interface Runner { proc run as (); }    # -- procedures it must have
 ```
 
-An object automation ties data to its procedures; it does not inherit. A procedure automation
-gives several procedures one name. An interface automation calls the same
-procedures on different object automations.
-[Macro Automations](automation.md)
+Hen has no classes, methods or interfaces: structs, and procedures that act
+on them. [Procedure Automations](automation.md)
 
 :::{seealso}
 [Keywords and Symbols](keywords.md) for every reserved word, and

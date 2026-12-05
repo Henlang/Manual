@@ -76,6 +76,22 @@ foo<.T=real>();
 foo<.K=real>();
 ```
 
+## Keeping resources out
+
+`as not Resource` says that a placeholder cannot be a
+[resource](resources.md), implicit ones and `Resource<T>` included. The
+error then shows at the call, not inside the template:
+
+```hen
+proc twice as <type T as not Resource> (T x) Pair<T> { return {x, x}; }
+
+twice(5);     # -- fine
+twice(fd);    # -- compile error here: fd is a resource
+```
+
+Without it, a template that copies its placeholder fails inside, on the
+line that copies.
+
 ## Templates elsewhere
 
 Some keywords take a template argument too. [`ptr_offset`](pointer.md#pointer-arithmetic)

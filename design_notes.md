@@ -76,7 +76,7 @@ The manual uses `.reduce` until this is confirmed.
 
 A file of options given with `@` is what GCC, Clang and MSVC call a
 response file, so C programmers already know it. The manual shows one
-option per line. Question 3 asks about comments in it.
+option per line. **Open:** can it hold comments (`# --`)?
 
 ### An integer as an array of bytes
 
@@ -185,12 +185,6 @@ procedure variable, and cannot be misread as a call.
 **Status:** Open. Pipe with `|`, as now, or `|>` with parentheses on the
 last call: `4 |> double |> add25 |> sum(7)`? C readers see `|` as *or*.
 
-### Coroutine state
-
-**Status:** Open. What happens when two threads call the same global
-coroutine? Threads are out of scope for now; the simplest answer is the
-rule for any global variable, once there is one.
-
 ### Error handling
 
 **Status:** Recommended: keep `code` in `Error`. Errors passed up are cast
@@ -233,7 +227,7 @@ that the string is not copied to the stack.
 
 **Before writing the compiler:** write the grammar down (EBNF or similar).
 It shows the ambiguities that prose hides, such as `<` and `>>` in
-templates (question 53) and where a `which` ends.
+templates (question 50) and where a `which` ends.
 
 ## Proposals
 
@@ -287,186 +281,195 @@ its allocator, so freeing it with another is a compile error.
 
 1. **`as` while the program runs.** `^sint f as alloc();` takes its value
    at runtime. Is `sint n as read_sensor();` allowed the same way?
-2. **`.reduce` or `.lossy`?** See [A better name](#a-better-name-than-reduce).
-
 ### Compiler and literals
 
-3. **The command file.** `hen @build.txt`, one option per line, as
-   proposed? Can it hold comments (`# --`)?
-4. **Comparing with `0c`.** `0c"A" == 65` compares a `d008` with a number.
+2. **Comparing with `0c`.** `0c"A" == 65` compares a `d008` with a number.
    Can `data` be compared with numbers anywhere, or only through `0c`?
-5. **Feature names.** A feature is requested as `USE_R080_TYPE` and tested
+3. **Feature names.** A feature is requested as `USE_R080_TYPE` and tested
    as `HAS_R064_TYPE`. Is the `USE_` / `HAS_` pairing the rule for every
    feature?
-6. **`bool` default.** The example configuration lists `sint`, `uint`,
+4. **`bool` default.** The example configuration lists `sint`, `uint`,
    `real` and `data`. What does `bool` map to by default?
-7. **Numbers in `\c[ ]`.** Is each number in `\c[0xffeedd]` a code point,
+5. **Numbers in `\c[ ]`.** Is each number in `\c[0xffeedd]` a code point,
    or raw UTF-8 bytes?
-8. **`# import data "Hello World";`** How is the embedded string reached
+6. **`# import data "Hello World";`** How is the embedded string reached
    afterwards? The example gives it no name.
 
 ### Arrays
 
-9. **A unit into a longer array.** `x = 44;` is shown for a one-element
+7. **A unit into a longer array.** `x = 44;` is shown for a one-element
    array. Is it an error for `[10 sint]`, or does it set every element?
-10. **`Array` back to `[sint]`.** A static array converts to `Array`
+8. **`Array` back to `[sint]`.** A static array converts to `Array`
     automatically. Does an `Array` convert back automatically, and what is
     checked?
-11. **An element of an array of arrays.** `y[2][5]`?
-12. **`ptrof` on a string at module level.** Inside a procedure the
+9. **An element of an array of arrays.** `y[2][5]`?
+10. **`ptrof` on a string at module level.** Inside a procedure the
     temporary is on the stack. At the top of a module, is it in storage?
-13. **A short copy found while the program runs.** When an array's length
+11. **A short copy found while the program runs.** When an array's length
     is only known at runtime, is copying it into a shorter array an abort?
 
 ### Control flow and loops
 
-14. **Scope of an `if` block.** A block has its own scope and can shadow
+12. **Scope of an `if` block.** A block has its own scope and can shadow
     outer variables. Should shadowing be allowed at all?
-15. **`else then`.** Is `then` required after `else` in the single
+13. **`else then`.** Is `then` required after `else` in the single
     statement form, or optional?
-16. **`..=` with a custom step.** When the step skips over the end, does
+14. **`..=` with a custom step.** When the step skips over the end, does
     the range stop below it, or at the first value past it?
-17. **The variable's type in a `for`.** `for s -> b008 i` goes over a
+15. **The variable's type in a `for`.** `for s -> b008 i` goes over a
     `[data]` with a `b008`. Must the sizes match? Is `i` a copy, or does
     writing to it change the array?
-18. **A `for` variable afterwards.** After `for n..m -> c`, does `c` hold
+16. **A `for` variable afterwards.** After `for n..m -> c`, does `c` hold
     the last value, or one past it?
-19. **A missing `;` before `}`.** Can the last statement in braces leave it
+17. **A missing `;` before `}`.** Can the last statement in braces leave it
     out?
 
 ### Procedures
 
-20. **Constants in seal and pure procedures.** Can they read a module-level
+18. **Constants in seal and pure procedures.** Can they read a module-level
     constant such as `var MAX as 100;`?
-21. **Coroutine parameters.** Are they read on the first call only, or on
+19. **Coroutine parameters.** Are they read on the first call only, or on
     every call?
-22. **Seal coroutines.** Can a coroutine be `@(.seal)`?
-23. **`try other()` on a value.** For a call that returns a `sint`, must
+20. **Seal coroutines.** Can a coroutine be `@(.seal)`?
+21. **`try other()` on a value.** For a call that returns a `sint`, must
     the procedure after `try` return a `sint` too?
-24. **An empty procedure pointer.** What happens when `proc x;` is called
+22. **An empty procedure pointer.** What happens when `proc x;` is called
     before it is given a procedure: a compile error where the compiler can
     tell, an abort otherwise?
-25. **Overflow in release builds.** Wrap, as recommended in
-    [Number rules](#number-rules-how-zig-and-rust-compare)?
-
 ### Types
 
-26. **Clashing inherited members.** When two inherited structs have a
+23. **Clashing inherited members.** When two inherited structs have a
     member with the same name, is that an error?
-27. **The base type shortcut with unions and templates.**
+24. **The base type shortcut with unions and templates.**
     `type U as SomeUnion { }` or `type B as Box<sint> { }`?
-28. **Too few values for a struct.** Do the members not given become
+25. **Too few values for a struct.** Do the members not given become
     zero, as with arrays?
-29. **Types in destructuring.** Can the type be left out:
+26. **Types in destructuring.** Can the type be left out:
     `var { x; y } = foo();`?
-30. **What the enum match procedure is for.** Is it used to compare a
+27. **What the enum match procedure is for.** Is it used to compare a
     value against the enum's values in `which` and `when`?
-31. **Writing through a guarded `Pointer`.** When a `Pointer` wraps a
+28. **Writing through a guarded `Pointer`.** When a `Pointer` wraps a
     read-only pointer and the program writes through it, is that an
     `Error`, or an abort?
-32. **Struct members through a pointer.** `pb^.name`, or may `pb.name`
+29. **Struct members through a pointer.** `pb^.name`, or may `pb.name`
     follow one level by itself, as in Go and Zig? Declaring `^Book pb^`
     already gives `pb.name`.
-33. **Indexing through a pointer to an array.** `pa^[2]`, or `pa[2]` as
+30. **Indexing through a pointer to an array.** `pa^[2]`, or `pa[2]` as
     in C?
-34. **Automatic dereference on a struct member.** A member declared
+31. **Automatic dereference on a struct member.** A member declared
     `^sint count^;` cannot be pointed elsewhere, so when is it given its
     address: only when the struct is created?
 
-### Resources and automations, from the stress test
+### From the stress test
 
-Found by the [stress test](samples/stress.md), which has the code for each.
-**Holes** first: the rules as written let a bug through.
+Found by the [stress test](samples/stress.md), which has the code for
+each. Item numbers are the finding numbers plus 31.
 
-35. **Hole: the auto-cast to a plain number (F1).** A borrow or share
-    given to a plain parameter passes the plain number. For a Hen
-    procedure, that lets it keep the number and use it after the owner
-    releases it. Recommended: the auto-cast applies to foreign procedures
-    only.
-36. **Hole: resources that depend on others (F6).** Nothing ties a lock to
-    its mutex, or an iterator to its list: the one it depends on can be
-    released first. A way to say "this one must be released before that
-    one, which cannot move meanwhile"?
-37. **Hole: a struct pointing into itself (F7).** A copy or a move leaves
-    the pointer aimed at the old place. Forbid it, or make such a struct
-    move only?
-38. **Moving out of a struct member, or out through a share (F2).** Needed
-    for linked lists (Rust's `mem::replace`). Proposed: allowed, leaving
-    the container partly moved; it must be filled again before the
-    container is used, moved or released.
-39. **Releasing a container that still holds a resource (F3).** A compile
-    error, or an abort for a `Resource`?
-40. **The loop rule (F4).** "Moving a resource declared outside a loop is a
+#### Pointers
+
+32. **`ptr_offset` past the end, or misaligned (F1).** Proposed: a compile
+    error on a known length, and the result keeps the remaining length; a
+    misaligned offset is a compile error unless the result is `^[d008]`.
+33. **Null from C (F2).** How is a pointer that comes from C tested, as
+    after `realloc`?
+34. **Settled (F3).** A pointer the compiler cannot prove was set cannot be
+    used; an empty one is a `Resource` or a `Pointer`.
+35. **Settled (F4).** A returned pointer lives no longer than what it came
+    from: read from the callee, or from `@(.from=x)`.
+36. **Settled (F5).** Pointer to integer needs `@(.reduce)`, and is a
+    compile error for read-only memory or a resource.
+37. **Settled (F6).** A pointer to a local cannot be yielded, as it cannot
+    be returned.
+
+#### Owning resources
+
+38. **The loop rule (F7).** "Moving a resource declared outside a loop is a
     compile error" rejects a resource moved and filled again in the same
-    pass. Today: `Resource: x;` in the body, checked while running.
-    Proposed: the same state at the end of each pass as at the start,
-    proven while compiling, at no cost.
-41. **A pointer into heap memory that owns nothing (F5).** Without one,
-    parent links and doubly linked lists cannot be written; arrays with
-    indexes work today. Add an unchecked pointer, a checked handle in the
-    style of a generational index, or keep indexes as the answer?
-42. **`defer` and moves (F8).** Does a deferred release count as the
-    release at the end of the scope, so moving the resource after it is a
-    compile error? Or is `defer` on a resource not allowed?
-43. **Two errors at once (F9).** An `.auto_rel` release returns an error
-    while the procedure is already returning one. Which leaves?
-44. **A borrow and a share in one call (F10).**
-    `push(rsrc_share(v), len(rsrc_borrow(v)))`. Proposed: arguments are
-    worked out first, so the borrow has ended when the share begins.
-45. **`for` over a resource (F11).** Does it borrow it for the whole loop?
-    Proposed: yes, which stops iterator invalidation.
-46. **An array of automations with a `# .init` (F12).**
-    `[4 Buffer] pool = {(64), (64), (64), (64)};`, a `for` that fills each
-    element once, or both?
-47. **Unions and implicit resources (F13).** The ban on resources in unions
-    reaches structs that hold one, through every level. Confirm.
-48. **Swapping two elements by runtime index (F14).** A built-in
-    `rsrc_swap(a[i], a[j])`, which always leaves both full?
-49. **Templates given a resource (F15).** The error shows only when the
-    template is used. A way to say "T cannot be a resource"?
-50. **Signatures and `.borrow` / `.share` (F16).** In a procedure
-    automation, do they make two `%sint` parameters different?
-51. **Null (F17).** Hen has no null. How is a C pointer tested, and how is
-    an empty link written?
-52. **`Resource<^T>` at no cost (F18).** Keep its state in the pointer, null
-    for released, as Rust does for `Option<Box<T>>`?
-53. **Grammar: `>>` (L1).** In `Resource<Pointer<sint>>`, read `>>` as two
+    pass. Proposed: the same state at the end of each pass as at the
+    start, proven while compiling.
+39. **Choosing between two resources (F8).** `if fast then a else b` needs
+    each branch to release the other. Fine, or a shorter form?
+40. **Grammar: `>>` (F9).** In `Resource<Pointer<sint>>`, read `>>` as two
     closing brackets inside template brackets, as C++ does since 2011?
-54. **Grammar: `Coloring{(0.5)}` (L2).** Reads the same as a struct
-    initializer starting with a value in brackets, until the type is
-    known. Fine for the compiler; tools that only read the text cannot
-    tell them apart.
-55. **Grammar: a borrow or share as a member (L3).** No way to write one.
-    Needed, for example, by a lock guard that holds its mutex.
+41. **Settled (F10).** A cast of a resource moves it; never a plain number;
+    dropping a member that holds a resource is a compile error.
+42. **Settled (F11).** A `defer` is checked as if written at each exit.
+43. **Settled (F12).** `.auto_rel` takes only a `.rel_proc` that cannot
+    return an error; a release that can fail is called by hand.
+44. **Settled (F13).** `<type T as not Resource>`: the error shows at the
+    call.
+
+#### Lending
+
+45. **Settled (F14).** The auto-cast to a plain number is for foreign
+    procedures only.
+46. **Settled (F15).** Arguments are worked out before the call.
+47. **Settled (F16).** A result made from something lent depends on its
+    owner: read from the procedure's body, or from `@(.from=m)`.
+48. **Settled (F17).** A `for` over a resource freezes the owner for the
+    loop.
+49. **Settled (F18).** `ptrof` on a borrow or a share is a compile error.
+50. **Settled (F19).** `.borrow` and `.share` do not make a signature
+    different.
+
+#### Containers
+
+51. **Pointers to packed members (F20).** A compile error, as for a bit
+    field, or the pointer keeps the struct's alignment?
+52. **`.rel_proc` on a struct type (F21).** `.auto_rel` is how a struct
+    cleans up, but `.rel_proc` goes on every variable. Allow it on the
+    type declaration?
+53. **Lending one member (F22).** Does it freeze only that member?
+    Proposed: yes, while compiling.
+54. **The `for` rule and members (F23).** Does releasing `a[i].fd` in a
+    `for` over every index count? Proposed: yes.
+55. **A pointer to part of a resource (F24).** Proposed: a share of the
+    whole container.
+56. **Settled (F25).** A struct cannot hold a pointer into itself.
+57. **Settled (F26).** A member can move out, leaving the container partly
+    moved; it must be filled again before the container is used, moved,
+    lent or released, and through a share before the procedure returns.
+58. **Settled (F27).** `rsrc_swap(a[i], a[j])`, which always leaves both
+    full.
+59. **Settled (F28).** Freeing a container that still holds a resource is a
+    compile error; an abort for a `Resource`.
+60. **Settled (F29).** The union ban covers implicit resources, at any
+    level.
+
+#### Data structures
+
+61. **Vectors of resources (F30).** "The first `used` elements are full",
+    followed while compiling, a built-in vector, or `Resource` per
+    element?
+62. **A pointer into heap memory that owns nothing (F31).** Parent links
+    and doubly linked lists. Add an unchecked pointer, a checked handle,
+    or keep indexes?
+63. **`Resource<^T>` at no cost (F32).** Keep its state in the pointer, null
+    for released, as Rust does for `Option<Box<T>>`?
 
 ### Automations
 
-56. **Public and private members with the same name.** Is a public `r` its
-    own value, or a way to reach a private `c.r`?
-57. **Procedure automations and kinds.** Can the procedures behind one
+64. **Procedure automations and kinds.** Can the procedures behind one
     name be of different kinds, one `@(.pure)` and one regular?
 
 ### Allocators
 
-58. **`# macro allocator`.** What goes inside it, and how a new allocator
-    reuses a built-in one, now that object automations do not inherit.
-59. **`# .event overflow # error;`** A compile error when the compiler can
+65. **`# macro allocator`.** What goes inside it, and how a new allocator
+    reuses a built-in one.
+66. **`# .event overflow # error;`** A compile error when the compiler can
     see the overflow, or an abort while the program runs?
-60. **Attaching a variable to an allocator.** `@(.allocator=heap)`, or
+67. **Attaching a variable to an allocator.** `@(.allocator=heap)`, or
     another spelling?
-61. **Allocator events in release builds.** Always run, since they are
+68. **Allocator events in release builds.** Always run, since they are
     behaviour the programmer asked for?
 
 ### Foreign procedures
 
-62. **Exporting a template.** C has no templates. One exported label for
+69. **Exporting a template.** C has no templates. One exported label for
     each type it is used with? With `as`, the name could be given:
     `# export label twice<sint> as twice_sint;`.
-63. **Exporting a coroutine.** Allowed, with its state hidden in a
+70. **Exporting a coroutine.** Allowed, with its state hidden in a
     generated struct, or a compile error?
-64. **Exporting methods.** Must each be wrapped by hand in a plain
-    procedure, as [Working with C](foreign.md#exporting-to-c) shows, or
-    can `# export label` generate the wrapper?
 
 ## Changes
 
@@ -480,7 +483,7 @@ current language.
 | `def`, `isdef x` | `x is _` |
 | `begin`, `end` | braces |
 | `errn` | `Error` |
-| `!` for `not` | `not` only; `!` is free for later use |
+| `!` for `not` | `not` only (final); `!` is free, and only `!=` uses it |
 | `rsrc` type, `.rsrcprof`, `.track`, `.rsrc(...)`, `.free` | `%T`, `Resource<T>`, `.rel_proc`, `.auto_rel` |
 | the mandatory resource layer, `Raw` | nothing is added unless written: `Resource<T>` |
 | `# resource x released;` | `rsrc_release(x);` |
@@ -516,4 +519,8 @@ current language.
 | allocators inheriting a built-in allocator | `# macro allocator` (work in progress) |
 | `Object`, `ObjectPtr` | `Anything` |
 | parameter automation | scrapped |
+| `# macro object`, `# .init`, `# .quit`, `# .method`, `# .field`, `self` | scrapped: structs and procedures; `.auto_rel` and `defer` for cleanup; privacy by module |
+| `# macro interface` | scrapped: a [table of procedures](procedure.md#tables-of-procedures) |
+| `Anything`, type ids, `--project` | scrapped: [tagged unions](union.md#tagged-by-default) |
+| "Macro Automations" page | Procedure Automations |
 | `macro.md`, `void.md`, `range.md`, `complex_types.md` pages | Compile-Time Code, Primitive Types, Loops and Ranges, Structs |

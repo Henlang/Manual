@@ -303,8 +303,6 @@ in a C form:
 | a tagged union | a struct, with the tag as a member |
 | `&Error` in a return type | a wrapper struct the compiler generates |
 | a [high-level type](high_level_types.md): `Array`, `Pointer`, `Resource`, `Error` | a struct with its hidden data, and the procedures that work on it |
-| an object automation | its internal struct, a plain struct |
-| an interface automation | a struct of a data pointer and procedure pointers |
 
 ### Limits, and the way around them
 
@@ -341,15 +339,6 @@ proc save_c as (@(.ro) ^[data] path) s032 {
 **Procedure automations.** C has no overloading, so one name for several
 procedures cannot cross. Export each procedure under its own name.
 
-**Methods.** C calls procedures, not methods. Export a plain procedure that
-takes a pointer to the automation:
-
-```hen
-proc size_of_buffer as (^Buffer b) u064 { return b^.size(); }
-
-# export label size_of_buffer as buffer_size;
-```
-
 **High-level types.** C gets a struct it must not change by hand. At the
 edge, prefer the low-level type, or a pointer and a length, which C knows
 how to use.
@@ -358,8 +347,9 @@ how to use.
 :class: design
 
 Still open: how a [template](template.md) is exported, since C has no
-templates (one exported label for each type it is used with?), and whether
-a [coroutine](procedure.md#coroutines) can be exported at all. See
+templates (one exported label for each type it is used with, named with
+`as`?), and whether a [coroutine](procedure.md#coroutines) can be exported
+at all. See
 [Design Notes](design_notes.md#foreign-procedures).
 :::
 

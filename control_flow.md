@@ -79,7 +79,7 @@ if x < 20 {
 :class: design
 
 Scope and shadowing for `if` blocks are assumed from an early draft and have
-not been confirmed. See [Design Notes](design_notes.md#open-questions).
+not been confirmed. See [Design Notes](design_notes.md#control-flow-and-loops).
 :::
 
 ## which and when

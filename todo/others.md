@@ -51,3 +51,38 @@ proc pick as @(.pure) <T has.type(`%` or `Resource`)> (T a) codestring {
 
 memberof(attrof(x), `.borrow`);    # -- whether x is marked .borrow
 ```
+
+## Built-in tests
+
+Tests written next to the code, as Zig's `test`, run by the compiler on
+request and left out of the program.
+
+```hen
+proc add as (sint a, sint b) sint { return a + b; }
+
+test "add" {
+    assert(add(2, 3) == 5);
+}
+```
+
+Open: the keyword, how a test is run and reported, and whether a failed
+test is an error or an abort.
+
+## Parameter and return context
+
+Extra information on a parameter or the return value, apart from its
+attributes:
+
+```text
+proc foo as (sint a !(.in)) sint !(.out) {}
+```
+
+Open: what goes in it, how it differs from `@( )`, and the spelling. `!`
+is free since negation is `not` only; `!(.out)` once meant an
+out-parameter for a resource.
+
+## Redesigning `# code`
+
+[`# code`](../compiler_instructions.md#code) is waiting for a redesign;
+what is settled and what is open is in
+[Design Notes](../design_notes.md#the-code-instruction).

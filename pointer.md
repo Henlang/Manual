@@ -318,9 +318,11 @@ typed pointer whenever you can.
 ## Pointers to local variables
 
 A local variable is gone when its procedure returns, so a pointer to it
-must not outlive it. Returning one is a compile error, and so is storing
-one anywhere that lasts longer than the variable, such as a module
-variable:
+must not outlive it. Returning one is a compile error, and so is yielding
+one from a [coroutine](procedure.md#coroutines), or storing one anywhere
+that lasts longer than the variable, such as a module variable. This
+holds for a pointer inside a struct too, and for every
+copy of it:
 
 ```hen
 ^sint saved;              # -- module variable
@@ -331,6 +333,51 @@ proc bad as () ^sint {
     return ptrof(x);      # -- compile error: x is gone after the return
 }
 ```
+
+A pointer that a procedure returns, made from a pointer it was given,
+lives no longer than what that pointer points at. The compiler finds this
+by reading the procedure's body:
+
+```hen
+proc first as (^[4 sint] a) ^sint { return ptrof(a^[0]); }
+
+proc bad as () ^sint {
+    [4 sint] nums;
+    return first(ptrof(nums));    # -- compile error: the result points into nums
+}
+```
+
+A foreign procedure says it with
+[`.from`](resources.md#what-a-result-depends-on).
+
+A struct cannot hold a pointer into itself. A copy of the struct would
+still point at the original:
+
+```hen
+type Parser as struct { [64 data] text; ^data cur; };
+
+Parser p;
+p.cur = ptrof(p.text[0]);    # -- compile error: points into p
+```
+
+Keep an index instead, `u064 cur;`.
+
+## A pointer must be set
+
+Every variable starts at zero, so a pointer that was never set is a
+null pointer in all but name. Using a pointer the compiler cannot prove
+was set is a compile error:
+
+```hen
+^sint p;
+if ready then p = ptrof(x);
+p^ = 5;                      # -- compile error: p may never have been set
+```
+
+A pointer that may be empty is a
+[`Resource`](resources.md#runtime-state-resource) or a
+[`Pointer`](high_level_types.md#pointer), which keep that state while the
+program runs.
 
 ## Pointer to a pointer
 
@@ -413,12 +460,19 @@ if start < end then copy();
 
 ### Pointers and integers
 
-A pointer converts to an integer, and back:
+A pointer converts to an integer, and back. The number forgets what kind
+of memory the pointer was into, so the cast
+[loses information](memory_safety.md#losing-information), and needs
+`@(.reduce)`:
 
 ```hen
-u064 n = cast(p);                # -- the address as a number
+u064 n = @(.reduce) cast(p);     # -- the address as a number
 ^sint q = @(.trust) cast(n);     # -- and back to a pointer: you vouch for it
+u064 m = cast(p);                # -- compile error: needs .reduce
 ```
+
+For read-only memory, or a resource, it is always a compile error: the way
+back would give a writable pointer, or a second owner.
 
 ## Owning memory
 

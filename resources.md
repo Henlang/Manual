@@ -114,10 +114,20 @@ proc sopen as () @(.rel_proc=sclose) %sint;
 
 The release runs at the end of the scope where the resource was acquired,
 as if it were written there. If the variable no longer holds the resource
-by then, because it was moved, released or leaked, nothing runs. If the release procedure returns an
-[error](error_handling.md), the error belongs to that scope, and is treated
-as an error from any call there: with no one to handle it, the program
-[stops](error_handling.md#aborts). It is never thrown away.
+by then, because it was moved, released or leaked, nothing runs.
+
+`.auto_rel` only takes a `.rel_proc` that cannot return an
+[error](error_handling.md). A release that can fail would have nowhere to
+send its error, above all while the procedure is already leaving with
+another one. Call it yourself, and handle the error there:
+
+```hen
+proc fclose as (%File f) &Error;
+
+@(.auto_rel) %File f = fopen("log");    # -- compile error: fclose can fail
+%File g = fopen("log");
+fclose(g) try(Error e) { ... };         # -- fine: handled where it is called
+```
 
 The same holds when a procedure leaves early, for example with an error:
 each resource it holds must be released, passed on or leaked first, or be
@@ -165,7 +175,10 @@ is **dead**.
 sclose(x);         # -- compile error: x is dead
 ```
 
-Passing a resource to a procedure moves it too, and so does returning it.
+Passing a resource to a procedure moves it too, and so does returning it,
+and so does casting it: `cast(x)` moves `x`. A cast never gives a
+plain number out of a resource; that would
+[lose information](memory_safety.md#losses-that-are-never-allowed).
 
 A dead variable cannot be used until another resource is assigned to it.
 Assigning to a variable that still owns a resource is a compile error,
@@ -206,7 +219,7 @@ there:
 () {
     Resource: x;
     if ready then sclose(x);    # -- fine: x keeps its state
-    if !rsrc_active(x) then x = sopen();
+    if not rsrc_active(x) then x = sopen();
 }                               # -- back to %sint
 ```
  When the condition is worked out while compiling, with
@@ -276,18 +289,44 @@ already empty. Use an array of `Resource` for that.
 
 A container with a resource member is itself a resource, even when it is
 not declared as one: an **implicit resource**. This holds for every
-container: a struct, an array, an object automation. Anything that holds a
-pointer to one, such as an
-[interface automation](automation.md#interface-automations), is affected
-the same way.
+container: a struct, a struct inside a struct, an array.
 
-A union cannot hold a resource: writing another member over it would lose
-the resource. A resource member in a union is a compile error.
+Releasing a container's memory does not release what it holds. Freeing
+memory whose members, or elements, still hold resources is a compile
+error, since they would be lost: release them first.
 
-An [object automation](automation.md#copying-and-moving) that is a
-resource releases its members in `# .quit`. Moving it releases nothing;
-`# .quit` runs at the end of the scope for whoever holds it. The tracking
-exists only while compiling, so nothing is added to the container.
+A resource member can be moved out on its own. The container is then
+**partly moved**: it cannot be used, moved, lent or released until the
+member is filled again. Through a share, it must be filled again before
+the procedure returns, so the owner never finds a hole.
+
+```hen
+type Conn as struct { %sint fd; u032 sent; };
+
+%sint fd = c.fd;      # -- fine: c is partly moved
+send(c);              # -- compile error: c.fd is empty
+u032 n = c.sent;      # -- fine: a plain member can still be read
+c.fd = sopen();       # -- filled again
+send(c);              # -- fine
+```
+
+This works at every level: `t.conn.fd` leaves both `t` and `t.conn`
+partly moved.
+
+`rsrc_swap(a, b)` swaps two resources. Both are full before and after, so
+it is allowed where a move is not, such as two elements picked by an index
+known only while running:
+
+```hen
+rsrc_swap(ports[i], ports[j]);    # -- fine: both stay full
+```
+
+A union cannot hold a resource, implicit ones included, at any level:
+writing another member over it would lose the resource. A resource member
+in a union is a compile error.
+
+The tracking exists only while compiling, so nothing is added to the
+container.
 
 ```hen
 type Foo as struct {
@@ -343,6 +382,13 @@ fill(rsrc_share(x));         # -- shared with one user, who can write
 sclose(x);                   # -- x was only lent, so it can be released
 ```
 
+The arguments of a call are worked out before the call begins, so a
+borrow used only to work one out has ended by then:
+
+```hen
+push(rsrc_share(v), len(rsrc_borrow(v)));    # -- fine: the borrow ends first
+```
+
 A local can leave the attribute out: the compiler sees `rsrc_borrow` or
 `rsrc_share`. A parameter must say it, since the procedure cannot see
 where the value came from:
@@ -387,6 +433,38 @@ u008 first = view^[0];    # -- compile error: list was released
 A borrow or share refers to its owner, so one of a
 [`Resource`](#runtime-state-resource) sees a release as soon as it
 happens.
+
+### What a result depends on
+
+A result made from something a procedure was lent depends on its owner. It
+cannot outlive the owner, the owner is frozen while it lives, and it is
+released first. This ties a lock to its mutex:
+
+```hen
+proc lock as (@(.share) %Mutex m) @(.rel_proc=unlock) %Lock { ... }
+
+@(.auto_rel) %Mutex m = mutex_make();
+@(.auto_rel) %Lock  g = lock(rsrc_share(m));    # -- g depends on m
+
+mutex_free(m);    # -- compile error: g still depends on m
+                  # -- at the end of the scope: unlock(g) first, then mutex_free(m)
+```
+
+The compiler finds this by reading the body of `lock`. The same rule holds
+for [pointers](pointer.md#pointers-to-local-variables).
+
+A [foreign procedure](#foreign-procedures), or one from a compiled module,
+has no body to read. `.from` on its return type names the parameters the
+result depends on:
+
+```hen
+# import label "mtx_lock": proc lock as (@(.share) %Mutex m) @(.from=m, .rel_proc=unlock) %Lock;
+# import label "first_item": proc first as (^[4 sint] a) @(.from=a) ^sint;
+```
+
+Without `.from`, the result depends on nothing. Like the rest of a foreign
+declaration, it is taken on trust. A compiled module writes `.from` into
+the signatures it exports, worked out from the bodies.
 
 ### Growing a resource
 
@@ -433,6 +511,15 @@ pointer instead, borrow the owner first:
 ^sint peek = ptr_offset(rsrc_borrow(list), 3);      # -- a borrow: read only
 ```
 
+A `for` over a resource reads it through the owner, so the owner is frozen
+for the whole loop. Nothing in the body can replace it under the loop:
+
+```hen
+for list^ -> sint x {
+    if x == 0 then grow(rsrc_share(list), 2 * n);    # -- compile error: list is frozen
+}
+```
+
 ### A pointer to a resource: ptrof
 
 `ptrof` on a resource is a [share](#borrowing-and-sharing) in the form of
@@ -449,6 +536,10 @@ show(rsrc_borrow(x));    # -- compile error: x is frozen while p is used
 use(p);
 show(rsrc_borrow(x));    # -- fine: p is done, and x has it again
 ```
+
+`ptrof` on a borrow or a share is a compile error: pass the borrow or
+share itself. Otherwise a write through the pointer could make it lend
+another resource.
 
 `ptrof` on a variable that holds no resource is a compile error. A
 procedure that makes a resource returns it, `%sint h = open_thing();`,
@@ -477,9 +568,6 @@ Resource<^void> buf = mem.alloc(64);
 `Resource` is what to use when the compiler cannot prove a rule: when a
 resource is moved on only some paths, moved out of an array by an index
 known only while running.
-
-An [`Anything`](high_level_types.md#anything-a-pointer-to-any-type) pointing
-at a resource, or at anything holding one, is a share, like `ptrof`.
 
 `Resource` and [`Pointer`](high_level_types.md#pointer) do different jobs,
 and combine:
@@ -525,8 +613,11 @@ Hen side:
 | C may or may not release it | `c_maybe(rsrc_share_releasable(h));` |
 | C keeps it | `c_keep(rsrc_leak(h));` |
 
-A borrow or a share given to a plain parameter passes the plain number,
-and the owner keeps the resource. Lending it that way is your promise
+A borrow or a share given to a plain parameter of a foreign procedure
+passes the plain number, and the owner keeps the resource. This is for
+foreign procedures only: given to a plain parameter of a Hen procedure, it
+is a compile error, since the procedure could keep the number
+([losing information](memory_safety.md#losses-that-are-never-allowed)). Lending it that way is your promise
 about what C does: with a borrow, that C does not change it; with a
 share, that C does not release it. `rsrc_release` and `rsrc_leak` give back
 the plain number they consume. Their mark exists only while compiling, so
@@ -594,5 +685,4 @@ use(b.owner.raw_ptr);
 - [Allocators](allocator.md) for heap memory.
 - [Working with C](foreign.md#resources-and-c) for examples of both ways
   to declare a C function.
-- [Macro Automations](automation.md#copying-and-moving) for resources inside an automation.
 :::

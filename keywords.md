@@ -37,7 +37,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `rsrc_release` | mark a resource as released, giving back its plain number | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_share` | lend a resource to one user, who can change it | [Resources](resources.md#borrowing-and-sharing) |
 | `rsrc_share_releasable` | lend a resource to a foreign procedure that may release it | [Resources](resources.md#when-c-may-or-may-not-release-it) |
-| `self` | inside an automation: its internal struct | [Macro Automations](automation.md#self) |
+| `rsrc_swap` | swap two resources, both staying full | [Resources](resources.md#arrays-and-structs) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Compile-Time Code](compile_time.md#asking-about-types) |
 | `struct` | group of members | [Structs](struct.md) |
@@ -85,7 +85,6 @@ A quick reference to every reserved word and symbol in this manual.
 | `%sint`, `%^void` | resource: must be released | [Resources](resources.md#marking-a-resource-) |
 | `Resource<T>` | resource with its state at runtime | [Resources](resources.md#runtime-state-resource) |
 | `Resource: x;`, `Var: x;` | re-declaration cast: the high-level type until the end of the scope | [Casting](cast.md#re-declaration-cast) |
-| `Anything` | pointer to a value of any type, checked while running | [High-Level Types](high_level_types.md#anything-a-pointer-to-any-type) |
 | `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
 
 ## Compiler instructions
@@ -108,13 +107,8 @@ A quick reference to every reserved word and symbol in this manual.
 | `# export label` | send labels out of the module, optionally under another name with `as` | [Compiler Instructions](compiler_instructions.md#export) |
 | `# run` | run code while compiling | [Compile-Time Code](compile_time.md#running-a-procedure-run) |
 | `# inherit` | place another struct's members inside this one | [Structs](struct.md#inheriting-a-struct) |
-| `# macro object` | object automation: data with its methods | [Macro Automations](automation.md#object-automations) |
-| `# macro procedure` | procedure automation: one name, several procedures | [Macro Automations](automation.md#procedure-automations) |
+| `# macro procedure` | procedure automation: one name, several procedures | [Procedure Automations](automation.md) |
 | `# macro allocator` | an allocator; work in progress | [Allocators](allocator.md) |
-| `# macro interface` | interface automation: the procedures an automation must have to be used through it | [Macro Automations](automation.md#interface-automations) |
-| `# .init`, `# .quit` | start and stop an automation | [Macro Automations](automation.md#starting-and-stopping) |
-| `# .method` | something an automation can call | [Macro Automations](automation.md#methods) |
-| `# .field` | a member reachable from outside | [Macro Automations](automation.md#data-is-private) |
 | `# .handler` | the procedure that does an allocator's job | [Allocators](allocator.md#handlers-what-does-the-work) |
 | `# .event` | what an allocator does when something happens | [Allocators](allocator.md#events-what-happens-when) |
 | `# .match` | how an enum compares its values | [Enums](enum.md#enums-of-other-types) |

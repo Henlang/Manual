@@ -78,20 +78,9 @@ Inherit
   `# inherit`. Nothing happens at runtime. See
   [Structs](struct.md#inheriting-a-struct).
 
-Automation
-: Glue code the compiler writes for you, declared with `# macro`. See
-  [Macro Automations](automation.md).
-
-Object automation
-: Data tied to the procedures that act on it, with how to start and stop
-  it. Declared with `# macro object`.
-
 Procedure automation
 : One name for several procedures with different parameters. Declared with
-  `# macro procedure`.
-
-Method
-: A procedure that is called on an object automation, as `value.method()`.
+  `# macro procedure`. See [Procedure Automations](automation.md).
 
 Destructuring
 : Taking a struct apart into separate variables, by order with `var { }` or
@@ -164,8 +153,8 @@ Owner, borrower
   [Borrowing and sharing](resources.md#borrowing-and-sharing).
 
 Allocator
-: An object automation that hands out memory and reacts to what happens to
-  it, through handlers and events. See [Allocators](allocator.md).
+: Something that hands out memory and reacts to what happens to it,
+  through handlers and events. Declared with `# macro allocator`. See [Allocators](allocator.md).
 
 Constant
 : A name bound with `as`: its value never changes. A pointer bound with

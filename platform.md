@@ -112,14 +112,9 @@ Instead of writing every option on the command line, list them in a
 **command file**, one per line, and give the file to the compiler:
 
 ```text
---project com.website.projectname
 --redefine sint=s064
 --redefine real=r032
 ```
-
-`--project` names the project. It is part of every
-[type id](high_level_types.md#how-a-type-is-recognised), so it must be
-unique.
 
 ```console
 hen @build.txt main.hen
