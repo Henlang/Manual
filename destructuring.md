@@ -90,6 +90,42 @@ large struct, every member before it has to be skipped. Use targeted
 destructuring instead.
 :::
 
+## Destructure swap
+
+Destructuring also assigns to variables that already exist. Every value on
+the right is read before anything on the left is written, so values can
+change places with no temporary variable:
+
+```hen
+{a, b} = {b, a};          # -- swap
+{a, b, c} = {b, c, a};    # -- rotate
+```
+
+- The left and the right have the same count.
+- Each place on the left has the same type as the value on the right.
+
+With [resources](resources.md), each resource moves into its new place.
+When the right is the same places as the left in another order, every
+place is full before and after, so it is allowed even with an index known
+only while the program runs:
+
+```hen
+{ports[i], ports[j]} = {ports[j], ports[i]};    # -- fine
+```
+
+- **A place named twice on the left** is a compile error. With indexes
+  known only while running, the program aborts if they match.
+- **A right side that is not the left in another order** is a warning for
+  plain values. For resources, a place on the left would be overwritten
+  while full: a compile error, or an abort when the indexes are known
+  only while running.
+
+```hen
+{a, a} = {b, c};                                # -- compile error: a twice
+{x, y} = {z, w};                                # -- warning: not a reordering
+{ports[i], ports[j]} = {ports[k], ports[l]};    # -- aborts unless it is a reordering
+```
+
 ## Targeted destructuring
 
 `var ${ }` picks members **by name**. Each variable names the member it

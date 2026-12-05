@@ -83,6 +83,19 @@ sint b = x[5];    # -- compile error: x has 5 elements, 0 to 4
 sint c = x[i];    # -- aborts if i is outside 0 to 4
 ```
 
+`@(.wrpi)` wraps the index round the length instead, as Python does for
+negative indexes, and as a ring buffer does past the end:
+
+```hen
+sint d = @(.wrpi) x[-1];    # -- 50: the last element
+sint e = @(.wrpi) x[7];     # -- 30: 7 wraps to 2
+sint f = @(.wrpi) x[-6];    # -- 50: -6 wraps to 4
+sint g = @(.wrpi) x[i];     # -- i known only while running: wrapped while running
+```
+
+An array of length zero has nothing to wrap to: a compile error when the
+length is known, an abort while running otherwise.
+
 ## Copying an array
 
 Assigning one array to another copies the elements, starting at index `0`.

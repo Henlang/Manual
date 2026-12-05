@@ -85,10 +85,11 @@ An error that is not handled is not ignored: the program
 ### Letting the compiler close it
 
 ```hen
-@(.auto_rel) %s032 f = fopen(path) try(Error e) { return e; };
+@(.auto_rel) %s032 f = fopen(path) try(Error e) { return e; };    # -- compile error: fclose can fail
 ```
 
-This is Hen's version of Rust's automatic close: `fclose` runs at the end
-of the scope where `f` was acquired, as if written there. Unlike Rust, a
-failed close is not thrown away. It is an error in that scope, and with no
-one to handle it, the program stops.
+This is Rust's automatic close, and Hen refuses it here. `.auto_rel`
+takes only a release that cannot fail, since an automatic release would
+have nowhere to send its error. `fclose` can fail, so it is called by
+hand, where its error is in front of you. A release that cannot fail,
+such as freeing memory, can be `.auto_rel`.

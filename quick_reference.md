@@ -82,12 +82,18 @@ if x == 5 {
 
 if c == 3 then b *= 4;    # -- single statement form
 
+label z::if ready {
+    sint w;
+    if ready { sint w = z.w; }    # -- a name is declared again only under a labelled scope
+}
+
 which x
 when 0 then foo();
 when 1, 2 then bar();
 else then;
 ```
 
+A name cannot be declared again where it is already visible, as in Zig.
 [Control Flow](control_flow.md)
 
 ## Loops and ranges
@@ -135,10 +141,21 @@ sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
 ```hen
 @(.volatile) u008 status;
 @(.auto_rel) %sint port = sopen();    # -- released at the end of the scope
+
+proc first as (^[4 sint] a) ^sint { ... }    # -- typeof: ... ^sint !(.from=a)
+move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);    # -- a name inside a call
 ```
 
-Attributes go in front of a declaration or expression. A boolean attribute
-alone, like `.volatile`, means `.volatile=true`.
+Attributes, `@( )`, go in front of a declaration or expression and say
+what a value is. A boolean attribute alone, like `.volatile`, means
+`.volatile=true`. A context, `!( )`, goes after a parameter or return type
+and says how a call relates its values: `.from`, `.nullcheck`,
+`.mem_alias`. The compiler fills in what it can; `typeof` shows it all.
+`!(.from)` is filled in from the body; where the compiler cannot tell, it
+is written: `!(.from=a)`, `!(.from={a, b})`, or `!(.from=_)` for none.
+`!:` names a value inside a call's arguments, for the others to use, in
+any order; it must be used, needs two or more parameters, and cannot form
+a cycle.
 [Attributes](attribute.md)
 
 ## Static arrays
@@ -148,10 +165,12 @@ alone, like `.volatile`, means `.volatile=true`.
 [10 sint] b = {1, 2, 3};     # -- the rest are 0
 [sint] c = {1, 2, 3};        # -- size counted: 3
 [10 sint] d = {.[4]=5};      # -- set one element
+sint e = @(.wrpi) a[-1];     # -- wraps: the last element
 ```
 
 Exactly `10 * sizeof(sint)` bytes. The compiler tracks the length while
-compiling, with nothing stored at runtime.
+compiling, with nothing stored at runtime. An index outside the array is a
+compile error, or an abort when known only while running.
 [Static Arrays](array.md)
 
 ## Pointers
@@ -167,7 +186,22 @@ py = 6;                 # -- x is now 6
 
 `^[? sint]` is an unknown length, `^void` is unknown memory, and
 `@(.trust) cast` tells the compiler what memory is.
-`ptr_offset(p, 1)` moves a pointer by one element.
+`ptr_offset(p, 1)` moves a pointer by one element; past the end, or
+misaligned, is an error. Nothing removes `.ro`. A pointer to a member of a
+`.pack` struct gets `.align` filled in, and is read safely.
+
+```hen
+^sint n;
+n^ = 1;                          # -- compile error: 0 is null
+^void m = c_alloc(64);           # -- from C: may be null
+if m == 0 { ptr_isnull(m); return; }
+ptr_notnull(m);                  # -- your word: now it can be dereferenced
+```
+
+A procedure declared with `!(.nullcheck)` checks its result instead. One
+mark per path; assigning the pointer again drops it, a copy carries it,
+a member can be marked, and a mark against what the compiler knows is a
+compile error.
 [Pointers](pointer.md)
 
 ## Resources and ownership
@@ -196,10 +230,29 @@ sclose(b);                         # -- released, exactly once
 
 `%` marks a resource, checked while compiling. Assigning and passing move
 it; every resource must be released, passed on or `rsrc_leak`ed. Many
-borrows, or one share.
-Where the compiler cannot work something out, `Resource: x;` makes `x` a
-`Resource<T>` until the end of the scope: it keeps the state while the
-program runs, a broken rule aborts, and it is cast back at the end.
+borrows, or one share. A share can lend borrows, and passing it on lends
+it until the call returns. `ptrof` and `ptr_offset` of an owner give a
+share, of a share a borrow: write access goes one level down. A borrow or
+share made from a parameter can be returned or yielded, tied to it with
+`!(.from)`; it never reaches a scope above its owner. Releasing or moving
+the owner ends its borrows: using one after is a compile error.
+`.auto_rel` takes only a release that cannot fail; on a container, it
+releases each member with its own `.rel_proc`.
+A container with a resource member is an implicit resource, `(%)Conn`.
+Each member is moved and lent on its own; the container is then partly
+moved or partly lent, and cannot be moved, lent or released as a whole.
+Where a resource's state depends on the path taken, the compiler keeps it
+as a `Resource<T>` while running, as long as the procedure needs; by its
+end, and before any way out, the state must be certain, or the type is
+written as `Resource`. Two resources swap with `{a, b} = {b, a};`.
+A coroutine's state is a container, and follows the same rules.
+
+```hen
+ResourceHandle<^Node> h = rsrc_handle(node);    # -- names node: only compared
+```
+
+A handle names a resource, to compare; nothing is read or changed through
+it, and it ends when the owner moves or releases.
 A foreign procedure is declared with plain types, where a borrow or share
 passes the plain number, or with Hen types, taken on trust. For one that
 may or may not release, lend with `rsrc_share_releasable(x)`, then call
@@ -216,9 +269,27 @@ may or may not release, lend with `rsrc_share_releasable(x)`, then call
 
 Low-level types are exactly their data and are checked while compiling.
 High-level types carry that information into the program and are checked
-while it runs too. Use them where code is exported. `Var` always infers the
-high-level type.
+while it runs too. Write them where a type is a contract: parameters,
+return values, module variables, a struct with a fixed layout, and a
+state still uncertain at the end of a procedure. Elsewhere the compiler
+casts up by itself where it must, struct members included; `typeof` shows
+`(Resource)<sint>`. `Var` always
+infers the high-level type.
 [High-Level Types](high_level_types.md)
+
+## Templates
+
+```hen
+proc twice as <T is not Resource> (T x) Pair<T> { return {x, x}; }
+proc scale as <T is {Integer, real} = sint> (T x) T { return x * 2; }
+
+type Numeric as ___hen_builtin_type_type_grouping { Integer, real };
+```
+
+`is` and `is not` limit a placeholder to types or groups. `Integer` is a
+group, and so is each high-level type: `Resource`, `Pointer`, `Array`,
+`Number`.
+[Templates](template.md)
 
 ## Casting
 

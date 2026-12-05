@@ -76,21 +76,69 @@ foo<.T=real>();
 foo<.K=real>();
 ```
 
-## Keeping resources out
+## Limiting a placeholder
 
-`as not Resource` says that a placeholder cannot be a
-[resource](resources.md), implicit ones and `Resource<T>` included. The
-error then shows at the call, not inside the template:
+`is` limits the types a placeholder accepts. A call with any other type is
+a compile error, at the call.
+
+| Written | Accepts |
+|---------|---------|
+| `<T>` | any type |
+| `<T is sint>` | only `sint` |
+| `<T is {sint, real}>` | only `sint` or `real` |
+| `<T is not sint>` | any type except `sint` |
+| `<T is not {sint, real}>` | any type except `sint` and `real` |
 
 ```hen
-proc twice as <type T as not Resource> (T x) Pair<T> { return {x, x}; }
+proc half as <T is {sint, real}> (T x) T { return x / 2; }
 
-twice(5);     # -- fine
-twice(fd);    # -- compile error here: fd is a resource
+half(4);       # -- fine
+half(true);    # -- compile error: bool is not sint or real
 ```
 
-Without it, a template that copies its placeholder fails inside, on the
-line that copies.
+`<T is sint>` accepts one type only. It is allowed, since generated code
+often fills in a template whose type is already known.
+
+A default must be one of the types the placeholder accepts:
+
+```hen
+proc foo as <T is {sint, real} = sint> () {}    # -- fine
+proc bar as <T is not sint = sint> () {}         # -- compile error
+```
+
+### Groups of types
+
+A group stands for many types at once, and is written where a type is:
+
+| Group | Holds |
+|-------|-------|
+| `Integer` | every integer type: `s008` to `u064`, `sint`, `uint` |
+
+Every [high-level type](high_level_types.md), named without `< >`, is a
+group too: it holds itself and the low-level types it stands for.
+
+| Group | Holds |
+|-------|-------|
+| `Resource` | every [resource](resources.md): `%` types, implicit ones, and `Resource<T>` |
+| `Pointer` | every pointer: `^T`, and `Pointer<T>` |
+| `Array` | every array: `[n T]`, and `Array<T>` |
+| `Number` | every number: the integers, the reals, and `Number<T>` |
+
+```hen
+proc twice as <T is not Resource> (T x) Pair<T> { return {x, x}; }
+proc scale as <T is {Integer, real}> (T x) T { return x * 2; }
+proc first as <T is Array> (T a) { ... }    # -- [4 sint], [n real], Array<sint>, ...
+```
+
+A group of your own is declared once with
+`___hen_builtin_type_type_grouping`, and used like the
+built-in ones:
+
+```hen
+type Numeric as ___hen_builtin_type_type_grouping { Integer, real };
+
+proc add as <T is Numeric> (T a, T b) T { return a + b; }
+```
 
 ## Templates elsewhere
 

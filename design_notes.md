@@ -45,7 +45,7 @@ The manual uses `.reduce` until this is confirmed.
 | larger to smaller | `cast`, checked in debug | `@intCast` checked; `@truncate` drops bits on purpose | `as` drops bits silently; `try_from` checks |
 | overflow, debug | abort | abort | abort |
 | overflow, release | unchecked (open) | undefined in ReleaseFast; abort in ReleaseSafe | wraps: defined |
-| wrapping on purpose | `@(.wrap) Number<u032>` | `+%` | `wrapping_add` |
+| wrapping on purpose | `@(.wrpv) Number<u032>` | `+%` | `wrapping_add` |
 | saturating | none | `+\|` | `saturating_add` |
 | division | toward zero | signed needs `@divTrunc` or `@divFloor` | toward zero |
 | divide by zero, compiler can see | compile error | compile error | compile error |
@@ -122,7 +122,7 @@ the same "no value twice" rule as integer ones.
 
 ### Nested procedures
 
-**Status:** Recommended
+**Status:** Settled
 
 **No capture.** A nested procedure cannot use the variables of the
 procedure around it; pass them as parameters. Capturing needs a hidden
@@ -310,8 +310,8 @@ its allocator, so freeing it with another is a compile error.
 
 ### Control flow and loops
 
-12. **Scope of an `if` block.** A block has its own scope and can shadow
-    outer variables. Should shadowing be allowed at all?
+12. **Settled.** No shadowing, as in Zig, except inside a scope named with
+    a label, where the outer name is reached as `z.x`.
 13. **`else then`.** Is `then` required after `else` in the single
     statement form, or optional?
 14. **`..=` with a custom step.** When the step skips over the end, does
@@ -367,70 +367,85 @@ each. Item numbers are the finding numbers plus 31.
 
 #### Pointers
 
-32. **`ptr_offset` past the end, or misaligned (F1).** Proposed: a compile
-    error on a known length, and the result keeps the remaining length; a
-    misaligned offset is a compile error unless the result is `^[d008]`.
-33. **Null from C (F2).** How is a pointer that comes from C tested, as
-    after `realloc`?
-34. **Settled (F3).** A pointer the compiler cannot prove was set cannot be
-    used; an empty one is a `Resource` or a `Pointer`.
+32. **Settled (F1).** `ptr_offset` past the end, or misaligned, is a
+    compile error or an abort; the result keeps the length left; a
+    `^[d008]` result is never misaligned. `.wrpi` wraps an index, as in
+    Python; `.wrap` became `.wrpv`. Open: the names.
+33. **Settled (F2).** `0` is null.
+34. **Settled (F3).** Dereferencing a pointer that is null, or may be, is a
+    compile error, unless the procedure it came from has `!(.nullcheck)`,
+    or every path marks it once with `ptr_notnull` or `ptr_isnull`. Marks
+    are your word; the compiler does not look for the test. No mark is
+    needed where the compiler knows: `ptrof`, `# address`.
 35. **Settled (F4).** A returned pointer lives no longer than what it came
-    from: read from the callee, or from `@(.from=x)`.
-36. **Settled (F5).** Pointer to integer needs `@(.reduce)`, and is a
-    compile error for read-only memory or a resource.
+    from: `!(.from=x)`, filled in from the body, written for a foreign
+    procedure.
+36. **Settled (F5).** Pointer to integer needs `@(.reduce)`; nothing
+    removes `.ro`, and a resource never becomes a plain number.
 37. **Settled (F6).** A pointer to a local cannot be yielded, as it cannot
     be returned.
 
 #### Owning resources
 
-38. **The loop rule (F7).** "Moving a resource declared outside a loop is a
-    compile error" rejects a resource moved and filled again in the same
-    pass. Proposed: the same state at the end of each pass as at the
-    start, proven while compiling.
-39. **Choosing between two resources (F8).** `if fast then a else b` needs
-    each branch to release the other. Fine, or a shorter form?
-40. **Grammar: `>>` (F9).** In `Resource<Pointer<sint>>`, read `>>` as two
-    closing brackets inside template brackets, as C++ does since 2011?
+38. **Settled (F7).** A resource moved in a loop is fine if it is filled
+    again before its next use.
+39. **Settled (F8).** `if fast then set a else set b` works: an uncertain
+    block, cast up to `Resource` by the compiler.
+40. **Settled (F9).** Hen has no shift operators, so `>>` is always two
+    closing brackets.
 41. **Settled (F10).** A cast of a resource moves it; never a plain number;
     dropping a member that holds a resource is a compile error.
 42. **Settled (F11).** A `defer` is checked as if written at each exit.
 43. **Settled (F12).** `.auto_rel` takes only a `.rel_proc` that cannot
     return an error; a release that can fail is called by hand.
-44. **Settled (F13).** `<type T as not Resource>`: the error shows at the
-    call.
+44. **Settled (F13).** Holds as it is. Template limits came out of it:
+    `<T is {sint, real}>`, `<T is not Resource>`, groups such as
+    `Integer`, and
+    `type Numeric as ___hen_builtin_type_type_grouping { ... };`.
 
 #### Lending
 
 45. **Settled (F14).** The auto-cast to a plain number is for foreign
     procedures only.
-46. **Settled (F15).** Arguments are worked out before the call.
+46. **Settled (F15).** Arguments are worked out before the call. A share
+    can lend with borrows; a share and its borrow in one call need
+    `!(.mem_alias)` on the procedure. Passing a share on is like moving an
+    owner, but only until the call returns and its result is unused. A
+    borrow or share made from a parameter can be returned or yielded,
+    never above its owner.
 47. **Settled (F16).** A result made from something lent depends on its
-    owner: read from the procedure's body, or from `@(.from=m)`.
+    owner, with `!(.from=m)`: filled in when the compiler can tell, left
+    out when it is tied to nothing, a compile error when it cannot tell.
+    `!(.from=_)` says "tied to nothing". It cannot reach above what it
+    was built from.
 48. **Settled (F17).** A `for` over a resource freezes the owner for the
     loop.
-49. **Settled (F18).** `ptrof` on a borrow or a share is a compile error.
+49. **Settled (F18).** `ptrof` and `ptr_offset` of an owner give a share,
+    of a share or a borrow a borrow: write access goes one level down. A
+    pointer from `ptrof` on a resource cannot be re-assigned. C APIs that
+    do not fit are wrapped, stepping out of tracking only inside.
 50. **Settled (F19).** `.borrow` and `.share` do not make a signature
     different.
 
 #### Containers
 
-51. **Pointers to packed members (F20).** A compile error, as for a bit
-    field, or the pointer keeps the struct's alignment?
-52. **`.rel_proc` on a struct type (F21).** `.auto_rel` is how a struct
-    cleans up, but `.rel_proc` goes on every variable. Allow it on the
-    type declaration?
-53. **Lending one member (F22).** Does it freeze only that member?
-    Proposed: yes, while compiling.
-54. **The `for` rule and members (F23).** Does releasing `a[i].fd` in a
-    `for` over every index count? Proposed: yes.
-55. **A pointer to part of a resource (F24).** Proposed: a share of the
-    whole container.
+51. **Settled (F20).** A pointer to a packed member gets `.align`, filled
+    in and never removed; the compiler reads and writes it safely.
+52. **Settled (F21).** `.auto_rel` on a container: the type's own
+    `.rel_proc`, else each member's, the last first; a member with none is
+    released by hand, or a compile error; no resources, nothing runs.
+53. **Settled (F22).** Each member is lent on its own; the container is
+    partly lent, and cannot be moved, lent or released as a whole.
+54. **Settled (F23).** The `for` rule covers a member of each element;
+    F26's partly-moved rules apply.
+55. **Settled (F24).** A pointer to a member is a share of that member;
+    the container is partly lent.
 56. **Settled (F25).** A struct cannot hold a pointer into itself.
 57. **Settled (F26).** A member can move out, leaving the container partly
     moved; it must be filled again before the container is used, moved,
     lent or released, and through a share before the procedure returns.
-58. **Settled (F27).** `rsrc_swap(a[i], a[j])`, which always leaves both
-    full.
+58. **Settled (F27).** The destructure swap,
+    `{a[i], a[j]} = {a[j], a[i]};`, which always leaves both full.
 59. **Settled (F28).** Freeing a container that still holds a resource is a
     compile error; an abort for a `Resource`.
 60. **Settled (F29).** The union ban covers implicit resources, at any
@@ -438,37 +453,153 @@ each. Item numbers are the finding numbers plus 31.
 
 #### Data structures
 
-61. **Vectors of resources (F30).** "The first `used` elements are full",
-    followed while compiling, a built-in vector, or `Resource` per
-    element?
-62. **A pointer into heap memory that owns nothing (F31).** Parent links
-    and doubly linked lists. Add an unchecked pointer, a checked handle,
-    or keep indexes?
-63. **`Resource<^T>` at no cost (F32).** Keep its state in the pointer, null
-    for released, as Rust does for `Option<Box<T>>`?
+61. **Settled (F30).** The automatic cast lasts as long as the procedure
+    needs, and covers struct members in the struct's body. A state still
+    uncertain at the end of the procedure is a compile error: write the
+    high-level type.
+62. **Settled (F31).** `rsrc_handle` gives a `ResourceHandle<T>`, from an
+    owner, share or borrow, low-level or high-level: names the owner's
+    place, ended by a move or release. Only compared: nothing is read or
+    changed through a handle, and there is no borrow, share or cast from
+    one. Children are
+    returned, and the owner adds them. High-level only.
+63. **Settled (F32).** `Resource` keeps its state apart from the
+    pointer; null is not "released". The compiler may store it more
+    cheaply where it makes sense.
+
+#### Edge cases
+
+64. **Settled (F33).** An assignment drops a null mark.
+65. **Settled (F34).** A copy carries the mark, until either is assigned
+    again.
+66. **Settled (F35).** A member can be marked, until it, or anything
+    holding it, is written.
+67. **Settled (F36).** A borrow or share across a `yield` is fine when
+    the coroutine's state lives no higher than the owner; global state
+    cannot hold one.
+68. **Settled (F37).** Lending an uncertain resource: the automatic cast
+    applies, checked while running; or settle it by hand first.
+69. **Settled (F38).** Uncertainty is settled before returning an error.
+70. **Settled (F39).** A place named twice in a swap: a compile error, or
+    an abort when runtime indexes match.
+71. **Settled (F40).** A swap that is not a reordering: a warning for
+    plain values; for resources, a compile error or an abort.
+72. **Settled (F41).** A parameter context variable, `!: s = ...`, must be
+    used.
+73. **Settled (F42).** Only in a call with two or more parameters.
+74. **Settled (F43).** In any order; the compiler works out dependencies
+    first, and a cycle is a compile error.
+75. **Settled (F44).** `!(.from)` passes through each call.
+76. **Settled (F45).** `.mem_alias` works with a borrow from `ptr_offset`.
+
+77. **Settled (F46).** A result from one of several parameters:
+    `!(.from={a, b})`, filled in.
+78. **Settled (F47).** An uncertain member is cast up in the struct's
+    body; a fixed layout has it written.
+79. **Settled (F48).** A coroutine's state is a container: what it may
+    still hold where it ends is `.auto_rel`, or a compile error, unless it
+    has provably finished.
+80. **Settled (F49).** A mark against what the compiler knows is a
+    compile error.
+81. **Settled (F50).** `.wrpi` on a length of zero: a compile error when
+    known, an abort while running.
+82. **Settled (F51).** A parameter context variable holding a resource
+    must hand it to an argument, or it is still held when the call ends.
+83. **Settled (F52).** A parameter context variable follows the scope
+    rule: no name already visible.
+84. **Settled (F53).** It follows the move rules.
+85. **Settled (F54).** `defer` on an uncertain resource needs
+    `if rsrc_active(x)`.
+86. **Settled (F55).** A returned share keeps the share it came from dead
+    while it is used.
+87. **Settled (F56).** Procedures that call each other: `.from` filled in
+    if the compiler can tell, written if not.
+88. **Settled (F57).** A swap keeps every type, `.ro` included.
+
+### From the showcase
+
+Code people write, in Hen: [Showcase](samples/showcase.md). Item numbers
+are the finding numbers plus 31.
+
+89. **Settled (F58).** A growable vector holds: only a share replaces the
+    block, and a borrow into it blocks the share.
+90. **Settled (F59).** A ring buffer holds with `.wrpi`.
+91. **Settled (F60).** A hash map of resources holds, with `Resource`
+    slots.
+92. **A cursor deep in a list (F61).** Should a share pass a share of its
+    own member down a call, dead until it returns, as Rust's reborrow?
+93. **A doubly linked list (F62).** Unlinking from the middle walks from
+    the head, since nothing is reached through a handle. Fine, or does it
+    need more?
+94. **An intrusive list (F63).** No safe form; only by leaving the rules.
+    Needed in pure Hen?
+95. **An arena (F64).** Pieces are borrows, and the arena stays lent.
+    Split a share into parts that do not overlap?
+96. **An interface with a `^void` self (F65).** Erasing a resource's type
+    loses the lending rules. Needed, and in what form?
+97. **Lending on a procedure pointer type (F66).** Proposed: written in
+    the type, as for a foreign procedure.
+98. **Settled (F67).** A sort with a callback holds, with a template.
+99. **Settled (F68).** A tagged union is branched on with `is`, `if` and
+    `which`.
+100. **Resources in a tagged union (F69).** Proposed: allowed in a tagged
+    union; writing over a full one is a compile error or an abort.
+101. **Every value in a `which` (F70).** Proposed: over an enum or a
+    tagged union, with no `else`, a missing value or member is a compile
+    error.
+102. **Settled (F71).** The `goto` cleanup chain is `.auto_rel`.
+103. **A `defer` only on an error (F72).** Works today with a resource
+    token and `rsrc_leak`; a shorter form?
+104. **Settled (F73).** A lock guard holds, with `.auto_rel` and
+    `!(.from)`.
+105. **Settled (F74).** A tokenizer as a coroutine holds.
+106. **Settled (F75).** A device register holds, with bit fields and
+    `.volatile`.
+107. **Settled (F76).** A packed network header holds, with `.pack` and
+    `.align`.
+108. **Bit tricks (F77).** Bitwise symbols; and whether `asm.shr` keeps
+    the sign.
+109. **Flags in a resource pointer (F78).** Proposed: `@(.tag_bits=n)`,
+    with the compiler doing the masking.
+110. **Settled (F79).** Duff's device is not needed: no fall-through, and
+    the compiler unrolls.
+111. **String literals as arguments (F80).** Proposed: a literal passed to
+    `@(.ro) ^[? data]` points into the binary.
+
+112. **Contracts (F81).** C3's `@require` and `@ensure`. Proposed: a
+    context, `!(.require=len > 0)`.
+113. **Distinct types (F82).** `type X as Y` is a new name. Proposed:
+    `@(.distinct)`, mixed only through a cast.
+114. **A scoped temporary allocator (F83).** C3's `@pool`. Open with
+    attaching a variable to an allocator, and F64.
+115. **A `for` over resources (F84).** Proposed: each element moved by
+    default; `@(.borrow)` or `@(.share)` on the variable to lend.
+116. **Settled (F85).** C3's bit structs are Hen's bit fields.
+117. **Settled (F86).** C3's `?? 0` is `try 0`.
+118. **Settled (F87).** A swap macro is the destructure swap.
 
 ### Automations
 
-64. **Procedure automations and kinds.** Can the procedures behind one
+119. **Procedure automations and kinds.** Can the procedures behind one
     name be of different kinds, one `@(.pure)` and one regular?
 
 ### Allocators
 
-65. **`# macro allocator`.** What goes inside it, and how a new allocator
+120. **`# macro allocator`.** What goes inside it, and how a new allocator
     reuses a built-in one.
-66. **`# .event overflow # error;`** A compile error when the compiler can
+121. **`# .event overflow # error;`** A compile error when the compiler can
     see the overflow, or an abort while the program runs?
-67. **Attaching a variable to an allocator.** `@(.allocator=heap)`, or
+122. **Attaching a variable to an allocator.** `@(.allocator=heap)`, or
     another spelling?
-68. **Allocator events in release builds.** Always run, since they are
+123. **Allocator events in release builds.** Always run, since they are
     behaviour the programmer asked for?
 
 ### Foreign procedures
 
-69. **Exporting a template.** C has no templates. One exported label for
+124. **Exporting a template.** C has no templates. One exported label for
     each type it is used with? With `as`, the name could be given:
     `# export label twice<sint> as twice_sint;`.
-70. **Exporting a coroutine.** Allowed, with its state hidden in a
+125. **Exporting a coroutine.** Allowed, with its state hidden in a
     generated struct, or a compile error?
 
 ## Changes
@@ -494,7 +625,19 @@ current language.
 | `rsrc_release` giving nothing back | gives back the plain number |
 | foreign procedures with plain types only; "C may release" through `Resource` | plain or Hen types; `rsrc_share_releasable` |
 | `!(.out)`, out-parameters for resources | a procedure returns the resource |
-| `@(.wrap) u008`, `Integer<T>` | `@(.wrap) Number<u008>` |
+| `@(.wrap) u008`, `Integer<T>` | `@(.wrpv) Number<u008>` |
+| `.wrap` | `.wrpv`, wrap a value; `.wrpi`, wrap an index |
+| no null; a pointer must be set | `0` is null; `!(.nullcheck)`, `ptr_notnull` and `ptr_isnull` |
+| `@(.from=x)` on a return type, for what a result depends on | `!(.from=x)`, a context |
+| `.from` on a cast, the type passed through | `.interm` |
+| `Resource: x;` for a resource moved on some paths | nothing: the compiler casts up in uncertain blocks |
+| a block may shadow an outer variable | a name cannot be declared again where it is visible, except in a scope named with a label |
+| `Type: x;`, the re-declaration cast | nothing: the compiler casts up in uncertain blocks |
+| `rsrc_swap(a, b)` | the destructure swap, `{a, b} = {b, a};` |
+| `typeof` shows `%Foo` for an implicit resource | `(%)Foo`, and `(Resource)<Foo>` |
+| the automatic cast ends with the scope | it lasts as long as needed, up to the end of the procedure; struct members in the struct's body |
+| only owners are returned | a borrow or share made from a parameter can be returned or yielded, tied with `!(.from)` |
+| `<T as not Resource>` | `<T is not Resource>`, and `is` for every template limit |
 | `macro foo();` | `# run foo();` |
 | `macro if`, `# run if`, `# import if` | `# code` |
 | `# code c { ... }`, `# code c then ...` | `` # code c `...`; `` |
@@ -506,7 +649,7 @@ current language.
 | `__varg` | `varg` |
 | automatic dereference by default, `p:`, `ptrval`, `:=`, `:as` | `p^`; automatic only when declared `^sint p^` |
 | `offset` | `ptr_offset`, always a pointer, counting in elements |
-| `.type="bitcasting"`, `.from="data"` | `@(.bits)`, `.from=d032` |
+| `.type="bitcasting"`, `.from="data"` | `@(.bits)`, `.interm=d032` |
 | struct mapping without an attribute | `@(.map) cast` |
 | `# automation`, "Automations", "interface" | `# macro object`, "Macro Automations", "interface automation" |
 | `SELF` | `self`, a keyword |

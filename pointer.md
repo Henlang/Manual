@@ -149,6 +149,16 @@ through this pointer.
 @(.ro) ^sint g as ptrof(x);     # -- and here, x cannot be changed through g
 ```
 
+Nothing removes `.ro`: not an assignment, not a cast, not `.reduce`. A
+pointer into read-only memory is read-only whether or not `.ro` is
+written; the compiler fills it in:
+
+```hen
+@(.ro) ^void p = @(.direct) ptrof("Hello");    # -- read-only, written out
+^void q = @(.direct) ptrof("Hello");           # -- read-only all the same
+^sint w = @(.reduce) cast(q);                  # -- still read-only
+```
+
 ## Typed pointers
 
 The compiler tracks what a pointer points to, so it knows which conversions
@@ -336,10 +346,10 @@ proc bad as () ^sint {
 
 A pointer that a procedure returns, made from a pointer it was given,
 lives no longer than what that pointer points at. The compiler finds this
-by reading the procedure's body:
+in the body, and fills in [`!(.from)`](resources.md#what-a-result-depends-on):
 
 ```hen
-proc first as (^[4 sint] a) ^sint { return ptrof(a^[0]); }
+proc first as (^[4 sint] a) ^sint !(.from=a) { return ptrof(a^[0]); }
 
 proc bad as () ^sint {
     [4 sint] nums;
@@ -347,8 +357,6 @@ proc bad as () ^sint {
 }
 ```
 
-A foreign procedure says it with
-[`.from`](resources.md#what-a-result-depends-on).
 
 A struct cannot hold a pointer into itself. A copy of the struct would
 still point at the original:
@@ -362,22 +370,93 @@ p.cur = ptrof(p.text[0]);    # -- compile error: points into p
 
 Keep an index instead, `u064 cur;`.
 
-## A pointer must be set
+## Null
 
-Every variable starts at zero, so a pointer that was never set is a
-null pointer in all but name. Using a pointer the compiler cannot prove
-was set is a compile error:
+`0` is null. Every variable starts at zero, so a pointer that was never
+set is null too. Dereferencing a pointer the compiler knows is null is a
+compile error. Only dereferencing is checked: passing, comparing or
+storing a null pointer is fine.
 
 ```hen
 ^sint p;
-if ready then p = ptrof(x);
-p^ = 5;                      # -- compile error: p may never have been set
+p^ = 5;                      # -- compile error: p is null
+
+^sint q = ptrof(x);
+q^ = 5;                      # -- fine: q is set
 ```
 
-A pointer that may be empty is a
-[`Resource`](resources.md#runtime-state-resource) or a
-[`Pointer`](high_level_types.md#pointer), which keep that state while the
-program runs.
+A pointer the compiler knows is not null needs nothing: one from
+`ptrof`, from a [`# address`](#pointing-at-a-fixed-address) other than
+`0`, or from a procedure whose body it can read.
+
+A pointer that **may** be null, such as one that comes from C, is
+**unknown**. Dereferencing it is a compile error. There are two ways to use
+it, and a mark is needed only without the first:
+
+- **`!(.nullcheck)`** on the return value of a procedure: the
+  compiler checks the result as it comes back, and the program
+  [aborts](error_handling.md#aborts) if it is null.
+- **A mark.** `ptr_notnull(p)` marks `p` as not null, and `ptr_isnull(p)`
+  as null. A mark is your word, as `rsrc_acquire` is: the compiler does
+  not look for the test that led to it. You write the test, the compiler
+  keeps track of the answer.
+
+```hen
+# import label "getenv": proc getenv as (@(.ro) ^[data] name) @(.ro) ^[data];
+# import label "malloc": proc c_alloc as (u064 n) ^void !(.nullcheck);
+
+^void m = c_alloc(64);       # -- checked: aborts if null
+
+@(.ro) ^[data] home = getenv("HOME");
+home^[0];                    # -- compile error: home is unknown
+
+if home == 0 {
+    ptr_isnull(home);
+    home^[0];                # -- compile error: marked null
+} else {
+    ptr_notnull(home);
+    home^[0];                # -- fine
+}
+```
+
+Each path marks the pointer once. A second mark on the same path is a
+compile error, and so is dereferencing the pointer anywhere after
+`ptr_isnull`; using it in any other way is fine. After the paths meet,
+the marks decide:
+
+| The paths say | Dereferencing the pointer after them |
+|---------------|----------------------------------|
+| all `ptr_notnull` | fine |
+| all `ptr_isnull` | compile error |
+| some of each, or a path with no mark | compile error: still unknown |
+
+```hen
+if home == 0 {
+    ptr_isnull(home);
+    return;                  # -- this path ends here
+}
+ptr_notnull(home);
+home^[0];                    # -- fine: the only path left says not null
+```
+
+How long a mark lasts:
+
+- **Assigning the pointer again drops its mark.** The new value is known,
+  as from `ptrof`, or unknown again and needs a mark of its own.
+- **A copy carries the mark,** until either is assigned again.
+- **A member can be marked,** `ptr_notnull(n^.next)`. The mark lasts until
+  the member, or anything holding it, is written.
+- **A mark is for what the compiler cannot know.** One that contradicts
+  what it does know is a compile error.
+
+```hen
+ptr_notnull(m);
+^void q = m;              # -- q is marked too
+m = c_find();             # -- m is unknown again; q keeps its mark
+
+^sint p;
+ptr_notnull(p);           # -- compile error: p is null, and the compiler knows it
+```
 
 ## Pointer to a pointer
 
@@ -433,6 +512,60 @@ pointer to read the data from a different start:
 ```
 
 To read one element, index the array: `s[1]`.
+
+### Past the end, and misaligned
+
+When the length is known, `ptr_offset` past the end is an error: a compile
+error when the offset is known, an abort when it is known only while the
+program runs. The result
+keeps the length that is left:
+
+```hen
+[5 sint] a;
+^[2 sint] r = ptr_offset(a, 3);    # -- two elements left
+^sint q = ptr_offset(a, 7);        # -- compile error: past the end
+^sint w = @(.wrpi) ptr_offset(a, 7);     # -- wraps to element 2
+^sint z = @(.wrpi) ptr_offset(a, -1);    # -- the last element
+```
+
+The wrap is worked out while compiling when the offset is known, and
+while running otherwise: the compiler inserts it.
+`.wrpi` needs the length, so it is a compile error on a pointer whose
+length is not known. A length of zero has nothing to wrap to: a compile
+error when it is known, an abort while running otherwise.
+
+Every type has an **alignment**: its address must be a multiple of it. A
+`sint` of 8 bytes sits at an address divisible by 8. An offset counted in
+the element type always keeps that. One counted in a smaller unit, such as
+`<d008>`, may not, and reading a `sint` from a misaligned address is slow
+on some CPUs and crashes others. A misaligned result is an error in the
+same way, unless the result is a `^[d008]`,
+since bytes can sit anywhere:
+
+```hen
+^[sint] m = ptr_offset<d008>(a, 3);     # -- compile error: 3 bytes in, misaligned
+^[d008] b = ptr_offset<d008>(a, 3);     # -- fine: bytes
+^[sint] n = ptr_offset<d008>(a, 8);     # -- fine: one sint further
+```
+
+A pointer to a member of a [packed](struct.md#packing-and-alignment)
+struct may be misaligned too. Here the compiler fills in `.align` on the
+pointer, and reads and writes through it in a way that is safe on every
+CPU:
+
+```hen
+@(.pack) struct { u008 tag; s064 value; } m;
+^s064 v = ptrof(m.value);    # -- typeof(v): @(.align=1) ^s064
+v^ = 1;                      # -- fine: written safely
+```
+
+On x86-64 and ARM64 this is the same instruction as for any `s064`. On a
+CPU that needs alignment, it becomes byte reads and writes.
+
+Like `.ro`, nothing removes `.align`. Passing `v` where a plain `^s064` is
+expected is a compile error, since that code would read it as aligned. An
+atomic operation through it is a compile error too. To pass the value on,
+copy it out: `s064 x = m.value;`.
 
 :::{note}
 `ptr_offset` gives an address. The byte distance to a member is

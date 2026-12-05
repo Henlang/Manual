@@ -234,7 +234,7 @@ proc fopen as (@(.ro) ^[data] path) @(.rel_proc=sclose) %s032 &Error {
 }
 ```
 
-The same goes for `malloc`, which returns null when memory runs out.
+The same goes for `malloc`, which returns null when memory runs out: check it, or declare it with [`!(.nullcheck)`](pointer.md#null).
 
 ### When C may or may not release it
 

@@ -47,12 +47,6 @@ Equivalent types
 : A low-level type and its high-level equivalent. The compiler converts
   between them automatically.
 
-Re-declaration cast
-: `Resource: x;` or `Var: x;`: the same variable as its high-level type
-  until the end of the scope, cast back automatically. Only ever goes up
-  to the high-level type, never down. See
-  [Casting](cast.md#re-declaration-cast).
-
 Initializer
 : A type's name and braces, `sint{5}`: a value of that type made from what
   is in the braces. With one value of a related type, it converts it, like
@@ -70,7 +64,7 @@ Bit field
 
 Wrap
 : On overflow, carry on from the other end of the type's range. Asked for
-  on a `Number` with `@(.wrap)`. See
+  on a `Number` with `@(.wrpv)`. See
   [Operators](operator.md#integer-overflow).
 
 Inherit

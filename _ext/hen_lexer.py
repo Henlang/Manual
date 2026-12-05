@@ -26,7 +26,7 @@ from pygments.token import (
 __all__ = ['HenLexer']
 
 # Control flow and block structure.
-KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
+KEYWORDS = ('if', 'then', 'else', 'struct', 'union', '___hen_builtin_type_type_grouping', 'enum', 'proc', 'return',
             'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set',
             'for', 'loop', 'break', 'continue', 'label', 'goto')
 
@@ -34,9 +34,9 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow', 'rsrc_share_releasable', 'rsrc_share', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active', 'rsrc_swap',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow', 'rsrc_share_releasable', 'rsrc_share', 'rsrc_handle', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
-                  'ptr_offset')
+                  'ptr_offset', 'ptr_notnull', 'ptr_isnull')
 
 CONSTANTS = ('true', 'false')
 
@@ -53,7 +53,7 @@ TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
 HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error',
-                    'Resource', 'Number')
+                    'ResourceHandle', 'Resource', 'Number')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
@@ -106,6 +106,7 @@ class HenLexer(RegexLexer):
 
             # -- attributes: @(.volatile, .free="sfree") ------------------
             (r'@\(', Name.Decorator, 'attribute'),
+            (r'!\(', Name.Decorator, 'attribute'),     # context: !(.from=x)
 
             # -- literals ---------------------------------------------------
             # Block forms first: \r""" and \f""" before \r" and \f".
@@ -152,7 +153,8 @@ class HenLexer(RegexLexer):
             (r'\$(?=\{)', Punctuation),       # var ${ }: targeted destructuring
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
-            (r'!=|[-+*/%&|^~<>=]=?|<<=?|>>=?', Operator),   # a lone ! is not an operator
+            (r'!:', Punctuation),                       # parameter context variable
+            (r'!=|[-+*/%&|^~<>=]=?', Operator),   # a lone ! is not an operator
             (r"[{}()\[\];,.:?']", Punctuation),     # ' divides the parts of a loop
         ],
 

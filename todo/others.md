@@ -70,16 +70,8 @@ test is an error or an abort.
 
 ## Parameter and return context
 
-Extra information on a parameter or the return value, apart from its
-attributes:
-
-```text
-proc foo as (sint a !(.in)) sint !(.out) {}
-```
-
-Open: what goes in it, how it differs from `@( )`, and the spelling. `!`
-is free since negation is `not` only; `!(.out)` once meant an
-out-parameter for a resource.
+`!( )` is now in the book as a [context](../attribute.md#context), with
+`.from` and `.nullcheck`. Open: what else goes in it.
 
 ## Redesigning `# code`
 

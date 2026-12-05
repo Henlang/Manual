@@ -6,6 +6,7 @@ A quick reference to every reserved word and symbol in this manual.
 
 | Keyword | Used for | See |
 |---------|----------|-----|
+| `___hen_builtin_type_type_grouping` | declare a named group of types, for template limits | [Templates](template.md#groups-of-types) |
 | `alignof` | alignment of a type | [Compile-Time Code](compile_time.md#asking-about-types) |
 | `and`    | both conditions | [Operators](operator.md#logic) |
 | `as` | bind a constant, name a module | [Variables and Constants](variable.md#constants) |
@@ -20,24 +21,26 @@ A quick reference to every reserved word and symbol in this manual.
 | `for`    | loop over a range or an array | [Loops](loop.md#for) |
 | `goto`   | jump to a label | [Loops](loop.md#labels) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
-| `is`, `is not` | test the kind or type of a name; `x is _` tests that it exists | [Compile-Time Code](compile_time.md#testing-names-is) |
+| `is`, `is not` | test the kind or type of a name; `x is _` tests that it exists; limit a template placeholder | [Compile-Time Code](compile_time.md#testing-names-is), [Templates](template.md#limiting-a-placeholder) |
 | `label`  | name a place, a loop or a block | [Loops](loop.md#labels) |
 | `loop`   | loop while a condition holds, or forever | [Loops](loop.md#loop) |
 | `not` | negate a condition | [Operators](operator.md#logic) |
 | `offsetof` | byte offset of a member or element | [Compile-Time Code](compile_time.md#offsetof) |
 | `or`     | either condition; in an enum, join a label and a literal | [Enums](enum.md#labels-and-literals-together) |
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
+| `ptr_isnull` | mark a pointer as null, on your word | [Pointers](pointer.md#null) |
+| `ptr_notnull` | mark a pointer as not null, on your word | [Pointers](pointer.md#null) |
 | `ptr_offset` | move a pointer, or point into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `rsrc_acquire` | mark a number as a new resource | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_active` | whether a name holds a resource | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_borrow` | lend a resource to any number of readers | [Resources](resources.md#borrowing-and-sharing) |
+| `rsrc_handle` | name a resource, to compare; nothing is read or changed through it | [Resources](resources.md#handles) |
 | `rsrc_leak` | mark a resource as never released, on purpose | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_release` | mark a resource as released, giving back its plain number | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_share` | lend a resource to one user, who can change it | [Resources](resources.md#borrowing-and-sharing) |
 | `rsrc_share_releasable` | lend a resource to a foreign procedure that may release it | [Resources](resources.md#when-c-may-or-may-not-release-it) |
-| `rsrc_swap` | swap two resources, both staying full | [Resources](resources.md#arrays-and-structs) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Compile-Time Code](compile_time.md#asking-about-types) |
 | `struct` | group of members | [Structs](struct.md) |
@@ -84,7 +87,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
 | `%sint`, `%^void` | resource: must be released | [Resources](resources.md#marking-a-resource-) |
 | `Resource<T>` | resource with its state at runtime | [Resources](resources.md#runtime-state-resource) |
-| `Resource: x;`, `Var: x;` | re-declaration cast: the high-level type until the end of the scope | [Casting](cast.md#re-declaration-cast) |
+| `ResourceHandle<T>` | a handle: names a resource | [Resources](resources.md#handles) |
 | `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
 
 ## Compiler instructions
@@ -130,6 +133,8 @@ A quick reference to every reserved word and symbol in this manual.
 | `::` | attach a label to a loop or block | [Loops](loop.md#naming-a-loop) |
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |
+| `!( )` | context, after a parameter or return type | [Attributes](attribute.md#context) |
+| `!: s = ...` | parameter context variable: a name inside a call | [Procedures](procedure.md#naming-a-value-inside-a-call) |
 | `void{_}` | uninitialized value | [Variables](variable.md#uninitialized-variables) |
 | `0x` `0b` `0o` `0u` | number prefixes | [Literals](literal.md) |
 | `0c"A"`, `0c(s008)"AB"` | text as numbers | [Literals](literal.md#text-as-numbers-0c) |

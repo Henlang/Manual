@@ -261,7 +261,7 @@ way the hardware does, ask a `Number` for it. Hashes, checksums and
 counters that go round need this:
 
 ```hen
-@(.wrap) Number<u008> counter;    # -- 255 + 1 is 0, in every build
+@(.wrpv) Number<u008> counter;    # -- 255 + 1 is 0, in every build
 ```
 
 A plain integer cannot wrap on purpose: in a debug build, its overflow

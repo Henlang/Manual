@@ -63,24 +63,44 @@ to braces. Indenting a second line under `then` does not make it part of the
 ### Scope
 
 A block has its own scope. A variable declared inside it is gone after the
-closing brace, and it can shadow an outer variable of the same name:
+closing brace.
+
+As in Zig, a name cannot be declared again inside a scope where it is
+already visible, nested blocks and nested procedures included. Two `x`
+that cannot be told apart are a compile error:
 
 ```hen
-sint z = 0;
-
-if x < 20 {
-    sint z = 25;    # -- a new z, visible only inside this block
+if ready {
+    sint x;
+    if ready {
+        sint x;      # -- compile error: the same name as the x above
+    }
 }
 
-# -- here z is still 0
+proc foo as () {
+    sint x;
+    () {
+        sint x;      # -- compile error
+    }
+}
 ```
 
-:::{admonition} Design note
-:class: design
+A scope named with a [label](loop.md#labels) can be told apart from the
+one inside it, so there the inner name may be used again, as in C. The
+outer one is reached through the label:
 
-Scope and shadowing for `if` blocks are assumed from an early draft and have
-not been confirmed. See [Design Notes](design_notes.md#control-flow-and-loops).
-:::
+```hen
+label z::if ready {
+    sint x;
+    if ready {
+        sint x = z.x;    # -- fine: z.x is the outer x
+    }
+}
+```
+
+A [nested procedure](procedure.md#nested-procedures) cannot reach the
+variables of the procedure around it at all, so its names never clash with
+them.
 
 ## which and when
 

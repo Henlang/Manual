@@ -39,14 +39,14 @@ Each attribute is explained on the page for its topic.
 | `.register` | boolean | Ask for the variable to be kept in a CPU register. |
 | `.ro` | boolean | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
 | `.direct` | boolean | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
-| `.wrap` | boolean | On a `Number` of an integer type: [wrap on overflow](operator.md#integer-overflow) instead of aborting. |
+| `.wrpv` | boolean | Wrap a value: on a `Number` of an integer type, [wrap on overflow](operator.md#integer-overflow) instead of aborting. |
+| `.wrpi` | boolean | Wrap an index: on an [array index](array.md#reading-elements) or [`ptr_offset`](pointer.md#pointer-arithmetic), count round the length instead of aborting. |
 
 ### Resources
 
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
 | `.rel_proc` | procedure | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
-| `.from` | parameter names | On a return type: the result [depends on](resources.md#what-a-result-depends-on) these parameters. Needed only where the compiler cannot read the body: a foreign procedure or a compiled module. |
 | `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
 | `.borrow` | boolean | The resource is [borrowed](resources.md#borrowing-and-sharing): read only, any number at once. Required on a parameter; optional on a local. Short for `.rsrc(.borrow)`. |
 | `.share` | boolean | The resource is [shared](resources.md#borrowing-and-sharing): one at a time, can write and replace. Required on a parameter; optional on a local. Short for `.rsrc(.share)`. |
@@ -59,7 +59,7 @@ Each attribute is explained on the page for its topic.
 | `.map` | boolean | [Map members](cast.md#between-structs-that-are-not-related-map) between unrelated structs. |
 | `.bits` | boolean | [Keep the bits](cast.md#keeping-the-bits-bits), change the type. |
 | `.trust` | boolean | [State what unknown memory is](cast.md#memory-the-compiler-knows-nothing-about-trust). |
-| `.from` | type | The type to pass through on the way. |
+| `.interm` | type | The type to pass through on the way. |
 
 ### Procedures
 
@@ -75,7 +75,7 @@ Each attribute is explained on the page for its topic.
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
 | `.pack` | boolean | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
-| `.align` | number | On a struct: the boundary it starts on, in bytes. |
+| `.align` | number | On a struct: the boundary it starts on, in bytes. On a pointer: the alignment of what it points at, filled in for a [packed member](pointer.md#past-the-end-and-misaligned); never removed. |
 | `.untag` | boolean | On a union: [no hidden tag](union.md#tagged-by-default). |
 | `.LEnd` | boolean | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
 | `.BEnd` | boolean | On `0c`: big-endian order, the default. |
@@ -94,3 +94,55 @@ Each attribute is explained on the page for its topic.
 - What attributes can be attached to: variables, struct members,
   procedures, expressions.
 :::
+
+## Context
+
+A **context**, written `!( ... )` after a parameter or a return type, says
+something about the value that is not part of its type: where it comes
+from, or what to check as it arrives.
+
+```hen
+proc first as (^[? sint] items) ^sint !(.from=items) { ... }
+# import label "malloc": proc c_alloc as (u064 n) ^void !(.nullcheck);
+```
+
+| Context | Value | Meaning |
+|---------|-------|---------|
+| `.from` | parameter names, or `_` | The result [depends on](resources.md#what-a-result-depends-on) these parameters; `_` for none. Filled in from the body when the compiler can tell; written when it cannot, and for a foreign procedure. |
+| `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
+| `.mem_alias` | parameter name | On a share: it may be the same memory as a borrow in this parameter. See [Lending from a share](resources.md#lending-from-a-share). |
+
+An attribute is about **what the value is**, so it is the same on a local
+and on a parameter: `.ro`, `.share`, `.rel_proc`. A context is about **how
+a call relates its values**, so it exists only in a signature: `.from`,
+`.nullcheck`, `.mem_alias`.
+
+## What the compiler fills in
+
+Hen lets code be short. What the compiler can work out, it fills in: the
+kind of memory a pointer points into, `.ro` on a pointer into read-only
+memory, `.align` on a pointer to a packed member, `.borrow` or `.share` on a local. `typeof` shows the full type,
+with everything filled in:
+
+```hen
+@(.direct) ^[data] py = ptrof("Hello");
+typeof(py);       # -- @(.ro) ^[5 data]: read-only and the length, filled in
+```
+
+The same goes for a procedure's signature. What a result depends on,
+[`!(.from)`](resources.md#what-a-result-depends-on), is filled in from the
+body:
+
+```hen
+proc first as (^[4 sint] a) ^sint { return ptrof(a^[0]); }
+
+typeof(first);    # -- proc (^[4 sint] a) ^sint !(.from=a)
+```
+
+Anything filled in may also be written. Then the compiler checks it
+against what it found, and a mismatch is a compile error. Where the
+compiler cannot tell, as when a result may or may not come from a
+parameter, it is a compile error until it is written.
+
+`.borrow` and `.share` on a parameter are never filled in: the caller
+must see what it lends.

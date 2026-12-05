@@ -6,35 +6,39 @@ resources, no containers. Rules: [Pointers](../pointer.md),
 
 ## Open
 
+None.
+
+## Settled
+
 | # | Finding | Verdict |
 |---|---------|---------|
-| F1 | `ptr_offset` past the end, or to a misaligned address | **Gap** |
-| F2 | no null: no way to test a pointer that comes from C | **Gap** |
+| F1 | `ptr_offset` past the end or misaligned: a compile error or an abort; `.wrpi` wraps | **Holds** |
+| F2 | `0` is null: a pointer from C is compared with `0` | **Holds** |
+| F3 | dereferencing a pointer that is or may be null is a compile error, unless `!(.nullcheck)` or a mark | **Holds** |
+| F4 | a returned pointer lives no longer than what it came from | **Holds** |
+| F5 | a pointer to an integer needs `.reduce`; nothing removes read-only | **Holds** |
+| F6 | `yield` of a pointer to a coroutine's local is a compile error | **Holds** |
 
 ### F1: ptr_offset past the end
 
 ```hen
 [5 sint] a;
-^sint q = ptr_offset(a, 7);           # -- past the end: an error now, or only when used?
-^[sint] r = ptr_offset<d008>(a, 3);   # -- three bytes in: misaligned
-r^[0];
+^sint q = ptr_offset(a, 7);                 # -- compile error: past the end
+^sint w = @(.wrpi) ptr_offset(a, -1);       # -- the last element, as in Python
+^[sint] r = ptr_offset<d008>(a, 3);         # -- compile error: misaligned
+^[d008] b = ptr_offset<d008>(a, 3);         # -- fine: bytes
 ```
 
-Proposed: on a known length, `ptr_offset` past the end is a compile error,
-and the result keeps the remaining length, `^[2 sint]` for an offset of 3.
-A misaligned offset is a compile error, unless the result is a `^[d008]`.
+An offset known only while running aborts instead
+([Past the end, and misaligned](../pointer.md#past-the-end-and-misaligned)).
 
 ### F2: null from C
-
-```c
-p = realloc(p, n);    /* on failure: null, and the old block leaks */
-```
 
 ```hen
 %^void p = mem.alloc(64);
 ^void q = c_realloc(rsrc_share_releasable(p), 128);
 
-if q == 0 {               # -- no null to compare with
+if q == 0 {               # -- 0 is null
     rsrc_acquire(p);      # -- failed: the old block is still ours
     mem.free(p);
 } else {
@@ -44,32 +48,30 @@ if q == 0 {               # -- no null to compare with
 }
 ```
 
-Inside Hen, F3 settles null. A pointer from C may still be zero: how is
-it tested? `p = c_realloc(...)` straight away is already a compile error.
+`p = c_realloc(...)` straight away is a compile error.
 
-## Settled
-
-| # | Finding | Verdict |
-|---|---------|---------|
-| F3 | a pointer the compiler cannot prove was set cannot be used | **Holds** |
-| F4 | a returned pointer lives no longer than what it came from | **Holds** |
-| F5 | a pointer to an integer needs `.reduce`; never for read-only memory | **Holds** |
-| F6 | `yield` of a pointer to a coroutine's local is a compile error | **Holds** |
-
-### F3: zero is null
+### F3: following null
 
 ```hen
-^sint p;                  # -- zero: an address of 0
-p^ = 5;                   # -- compile error: p was never set
+^sint p;
+p^ = 5;                         # -- compile error: p is null
+
+@(.ro) ^[data] home = getenv("HOME");
+home^[0];                       # -- compile error: unknown
+
+if home == 0 { ptr_isnull(home); return; }
+ptr_notnull(home);              # -- your word
+home^[0];                       # -- fine
+
+proc c_alloc as (u064 n) ^void !(.nullcheck);    # -- checked as it comes back
 ```
 
-A pointer that may be empty is a `Resource` or a `Pointer`
-([A pointer must be set](../pointer.md#a-pointer-must-be-set)).
+[Null](../pointer.md#null).
 
 ### F4: a returned pointer
 
 ```hen
-proc first as (^[? sint] items) ^sint {
+proc first as (^[? sint] items) ^sint !(.from=items) {
     return ptr_offset(items, 0);           # -- points into the caller's array
 }
 
@@ -79,8 +81,7 @@ proc oops as () ^sint {
 }
 ```
 
-The compiler reads `first`. A foreign procedure says it with
-`@(.from=items)`
+The compiler fills in `!(.from=items)` from the body
 ([Pointers to local variables](../pointer.md#pointers-to-local-variables)).
 
 ### F5: pointer to integer and back
@@ -94,7 +95,14 @@ u064 m = cast(pi);                        # -- compile error: needs .reduce
 u064 k = @(.reduce) cast(pi);             # -- fine
 ```
 
-[Pointers and integers](../pointer.md#pointers-and-integers).
+[Pointers and integers](../pointer.md#pointers-and-integers). Nothing
+removes read-only, not even `.reduce`:
+
+```hen
+^void q = @(.direct) ptrof("Hello");           # -- read-only, filled in by the compiler
+^sint w = @(.reduce) cast(q);
+w^ = 1;                                        # -- compile error: still read-only
+```
 
 ### F6: yield a local
 

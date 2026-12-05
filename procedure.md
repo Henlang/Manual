@@ -206,6 +206,29 @@ proc foo as (sint, real, data) bool {
 Parameters count from `1`. The return value is `0`.
 :::
 
+### Naming a value inside a call
+
+`!:` names a value inside the arguments of a call, so the other arguments
+can use it: a **parameter context variable**. It lives for the call only.
+
+```hen
+move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);
+```
+
+- **It must be used** by another argument. One that is never used is a
+  compile error.
+- **Only in a call with two or more parameters.** With one, there is
+  nothing to use it, and it is a compile error.
+- **In any order.** An argument may use a variable named further along:
+  the compiler works out first the arguments the others depend on. Two
+  that depend on each other, directly or through others, are a compile
+  error.
+
+```hen
+move_bytes(rsrc_borrow(s), !: s = rsrc_share(buf), n);    # -- fine: s is worked out first
+pair(!: a = make(b), !: b = make(a));                     # -- compile error: a and b depend on each other
+```
+
 ### Named return value
 
 The return value can have a name. The code then uses it like a variable.
@@ -329,14 +352,9 @@ A nested procedure can be called **below** its declaration, in the same
 scope or one inside it, but never above it. `foo` above can call `nested1`
 after declaring it, but cannot call `nested3`, which comes after the call.
 
-:::{admonition} Design note
-:class: design
-
-**Recommended:** a nested procedure does **not** capture the variables of
-the procedure around it. Pass them as parameters. Constants declared with
-`as` can be used, as at module level. See
-[Design Notes](design_notes.md#nested-procedures).
-:::
+A nested procedure **cannot** reach the variables of the procedure around
+it: Hen is procedural, and a procedure has no hidden state. Pass them as
+parameters. Constants declared with `as` can be used, as at module level.
 
 ## The single statement form
 
@@ -664,8 +682,9 @@ between calls.
 :::
 
 :::{note}
-A resource held across a `yield` must be a
-[`Resource`](resources.md#coroutines).
+A resource held across a `yield` is kept as a
+[`Resource`](resources.md#coroutines) by the compiler, unless it can see
+that this is not needed.
 :::
 
 :::{note}

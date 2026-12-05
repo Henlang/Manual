@@ -120,10 +120,10 @@ s032 x = 25;
 r032 r = @(.bits) cast(x);    # -- the same 32 bits, read as a real
 ```
 
-`.from` passes through another type on the way:
+`.interm` passes through another type on the way, an intermediate:
 
 ```hen
-real r2 = @(.from=d032, .bits) cast(x);
+real r2 = @(.interm=d032, .bits) cast(x);
 ```
 
 ### Memory the compiler knows nothing about: .trust
@@ -144,57 +144,53 @@ u064 n = cast(p);                 # -- the address as a number: safe
 ^sint q = @(.trust) cast(n);      # -- and back: you vouch for it
 ```
 
-## Re-declaration cast
+## Uncertain blocks
 
-`Type: name;` changes a variable to its
-[high-level type](high_level_types.md) for the rest of the scope it is
-written in. It stays the same variable, with the same name: the compiler
-casts it in the background, and casts it back at the end of the scope.
-
-This is how a resource whose state depends on what happens while the
-program runs is kept for one block only, with no second variable:
+Where the compiler cannot work out the state of a variable, because it
+depends on a path the program takes, it casts the variable up to its
+[high-level type](high_level_types.md) by itself: a resource to a
+`Resource`, a pointer to a `Pointer`. The state is then kept while the
+program runs, until it is certain again. By default that is the end of
+the scope where the uncertainty is. If needed, the cast lasts on through
+the scopes that follow, as far as the end of the procedure. It is cast
+back down there, and at every way out before it. A state still uncertain
+at the end of the procedure is a compile error: write the high-level type. `break`, `continue`,
+`goto`, `return` and returning an error. The cost is paid only in
+between.
 
 ```hen
-%sint current = sopen();
+%sint x = sopen();
 
-loop more() {
-    Resource: current;              # -- a Resource<sint> from here
-    if broken() then sclose(current);
-    if not rsrc_active(current) then current = sopen();
-}                                   # -- cast back to %sint here
-
-sclose(current);
+() {
+    if ready then sclose(x);                   # -- a Resource<sint> from here
+    if not rsrc_active(x) then x = sopen();
+}                                              # -- held on every path: back to %sint
 ```
 
-| Written | Changes |
-|---------|---------|
-| `Resource: x;` | a resource `%T` into a [`Resource<T>`](resources.md#runtime-state-resource) |
-| `Pointer: p;` | a pointer into a [`Pointer`](high_level_types.md#pointer) |
-| `Array: a;` | an array into an `Array` |
-| `Var: x;` | into whichever high-level type fits it |
+```hen
+%sint y = sopen();
 
-The rules:
+() { if ready then sclose(y); }                # -- uncertain at the end: stays a Resource
+() { if rsrc_active(y) then sclose(y); }       # -- certain here: back to %sint
+```
 
-- **How far it reaches:** from the statement to the end of the scope it
-  is written in, nested blocks included.
-- **Casting back** is automatic, at the end of the scope and at every way
-  out before it: `break`, `continue`, `goto`, `return`, and returning an
-  [error](error_handling.md), which is a return like any other. If the
-  variable is not in the state the code outside expects, such as a
-  `Resource` released where the `%` must still hold one, casting back
-  [aborts](error_handling.md#aborts). An abort itself runs nothing.
-- **It is still the same variable.** A resource is still a resource: it
-  can be lent, moved and released as before. Only its state is now kept
-  while the program runs.
-- **Only up, to its own high-level type.** A re-declaration cast never
-  goes the other way: a `Resource` or a `Pointer` cannot be re-declared as
-  its low-level type. Any other type is a compile error; for those, use a
-  [`cast`](#cast) into a new variable.
+The state must be certain when it is cast back. Where it is not, or where
+a low-level type is needed while it is still uncertain, such as passing it
+to a procedure that takes a `%sint`, it is a compile error. Cast it into a
+variable of its own, which keeps its state wherever it goes:
+`Resource<sint> kept = x;`. See
+[Moves on only some paths](resources.md#moves-on-only-some-paths).
 
-The cost is paid only inside the scope: before and after it, the variable
-is the plain low-level type again.
+Nothing is written for this: Hen has no way to cast a variable up in
+place by hand.
 
-### What cast does not do
+A struct member is cast up the same way, in the struct's body, when a
+procedure needs it: `typeof` shows `(Resource)<sint>`, and every variable
+of that type has it. A high-level type is written where the compiler
+cannot choose it: [a fixed layout, parameters, return values and module
+variables](high_level_types.md#when-to-write-a-high-level-type).
+
+## What cast does not do
 
 - **Read-only never becomes writable.** C++ has `const_cast`; Hen has no
   way to do it. See [Memory Safety](memory_safety.md#losses-that-are-never-allowed).

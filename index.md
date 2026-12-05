@@ -130,6 +130,7 @@ samples/memory
 samples/file
 samples/automation
 samples/stress
+samples/showcase
 ```
 
 ```{toctree}

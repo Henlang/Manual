@@ -8,7 +8,7 @@ and one high-level.
 | `[sint]`       | `Array<sint>`   | an [array](array.md) |
 | `^sint`        | `Pointer<sint>` | a [pointer](pointer.md) |
 | `%sint`        | `Resource<sint>` | a [resource](resources.md) |
-| `sint`, `real` | `Number<sint>`, `Number<real>` | a number, checked for [overflow](operator.md#integer-overflow) in every build; an integer can wrap with `.wrap` |
+| `sint`, `real` | `Number<sint>`, `Number<real>` | a number, checked for [overflow](operator.md#integer-overflow) in every build; an integer can wrap with `.wrpv` |
 
 ## Why two types
 
@@ -111,10 +111,19 @@ A simple rule: low-level types inside a module, high-level types at its
 edge.
 :::
 
-For one block only, a [re-declaration cast](cast.md#re-declaration-cast)
-turns a variable into its high-level type until the end of the scope:
-`Var: list;` gives `list` runtime checks there, and the plain type
-everywhere else.
+### When to write a high-level type
+
+The compiler casts a variable up by itself where its state is
+[uncertain](cast.md#uncertain-blocks), for as long as the procedure needs,
+and a struct member in the struct's body. A high-level type is written
+where the type is a contract the compiler cannot change:
+
+| Where | Example |
+|-------|---------|
+| a struct whose layout is fixed: exported, used by a foreign procedure, or `.pack` | `Resource<^Node> next;` |
+| parameters and return values | `proc keep as (Resource<sint> h)` |
+| module variables | `Resource<sint> log_file;` |
+| checks you want, not state | `Number<u032> total;` |
 
 ## var and Var
 

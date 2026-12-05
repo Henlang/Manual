@@ -7,56 +7,53 @@ templates. Lending is on the [next page](stress_lending.md). Rules:
 
 ## Open
 
+None.
+
+## Settled
+
 | # | Finding | Verdict |
 |---|---------|---------|
-| F7 | the loop rule rejects a resource moved and refilled in the same pass | **Gap** |
-| F8 | choosing between two resources with an `if` that gives a value | **Fluency** |
-| F9 | `>>` closing two template brackets | **Grammar** |
+| F7 | a resource moved and refilled in a loop: fine if filled before its next use | **Holds** |
+| F8 | choosing one of two resources: tracked while running, by itself | **Holds** |
+| F9 | `>>`: Hen has no shift operators, so nothing to misread | **Holds** |
+| F10 | `cast` on a resource moves it; never a plain number | **Holds** |
+| F11 | a deferred release of a moved resource is a compile error | **Holds** |
+| F12 | `.auto_rel` takes only a release that cannot fail | **Holds** |
+| F13 | a template given a resource: a clear compile error inside it | **Holds** |
 
 ### F7: refilling in a loop
 
 ```hen
 %sint current = sopen();
 loop more() {
-    sclose(current);       # -- compile error: moved out of a loop...
-    current = sopen();     # -- ...though filled again every pass
+    sclose(current);
+    current = sopen();     # -- fine: filled again before the next pass uses it
 }
 sclose(current);
 ```
 
-Today: `Resource: current;` at the top of the body, checked while running.
-Proposed: a resource declared outside a loop must be in the same state at
-the end of each pass as at the start. Proven while compiling, at no cost.
+The variable is tracked for use: moved and filled again before it is used
+is fine ([Moves on only some paths](../resources.md#moves-on-only-some-paths)).
 
 ### F8: choosing one of two
 
 ```hen
-%sint h = if fast then a else b;    # -- compile error: a and b each moved on one path
-
-%sint h;                            # -- what works
-if fast { h = a; sclose(b); }
-else    { h = b; sclose(a); }
+%sint h = if fast then set a else set b;    # -- a and b tracked while running
+if rsrc_active(a) then sclose(a);
+if rsrc_active(b) then sclose(b);
 ```
 
-Holds, but long. Fine as is, or worth a shorter form?
+An uncertain block: the compiler casts up to `Resource` by itself, and
+back once certain ([Uncertain blocks](../cast.md#uncertain-blocks)).
 
 ### F9: two closing brackets
 
-`Resource<Pointer<sint>>` ends in `>>`, the shift operator. Proposed, as
-C++ since 2011: inside template brackets, `>>` is two closing brackets.
+`Resource<Pointer<sint>>` ends in `>>`, but Hen has no shift operator:
+shifts are `asm.shl` and `asm.shr`. So `>>` is always two brackets.
 
 Checked, fine: `%` is not an operator (remainder is in `math`), so `%sint`
 cannot be misread; `rsrc_share` and `rsrc_share_releasable` are separate
 words.
-
-## Settled
-
-| # | Finding | Verdict |
-|---|---------|---------|
-| F10 | `cast` on a resource moves it; never a plain number | **Holds** |
-| F11 | a deferred release of a moved resource is a compile error | **Holds** |
-| F12 | `.auto_rel` takes only a release that cannot fail | **Holds** |
-| F13 | `as not Resource` keeps resources out of a template | **Holds** |
 
 ### F10: cast out of tracking
 
@@ -84,8 +81,8 @@ A `defer` is checked as if written at each exit
 ```hen
 proc open_pair as () Pair &Error {
     @(.auto_rel) %sint log = open("log") try(Error e) { return e; };
-    @(.auto_rel) %sint data = open("data") try(Error e) { return e; };
-    return {log, data};    # -- both move out: nothing released
+    @(.auto_rel) %sint db = open("db") try(Error e) { return e; };
+    return {log, db};    # -- both move out: nothing released
 }
 ```
 
@@ -97,13 +94,12 @@ Holds, since `sclose` cannot fail. A release that can fail cannot be
 
 ```hen
 proc twice as <type T> (T x) Pair<T> { return {x, x}; }
-twice<%sint>(h);    # -- compile error, inside the template
-
-proc twice2 as <type T as not Resource> (T x) Pair<T> { return {x, x}; }
-twice2(h);          # -- compile error, at the call
+twice<%sint>(h);    # -- compile error, inside the template: x moved twice
 ```
 
-[Keeping resources out](../template.md#keeping-resources-out).
+Holds as it is: the error inside the template is clear. A template can
+also say up front what it accepts, `<T is not Resource>`, and the error is
+then at the call ([Limiting a placeholder](../template.md#limiting-a-placeholder)).
 
 ## Also checked
 

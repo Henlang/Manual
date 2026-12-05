@@ -8,11 +8,15 @@ Verdicts: [Stress Test](stress.md).
 
 ## Open
 
+None.
+
+## Settled
+
 | # | Finding | Verdict |
 |---|---------|---------|
-| F30 | an array filled up to a count known while running (a vector) needs `Resource` per element | **Gap** |
-| F31 | a pointer into heap memory that owns nothing: no parent links | **Gap** |
-| F32 | `Resource<^T>` could keep its state in the pointer, null for released | idea |
+| F30 | a vector: cast up as long as needed; uncertain at the end of the procedure, write `Resource` | **Holds** |
+| F31 | parent links: a `ResourceHandle<^T>`; children are returned, and the owner adds them | **Holds** |
+| F32 | `Resource<^T>` keeps its state apart from the pointer; null is not "released" | **Holds** |
 
 ### F30: a vector
 
@@ -24,26 +28,34 @@ slots[used] = sopen();    # -- compile error: a runtime index
 used += 1;
 ```
 
-The same for a growable `Vec<T>` on the heap. Today: `[16 Resource<sint>]`,
-a state per element, though `used` already says which are full. Could the
-compiler follow "the first `used` are full", tied to `used`? A built-in
-vector type? Or is `Resource` the price?
+The same for a growable `Vec<T>` on the heap. The automatic cast covers
+most of it: `slots` is cast up, element by element, for as long as the
+procedure needs; as a struct member, in the struct's body.
+
+At the end of the procedure, releasing in `for 0..<used` used an index
+known only while running, so the state is not certain: a compile error,
+and the compiler recommends `[16 Resource<sint>] slots;`
+([Moves on only some paths](../resources.md#moves-on-only-some-paths)).
 
 ### F31: a tree with parent links
 
 ```hen
 type TreeNode as struct {
     sint value;
-    Resource<^TreeNode> left;
-    Resource<^TreeNode> right;
-    ^TreeNode parent;          # -- cannot be filled
+    Resource<^TreeNode> first_child;
+    Resource<^TreeNode> next_sibling;
+    ResourceHandle<^TreeNode> parent;      # -- names the parent's owner
 };
+
+c^.parent == rsrc_handle(p);               # -- fine: compared
+rsrc_borrow(c^.parent);                    # -- compile error: nothing is read through a handle
+rsrc_share(c^.parent);                     # -- compile error: nothing is changed through a handle
 ```
 
-A pointer into heap memory comes only from a borrow or share, and neither
-can be stored. Today: nodes in one array, linked by index. Add an
-unchecked pointer, a checked handle (generational index), or keep
-indexes?
+A plain pointer copied into each child goes stale when the parent
+changes. A handle only names the parent's owner: a child is made and
+returned, and the owner, finding the parent by its handle, adds it
+([Building with handles](../resources.md#building-with-handles)).
 
 ### F32: Resource at no cost
 
@@ -51,10 +63,12 @@ indexes?
 Resource<^Node> next;    # -- a pointer, plus its state
 ```
 
-For a pointer, null can be the released state, as Rust does for
-`Option<Box<T>>`: no cost over C.
+A resource's state and a null pointer are different things: `rsrc_release`
+marks a release, and a pointer may be null. By default `Resource` keeps
+its state apart, under the hood. The compiler may store it more cheaply
+where that makes sense, without changing what it does.
 
-## Settled
+### A linked list
 
 A singly linked list, Rust's classic hard case, works with what is
 settled:
