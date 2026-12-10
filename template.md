@@ -39,6 +39,14 @@ type Either as <T, G> union { T; G; sint; };
 <type T, type K, type G> () {}
 ```
 
+Rules about the type are checked once it is filled in. No two members of
+a union may share a type, so `Either<real, data>` is fine, but
+`Either<sint, real>` is a compile error: `T` and the last member would
+both be `sint`.
+
+A struct template is written the same way as a union template:
+`type Box as <type T> struct { T a; };`.
+
 :::{note}
 Enums cannot be templates.
 :::

@@ -15,6 +15,7 @@ for their topic, linked from each entry.
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
 | [`# print`](#print)       | print a message while compiling | |
 | [`# error`](#error)       | stop compilation with a message | |
+| [`# unused`](#unused)     | say a parameter or variable is left unused on purpose | |
 | [`# address`](#address)   | mark a number as a literal memory address | |
 | [`# run`](#run)           | run code while compiling | |
 | [`# code`](#code)         | insert a code string | |
@@ -371,6 +372,23 @@ Stops compilation and reports a message.
 Put `# error` in a [`# run if`](#run) to reject a configuration you do not
 support, with a clear message, at build time.
 :::
+
+## unused
+
+Says a parameter or a local variable is left unused on purpose. Without
+it, the compiler warns about one that is never used.
+
+```hen
+proc on_event as (sint id, ^Event e) {
+    # unused e;              # -- every handler takes an Event; this one needs only id
+    log(id);
+}
+```
+
+A parameter can also be left [unnamed](procedure.md#unnamed-parameters):
+then there is nothing to warn about. `# unused` is for one whose name
+still says something, or that is used on only some platforms. Using a
+name marked `# unused` is a compile error.
 
 :::{seealso}
 - [Comments](comment.md)

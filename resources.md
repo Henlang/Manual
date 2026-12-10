@@ -583,13 +583,6 @@ move_bytes(s, rsrc_share_ro(s), n);     # -- fine: move_bytes handles overlap
 copy_bytes(s, rsrc_share_ro(s), n);     # -- compile error: copy_bytes does not
 ```
 
-The share can also be named inside the call, with a
-[parameter context variable](procedure.md#naming-a-value-inside-a-call):
-
-```hen
-move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);
-```
-
 Without `.mem_alias`, the compiler may assume an `rw` share never overlaps
 anything else in the call, as C's `restrict` does.
 

@@ -179,6 +179,16 @@ proc foo as (sint, real, data) {
 }
 ```
 
+A named parameter that is never used gets a warning. Leave its name out,
+or say it is meant with [`# unused`](compiler_instructions.md#unused):
+
+```hen
+proc on_event as (sint id, ^Event e) {
+    # unused e;
+    log(id);
+}
+```
+
 ### Reaching values by number
 
 `$` followed by a number reaches a parameter or the return value by its
@@ -186,7 +196,7 @@ position, whether it has a name or not.
 
 | Written as | Means |
 |------------|-------|
-| `$-1` | the [error](error_handling.md), if the procedure can return one (proposed) |
+| `$-1` | the [error](error_handling.md), if the procedure can return one |
 | `$0` | the return value |
 | `$1` | the first parameter |
 | `$2` | the second parameter |
@@ -204,29 +214,6 @@ proc foo as (sint, real, data) bool {
 :::{note}
 Parameters count from `1`. The return value is `0`.
 :::
-
-### Naming a value inside a call
-
-`!:` names a value inside the arguments of a call, so the other arguments
-can use it: a **parameter context variable**. It lives for the call only.
-
-```hen
-move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);
-```
-
-- **It must be used** by another argument. One that is never used is a
-  compile error.
-- **Only in a call with two or more parameters.** With one, there is
-  nothing to use it, and it is a compile error.
-- **In any order.** An argument may use a variable named further along:
-  the compiler works out first the arguments the others depend on. Two
-  that depend on each other, directly or through others, are a compile
-  error.
-
-```hen
-move_bytes(rsrc_share_ro(s), !: s = rsrc_share_rw(buf), n);    # -- fine: s is worked out first
-pair(!: a = make(b), !: b = make(a));                     # -- compile error: a and b depend on each other
-```
 
 ### Named return value
 
@@ -264,16 +251,6 @@ as one that stops the program. The compiler checks that it cannot return.
 proc halt as @(.noreturn) () {
     loop {}
 }
-```
-
-### Asking for inlining
-
-`@(.inline)` asks the compiler to put the procedure's code where it is
-called, instead of calling it. It is a request: the compiler already
-inlines on its own, and may not honour it when another choice is better.
-
-```hen
-proc square as @(.inline) (sint) sint then return $1 * $1;
 ```
 
 ### Variables that keep their value
@@ -390,18 +367,22 @@ proc main as () {    # -- the same, written out
 ```
 
 As in C, `main` can take the program's arguments, and return an exit
-code to the system.
+code to the system. Hen writes the program's start-up code itself, so it
+hands `main` the arguments as high-level arrays: each knows its own
+length, in its [hidden cell](high_level_types.md#the-hidden-cell), and
+there is no separate count.
 
 ```hen
-proc main as (s032 argc, ^[? [? d008]] argv) s032 {
-    return 0;    # -- success
+proc main as (@(.ro) ^[? ^[? data]] args) s032 {
+    u064 n = countof(args^);             # -- how many arguments, known while running
+    u064 len = countof(args^[0]^);       # -- the length of the first one
+    return 0;                            # -- success
 }
 ```
 
 | Part | Is |
 |------|----|
-| `argc` | how many arguments there are |
-| `argv` | the arguments: an array of strings whose number and lengths are [not known while compiling](pointer.md#arrays-of-unknown-length) |
+| `args` | the arguments: an array of strings, each with its length |
 | `s032` | the exit code; `0` means success |
 
 ## defer

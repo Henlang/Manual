@@ -154,7 +154,6 @@ class HenLexer(RegexLexer):
             (r'\$', Name.Variable.Magic),           # $ in a pipe step: where the value goes
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
-            (r'!:', Punctuation),                       # parameter context variable
             (r'!=|[-+*/%&|^~<>=]=?', Operator),   # a lone ! is not an operator
             (r"[{}()\[\];,.:?']", Punctuation),     # ' divides the parts of a loop
         ],

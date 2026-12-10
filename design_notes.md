@@ -64,6 +64,9 @@ current language.
 | `x is var`, `x is as var`, `z is type`, `a is struct`, `x is _` | `is` tests types only: `typeof(x) is sint`, `typeof(x) is @(.struct) type`; `declareof(x)`; `consistof(attrof(x), ".const")` |
 | `Booking b = ();`, `Page p = (5);`, `use(Page{(5)})` | `Page p = Page(5);`, `var p = Page(5);`, `use(Page(5))` |
 | `Var`: infer the high-level type | scrapped: `var` only |
+| `!: s = ...`, a parameter context variable | scrapped: name the value before the call |
+| `@(.inline)` | scrapped: the compiler decides |
+| `proc main as (s032 argc, ^[? [? d008]] argv) s032` | `proc main as (@(.ro) ^[? ^[? data]] args) s032`, lengths in the cells |
 | `proc((sint) bool)` | `proc<(sint) bool>` |
 | pipe values separated by spaces: `sum 7 8` | separated by commas: `clamp lo, hi`; `$` moves the piped value |
 | the owner frozen while shared | the owner is one more alias; moving or releasing ends the shares |

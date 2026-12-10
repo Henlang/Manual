@@ -79,7 +79,6 @@ Each attribute is explained on the page for its topic.
 | `.seal` | boolean | No global variables unless passed in. See [Seal procedures](procedure.md#seal-procedures). |
 | `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
 | `.thread` | boolean | Runs on a thread the platform starts; must be `.seal` too. See [Threads](procedure.md#threads). |
-| `.inline` | boolean | A request to [inline](procedure.md#asking-for-inlining) it. |
 | `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
 
 ### Types and layout

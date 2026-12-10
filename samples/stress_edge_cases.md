@@ -20,9 +20,9 @@ None.
 | F38 | uncertainty is settled before returning an error | **Holds** |
 | F39 | a place named twice in a swap: compile error, or abort | **Holds** |
 | F40 | a swap that is not a reordering: a warning for values; for resources, compile error or abort | **Holds** |
-| F41 | a parameter context variable that is never used is a compile error | **Holds** |
-| F42 | a parameter context variable in a call with one parameter is a compile error | **Holds** |
-| F43 | parameter context variables in any order; a cycle is a compile error | **Holds** |
+| F41 | a parameter context variable that is never used | **Scrapped** |
+| F42 | a parameter context variable in a call with one parameter | **Scrapped** |
+| F43 | parameter context variables in any order | **Scrapped** |
 | F44 | `!(.from)` through two calls | **Holds** |
 | F45 | `.mem_alias` with a share from `ptr_offset` | **Holds** |
 | F46 | a result from one of two parameters: `!(.from={a, b})` | **Holds** |
@@ -30,9 +30,9 @@ None.
 | F48 | a coroutine's state is a container | **Holds** |
 | F49 | a mark that contradicts what the compiler knows is a compile error | **Holds** |
 | F50 | `.wrpi` on a length of zero: compile error, or abort | **Holds** |
-| F51 | a parameter context variable holding a resource that no argument takes | **Holds** |
-| F52 | a parameter context variable named like a visible variable | **Holds** |
-| F53 | one parameter context variable moved into two arguments | **Holds** |
+| F51 | a parameter context variable holding a resource that no argument takes | **Scrapped** |
+| F52 | a parameter context variable named like a visible variable | **Scrapped** |
+| F53 | one parameter context variable moved into two arguments | **Scrapped** |
 | F54 | `defer` on a resource that becomes uncertain | **Holds** |
 | F55 | a returned share used alongside the share it came from: aliases | **Holds** |
 | F56 | `.from` on procedures that call each other | **Holds** |
@@ -228,15 +228,8 @@ zero while running.
 
 ### F41 to F43: parameter context variables
 
-```hen
-move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);    # -- fine
-move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(buf), n);  # -- compile error: s is never used (F41)
-close_one(!: s = rsrc_share_rw(buf));                        # -- compile error: one parameter (F42)
-move_bytes(rsrc_share_ro(s), !: s = rsrc_share_rw(buf), n);    # -- fine: s is worked out first (F43)
-pair(!: a = make(b), !: b = make(a));                     # -- compile error: a cycle (F43)
-```
-
-[Naming a value inside a call](../procedure.md#naming-a-value-inside-a-call).
+**Scrapped.** `!:`, which named a value inside a call's arguments, is no
+longer part of Hen. Name the value on the line before the call.
 
 ### F44: `.from` through two calls
 
@@ -254,22 +247,13 @@ The dependency passes through each call.
 ### F45: `.mem_alias` with an offset
 
 ```hen
-move_bytes(!: s = rsrc_share_rw(buf), ptr_offset(s, 4), n);    # -- fine: move_bytes allows the overlap
+%^[? data] s = rsrc_share_rw(buf);
+move_bytes(s, ptr_offset(s, 4), n);    # -- fine: move_bytes allows the overlap
 ```
 
 ### F51 to F53: resources in parameter context variables
 
-```hen
-show(!: h = sopen(), rsrc_share_ro(h));     # -- compile error: h is still held when the call ends (F51)
-
-%sint h;
-send(!: h = sopen(), rsrc_share_ro(h));     # -- compile error: h is already visible (F52)
-
-both(!: h = sopen(), h, h);               # -- compile error: h moved twice (F53)
-```
-
-A parameter context variable is a variable: it follows the rules of
-resources and [scope](../control_flow.md#scope). Its scope is the call.
+**Scrapped**, with `!:` (F41 to F43).
 
 ### F54: `defer` and an uncertain resource
 

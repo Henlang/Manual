@@ -177,7 +177,6 @@ compile error otherwise.
 @(.auto_rel) %sint port = sopen();    # -- released at the end of the scope
 
 proc first as (^[4 sint] a) ^sint { ... }    # -- typeof: ... ^sint !(.from=a)
-move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);    # -- a name inside a call
 ```
 
 Attributes, `@( )`, go in front of a declaration or expression and say
@@ -187,9 +186,6 @@ and says how a call relates its values: `.from`, `.nullcheck`,
 `.mem_alias`, `.require`. The compiler fills in what it can; `typeof` shows it all.
 `!(.from)` is filled in from the body; where the compiler cannot tell, it
 is written: `!(.from=a)`, `!(.from={a, b})`, or `!(.from=_)` for none.
-`!:` names a value inside a call's arguments, for the others to use, in
-any order; it must be used, needs two or more parameters, and cannot form
-a cycle.
 [Attributes](attribute.md)
 
 ## Static arrays

@@ -4,7 +4,9 @@ A union holds **one** of its members at a time. All members share the same
 storage.
 
 No two members of a union may have the same type, tagged or not: a
-compile error. A tagged union can hold a
+compile error. No member may be `void` either: `void` is how a tagged
+union says it holds nothing, so it is never a member. A tagged union can
+hold a
 [resource](resources.md#arrays-and-structs); an untagged one cannot.
 
 ```hen
@@ -60,6 +62,33 @@ when is Value.void then;                 # -- no member yet
 
 A tagged union starts with **no member**, as every variable starts at
 zero: `Value.void` until a member is assigned.
+
+### A value that may be missing
+
+A tagged union with one member is an **optional**: it holds the value,
+or nothing. Hen needs no separate optional type; a
+[template](template.md#type-templates) makes one for any type:
+
+```hen
+type Optional as <type T> union { T value; };
+
+proc find as (Key k) Optional<sint> {
+    if has(k) then return {.value = lookup(k)};    # -- holds a sint
+    return {};                                     # -- holds nothing: Optional<sint>.void
+}
+
+Optional<sint> found = find(k);
+which typeof(found)
+when is Optional<sint>.sint then use(found.value);
+when is Optional<sint>.void then missing();
+;
+```
+
+`{}` lists no parts, so the union holds no member: that is how a
+procedure returns "nothing" while still returning a value. The member is
+named by the type filled in, `Optional<sint>.sint`, as
+`typeof(found)` is `Optional<sint>`. The compiler makes sure the empty
+case is handled, and the value cannot be read without asking first.
 
 A member is always named by its type, which is never shared. A member
 whose type is long, such as a struct written in place, is easier to test

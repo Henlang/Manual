@@ -114,6 +114,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `# interrupt off begin;`, `# interrupt off end;` | no interrupt handler runs in between | [Compiler Instructions](compiler_instructions.md#interrupt) |
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
 | `# error` | stop compilation | [Compiler Instructions](compiler_instructions.md#error) |
+| `# unused` | a parameter or variable left unused on purpose | [Compiler Instructions](compiler_instructions.md#unused) |
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `# export label` | send labels out of the module, optionally under another name with `as` | [Compiler Instructions](compiler_instructions.md#export) |
@@ -144,7 +145,6 @@ A quick reference to every reserved word and symbol in this manual.
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |
 | `!( )` | context, after a parameter or return type | [Attributes](attribute.md#context) |
-| `!: s = ...` | parameter context variable: a name inside a call | [Procedures](procedure.md#naming-a-value-inside-a-call) |
 | `void{_}` | uninitialized value | [Variables](variable.md#uninitialized-variables) |
 | `0x` `0b` `0o` `0u` | number prefixes | [Literals](literal.md) |
 | `0c"A"`, `0c(s008)"AB"` | text as numbers | [Literals](literal.md#text-as-numbers-0c) |
