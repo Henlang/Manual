@@ -207,7 +207,7 @@ cannot carry on from. These all abort:
 | losing data in a `cast` to a smaller type, in a debug build | [Operators](operator.md#going-to-a-smaller-type) |
 | a `which` that gives a value and matches nothing | [Control Flow](control_flow.md#choosing-a-value-set) |
 | an index outside an array | [Static Arrays](array.md#reading-elements) |
-| a [`Resource`](resources.md#runtime-state-resource) that breaks a rule: used after it is released, or never released | [Resources](resources.md#how-hen-treats-ownership) |
+| a resource that breaks a rule the compiler could not check, through its [hidden cell](high_level_types.md#the-hidden-cell): used after it is released or moved | [Resources](resources.md#how-hen-treats-ownership) |
 | an invalid cast | [Memory Safety](memory_safety.md) |
 
 An abort does not run deferred calls or `.auto_rel` releases:

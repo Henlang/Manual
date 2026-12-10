@@ -143,7 +143,7 @@ sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
 @(.auto_rel) %sint port = sopen();    # -- released at the end of the scope
 
 proc first as (^[4 sint] a) ^sint { ... }    # -- typeof: ... ^sint !(.from=a)
-move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);    # -- a name inside a call
+move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);    # -- a name inside a call
 ```
 
 Attributes, `@( )`, go in front of a declaration or expression and say
@@ -215,80 +215,98 @@ proc sclose as (%sint h) {                      # -- takes it: moved in
     os_close(rsrc_release(h));                  # -- the OS gets the plain number
 }
 
-proc show as (@(.borrow) %sint h) {}            # -- reads it
-proc fill as (@(.share) %sint h) {}             # -- may change it
+proc show as (@(.share_ro) %sint h) {}          # -- reads it
+proc fill as (@(.share_rw) %sint h) {}          # -- may change it
 
 %sint a = sopen();
 %sint b = a;                       # -- moved: a is dead
-show(rsrc_borrow(b));              # -- lent to read: any number at once
-fill(rsrc_share(b));               # -- lent to change: one at a time
+show(rsrc_share_ro(b));            # -- shared to read
+fill(rsrc_share_rw(b));            # -- shared to change
 sclose(b);                         # -- released, exactly once
 
 @(.auto_rel) %sint c = sopen();    # -- sclose runs at the end of the scope
 %^void block = alloc(64);          # -- heap memory is a resource too
+n = @(.snap) s1^.len;              # -- a copy kept on purpose, even if an alias changes it
 ```
 
-`%` marks a resource, checked while compiling. Assigning and passing move
-it; every resource must be released, passed on or `rsrc_leak`ed. Many
-borrows, or one share. A share can lend borrows, and passing it on lends
-it until the call returns. `ptrof` and `ptr_offset` of an owner give a
-share, of a share a borrow: write access goes one level down. A borrow or
-share made from a parameter can be returned or yielded, tied to it with
-`!(.from)`; it never reaches a scope above its owner. Releasing or moving
-the owner ends its borrows: using one after is a compile error.
-`.auto_rel` takes only a release that cannot fail; on a container, it
-releases each member with its own `.rel_proc`.
-A container with a resource member is an implicit resource, `(%)Conn`.
-Each member is moved and lent on its own; the container is then partly
-moved or partly lent, and cannot be moved, lent or released as a whole.
-Where a resource's state depends on the path taken, the compiler keeps it
-as a `Resource<T>` while running, as long as the procedure needs; by its
-end, and before any way out, the state must be certain, or the type is
-written as `Resource`. Two resources swap with `{a, b} = {b, a};`.
-A coroutine's state is a container, and follows the same rules.
+`%` marks a resource. Assigning and passing move it; every resource must
+be released, passed on or `rsrc_leak`ed. Others use it through shares:
+`rw` to read and write, `ro` to read. A share is never a copy: it is
+passed as a pointer that leads to the owner, so changes land in the
+owner, a struct or a `%sint` alike. In one thread any number of shares
+can exist at once; they are aliases, and a copy that an alias may have
+made stale is a compile error unless it is `@(.snap)`. A share can share
+again: `rw` makes `rw` or `ro`, `ro` makes `ro`. While shared, the owner
+is frozen: it only makes more shares, moves, or releases, and moving or
+releasing ends every share. A share never reaches above its owner, in
+scope or in ownership: it goes down the scopes, into data below the
+owner, and back up through `!(.from)` only as far as the owner's scope.
+A child can hold a share of the parent that owns it; things side by side
+hold shares made from their common owner. `ptrof` and `ptr_offset` give a
+share of the same kind. Changing the shape of what a `for` walks over is
+a compile error.
+What the compiler cannot prove, such as a move on one path, or an index
+known only while running, is kept in a hidden cell and checked while
+running; a broken rule aborts. `.auto_rel` takes only a release that
+cannot fail; on a container, it releases each member with its own
+`.rel_proc`. A container with a resource member is an implicit resource,
+`(%)Conn`, followed member by member. Two resources swap with
+`{a, b} = {b, a};`.
 
 ```hen
 ResourceHandle<^Node> h = rsrc_handle(node);    # -- names node: only compared
 ```
 
 A handle names a resource, to compare; nothing is read or changed through
-it, and it ends when the owner moves or releases.
-A foreign procedure is declared with plain types, where a borrow or share
-passes the plain number, or with Hen types, taken on trust. For one that
-may or may not release, lend with `rsrc_share_releasable(x)`, then call
-`rsrc_release(x)` or `rsrc_acquire(x)` on every path.
+it, and it ends when the owner moves or releases. A foreign signature is
+in C's layout: a share given to a plain parameter passes the plain
+number. For a foreign procedure that may or may not release, share with
+`rsrc_share_rw_releasable(x)`, then call `rsrc_release(x)` or
+`rsrc_acquire(x)` on every path.
 [Resources and Ownership](resources.md)
 
-## High-level types
+## High-level types and Raw
 
-| Low-level | High-level |
-|-----------|------------|
-| `[sint]` | `Array<sint>` |
-| `^sint` | `Pointer<sint>` |
-| `%sint` | `Resource<sint>` |
+| Written | Long form | C layout |
+|---------|-----------|----------|
+| `^sint` | `Pointer<sint>` | `Raw<^sint>` |
+| `%sint` | `Resource<sint>` | `Raw<%sint>` |
+| `sint` | `Number<sint>`: overflow checked | `sint` |
 
-Low-level types are exactly their data and are checked while compiling.
-High-level types carry that information into the program and are checked
-while it runs too. Write them where a type is a contract: parameters,
-return values, module variables, a struct with a fixed layout, and a
-state still uncertain at the end of a procedure. Elsewhere the compiler
-casts up by itself where it must, struct members included; `typeof` shows
-`(Resource)<sint>`. `Var` always
-infers the high-level type.
-[High-Level Types](high_level_types.md)
+```hen
+proc bar as () Raw<%^void> { return Raw{foo()}; }    # -- exported: C layout, still tracked
+```
+
+Pointers and resources are high-level by default: a hidden cell, at most
+8 bytes, keeps what the compiler cannot prove, and the compiler removes
+it wherever it is not needed. A hidden return context lets the caller
+hold what a procedure returns. `Raw<T>` has no cell: still tracked, but
+what cannot be proved is a compile error. Exported signatures and fixed
+layouts are written with `Raw`, and so are foreign signatures.
+`Var` infers the high-level type.
+
+```hen
+# interrupt off begin;                 # -- a handler cannot run in between
+counter^.n = 0;
+# interrupt off end;
+@(.atomic) u032 ticks;                 # -- updated in one step, if the platform can
+```
+
+A resource shared with an `@(.interrupt)` procedure is touched only with
+interrupts off. Threads are not designed yet.
+[High-Level Types](high_level_types.md) · [Memory Safety](memory_safety.md)
 
 ## Templates
 
 ```hen
-proc twice as <T is not Resource> (T x) Pair<T> { return {x, x}; }
-proc scale as <T is {Integer, real} = sint> (T x) T { return x * 2; }
-
-type Numeric as ___hen_builtin_type_type_grouping { Integer, real };
+proc half as <T is {sint, real}> (T x) T { return x / 2; }
+proc twice as <@(.plain) type T> (T x) Pair<T> { return {x, x}; }
+proc scale as <@(.num) type T = sint> (T x) T { return x * 2; }
 ```
 
-`is` and `is not` limit a placeholder to types or groups. `Integer` is a
-group, and so is each high-level type: `Resource`, `Pointer`, `Array`,
-`Number`.
+`is` and `is not` limit a placeholder to named types. An attribute limits
+it to kinds of types, such as `.plain`, `.num`, `.array`, `.res`,
+`.container` or `.macro_obj`; several together accept any of them.
 [Templates](template.md)
 
 ## Casting
@@ -312,15 +330,33 @@ x is _;            # -- whether x exists
 
 # run setup();                     # -- run while compiling
 
-# code                             # -- choose the code to compile
-if HAS_R064_TYPE
-`    r064 x = 40.5;`
-else
-`    r032 x = 40.5;`
-;
+# run if HAS_R064_TYPE {           # -- choose the code to compile
+    # code `r064 x = 40.5;`;
+} else {
+    # code `r032 x = 40.5;`;
+}
+
+cdstr s = `sint y = 2;`;           # -- a code string, known while compiling
+# code s;                          # -- insert it here
 ```
 
-[Compile-Time Code](compile_time.md)
+`# code` inserts a code string. A `# run if` is resolved while compiling
+and disappears, leaving only the `# code` of the branch taken: what it
+declares is visible afterwards.
+[Compile-Time Code](compile_time.md) · [Literals](literal.md#code-strings)
+
+## Tests and asserts
+
+```hen
+# test "add" {                     # -- built apart, as op.test from op.hen
+    assert(add(2, 3) == 5);
+}
+
+assert(n > 0, "n must be positive");    # -- anywhere, release builds too
+```
+
+An `assert` proved to fail is a compile error; otherwise it is checked
+while running, and aborts. [Tests and Asserts](testing.md)
 
 ## Compiler instructions
 
@@ -338,7 +374,7 @@ An instruction starts with `#` and ends with `;`. It talks to the compiler.
 
 [Compiler Instructions](compiler_instructions.md) · [Modules](module.md)
 
-## Struct inheritance and procedure automations
+## Struct inheritance and automations
 
 ```hen
 type Dim as struct {
@@ -347,10 +383,25 @@ type Dim as struct {
 };
 
 # macro procedure bar { bar1, bar2, bar3 };     # -- one name, several procedures
+
+# macro object Page {
+    %^[? data] text;                 # -- private
+
+    # .state {
+        .init (sint n) { text = @(.trust) cast(mem.alloc(n)); }
+        .quit () { mem.free(text); }  # -- runs on its own, never by hand
+    }
+
+    # .public proc clear as () { text^[0] = 0; }
+}
+
+Page p = (64);                       # -- the .init that takes a sint
+p.clear();                           # -- an rw share of p, made for you
 ```
 
-Hen has no classes, methods or interfaces: structs, and procedures that act
-on them. [Procedure Automations](automation.md)
+An object is a resource: its `.quit` runs at the end of the scope, or on
+`rsrc_release(p)`. No inheritance, no polymorphism.
+[Procedure Automations](automation.md) · [Object Automations](object.md)
 
 :::{seealso}
 [Keywords and Symbols](keywords.md) for every reserved word, and

@@ -189,30 +189,25 @@ y = {12};       # -- allowed, since there is only one element
 
 ## Exporting an array
 
-The compiler can only track an array while it is compiling the code that
-uses it. Once a `[10 sint]` is exported from a compiled binary, that
-knowledge is gone.
+An array of plain values, `[10 sint]`, is exactly its bytes, as in C, so
+it can be exported as it is. What the compiler knows about it, such as
+its length, does not travel with it: C must keep to it.
 
-:::{warning}
-If you export `[10 sint] x;` you are on your own. Keeping its use correct is
-your responsibility, low-level and direct, like C.
-:::
-
-To keep the safety across an export, use the **high-level equivalent**,
-`Array`. Use the static array internally and export an `Array`. The compiler
-converts between the two for you.
+To give C an array whose length is known only while running, export a
+[`Raw`](high_level_types.md#raw-the-c-layout) pointer and the length, the
+pair C knows how to use:
 
 ```hen
 [sint] x = {5};
 
-proc get as () Array<sint> {
-    return x;    # -- auto conversion by the compiler
+proc get as (Raw<^u064> n) Raw<^[? sint]> {
+    n^ = countof(x);
+    return Raw{ptrof(x)};
 }
 ```
 
 :::{seealso}
-- [High-Level Types](high_level_types.md) for `Array` and how the conversion
-  works.
+- [High-Level Types](high_level_types.md) for `Raw`.
 - [Pointers](pointer.md) for pointing at an array.
 - [Ranges](loop.md#ranges)
 - [Variables](variable.md#uninitialized-variables) for `void{_}`.

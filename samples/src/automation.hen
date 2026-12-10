@@ -17,14 +17,14 @@ proc buffer_make as () @(.rel_proc=buffer_free) Buffer {
     return {@(.trust) cast(mem.alloc(256)), 0, 256};
 }
 
-proc buffer_add as (@(.share) Buffer b, data c) {
+proc buffer_add as (@(.share_rw) Buffer b, data c) {
     if b.used < b.limit {
         b.bytes^[b.used] = c;
         b.used += 1;
     }
 }
 
-proc buffer_size as (@(.borrow) Buffer b) u064 { return b.used; }
+proc buffer_size as (@(.share_ro) Buffer b) u064 { return b.used; }
 
 # -- ! A counter. No resources: it can be copied freely.
 type Counter as struct { u064 count; };
@@ -43,12 +43,12 @@ proc main as () s032 {
     @(.auto_rel) Buffer buf = buffer_make();
     Counter clicks;
 
-    buffer_add(rsrc_share(buf), 0c"h");
-    buffer_add(rsrc_share(buf), 0c"i");
+    buffer_add(rsrc_share_rw(buf), 0c"h");
+    buffer_add(rsrc_share_rw(buf), 0c"i");
     counter_tick(ptrof(clicks));
 
     show(@(.direct) ptrof("buffer"));       # -- show_text
-    show(size(rsrc_borrow(buf)));           # -- buffer_size, then show_count
+    show(size(rsrc_share_ro(buf)));           # -- buffer_size, then show_count
     show(@(.direct) ptrof("clicks"));
     show(size(clicks));                     # -- counter_size: picked by type
 

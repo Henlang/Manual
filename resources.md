@@ -7,27 +7,29 @@ handle. In the machine it is a number like any other. What makes it a
 resource is what stands behind it: one day it must be released, exactly
 once, and not used afterwards.
 
-Hen tracks resources while compiling, to rule out the bugs C programs have
-with them: using memory after it is freed, freeing it twice, and never
-freeing it. Nothing is stored or checked while the program runs unless you
-ask for it, with [`Resource`](#runtime-state-resource).
+Hen tracks resources to rule out the bugs C programs have with them: using
+memory after it is freed, freeing it twice, and never freeing it. The
+compiler proves what it can while compiling. What it cannot prove is
+checked while the program runs, through a [hidden cell](#the-hidden-cell)
+that keeps the resource's state.
 
 ## How Hen treats ownership
 
-Hen gives each resource **one owner**, and proves while compiling that the
-rules below are kept. It does not make exceptions to them. Wherever the
-compiler cannot work something out while compiling, it reports an error
-asking for the resource to be cast to
-[`Resource`](#runtime-state-resource) for that block. There are two ways
-forward:
+Hen gives each resource **one owner**, and others use it through
+**shares**. The rules below are kept in every program:
 
-- **check it while the program runs**: cast to `Resource`, which keeps the
-  resource's state. A `Resource` that breaks a rule while the program runs
-  [aborts](error_handling.md#aborts);
-- **rewrite the code** so the compiler can prove it.
+- **While compiling**, wherever the compiler can see what happens. A
+  broken rule is a compile error.
+- **While running**, where it cannot, such as a move made on only one
+  path. A broken rule [aborts](error_handling.md#aborts) the program,
+  with a message saying where the resource was released.
 
 There is no switch to turn a rule off. Allowing one would mean the compiler
 trusting code it cannot check, which is the bug these rules exist to stop.
+
+A type written with [`Raw`](high_level_types.md#raw-the-c-layout) has no
+hidden cell, so it has no checks while running. The compiler still tracks
+it, and anything it cannot prove on a `Raw` type is a compile error.
 
 ## Marking a resource: %
 
@@ -38,11 +40,12 @@ trusting code it cannot check, which is the bug these rules exist to stop.
 %^void block = mem.alloc(64);    # -- heap memory is a resource too
 ```
 
-A `%sint` is stored as a plain `sint`. The `%` only tells the compiler what
-to track.
-
 `^` is an address. `%^` is an address that must be released. Stack and
 binary memory are never resources: they are looked after already.
+
+`%sint` is a [high-level type](high_level_types.md): it has a hidden cell
+where the compiler needs one. `Raw<%sint>` is a plain `sint` in memory,
+still tracked while compiling.
 
 ## Acquiring and releasing
 
@@ -77,10 +80,8 @@ sclose(x);              # -- moved in: x is dead
 A procedure that releases a resource is one that takes it and does not give
 it back.
 
-`rsrc_active` works on both levels. On a `%` resource the answer is known
-while compiling, so the test costs nothing; on a
-[`Resource`](#runtime-state-resource) it is checked while the program
-runs:
+`rsrc_active` costs nothing where the answer is known while compiling.
+Elsewhere it reads the hidden cell:
 
 ```hen
 if rsrc_active(buf) then mem.free(buf);
@@ -131,11 +132,8 @@ fclose(g) try(Error e) { ... };         # -- fine: handled where it is called
 
 The same holds when a procedure leaves early, for example with an error:
 each resource it holds must be released, passed on or leaked first, or be
-`.auto_rel`.
-
-A resource whose state is [uncertain](#moves-on-only-some-paths) is no
-exception: the automatic cast does not reach past a way out. Settle it
-before returning the error:
+`.auto_rel`. A resource whose state is
+[uncertain](#moves-on-only-some-paths) is settled first:
 
 ```hen
 step() try(Error e) { return e; };            # -- compile error: x is uncertain here
@@ -146,7 +144,7 @@ step() try(Error e) {
 };
 ```
 
-Only an owner is released. A borrow never is, and a share only to
+Only an owner is released. A share never is, except to
 [replace](#growing-a-resource) the resource in place.
 
 :::{tip}
@@ -208,7 +206,7 @@ and a match [aborts](error_handling.md#aborts):
 %sint y = rsrc_acquire(6, .unique_from = {x});    # -- aborts if 6 == x
 ```
 
-Borrows do not need to be unique: many borrows of one owner is what a borrow
+Shares do not need to be unique: many shares of one owner is what a share
 is for.
 
 ## Owners and moves
@@ -245,67 +243,36 @@ out, so the old number is not left behind.
 
 ### Moves on only some paths
 
-Every path through the code must leave a resource in the same state:
+Where every path leaves a resource in the same state, the compiler knows
+it while compiling. Where the state depends on the path taken, the hidden
+cell keeps it while the program runs:
 
 ```hen
 %sint x = sopen();
 
-if ready {
-    sclose(x);     # -- moved on this path only
-}                  # -- compile error: x may or may not be held here
-```
-
-The compiler does not stop there. Where the state is uncertain, it
-[casts `x` up](cast.md#uncertain-blocks) to a
-[`Resource`](#runtime-state-resource) by itself, keeping its state while
-the program runs, and back down to `%sint` once the state is certain
-again:
-
-```hen
-%sint x = sopen();
-
-if ready then sclose(x);                   # -- uncertain from here: a Resource
-if not rsrc_active(x) then x = sopen();    # -- held on every path: %sint again
+if ready then sclose(x);                   # -- uncertain from here: the cell keeps the state
+if not rsrc_active(x) then x = sopen();    # -- held on every path: certain again
 sclose(x);
 ```
 
 Choosing one of two resources works the same way:
 
 ```hen
-%sint h = if fast then set a else set b;    # -- one of a and b moved: both tracked while running
+%sint h = if fast then set a else set b;    # -- one of a and b moved: both kept in their cells
 if rsrc_active(a) then sclose(a);
 if rsrc_active(b) then sclose(b);           # -- both certain again
 sclose(h);
 ```
 
-Lending a resource while it is uncertain follows the same rule: it is a
-`Resource` there, so the lend is checked while running, and aborts if the
-resource was released. To avoid the check, settle the state by hand
+Using an uncertain resource is checked through its cell, and aborts if it
+was released or moved. To avoid the check, settle the state by hand
 first, with `rsrc_active`.
 
-The cast lasts as long as needed, through later scopes, up to the end of
-the procedure. If the state is still uncertain there, it is a compile
-error, and the compiler recommends writing the high-level type. A vector,
-released with an index known only while running, is one:
+At the end of its scope, a resource must be certain: released, passed on
+or leaked on every path, or `.auto_rel`. Otherwise it is a compile error.
 
-```hen
-[16 %sint] slots;
-u008 used;
-...
-for 0..<used -> sint i { sclose(slots[i]); }
-}    # -- compile error: slots is uncertain; write [16 Resource<sint>] slots
-
-[16 Resource<sint>] slots;    # -- fine: the state is part of the type
-```
-
-Where the state is still uncertain and a plain `%` is needed, such as
-when it is returned, or passed to a procedure that
-takes a `%sint`, it is a compile error. Move it into a `Resource` of its
-own, which keeps its state wherever it goes:
-
-```hen
-Resource<sint> kept = x;
-```
+On a [`Raw`](high_level_types.md#raw-the-c-layout) type there is no cell,
+so an uncertain state is a compile error.
 
 When the condition is worked out while compiling, with
 [`# run`](compile_time.md#running-a-procedure-run), there is only one path,
@@ -335,9 +302,8 @@ loop ready {
 
 A [coroutine](procedure.md#coroutines) that still holds a resource at a
 `yield` may never be called again, so the compiler cannot tell whether the
-release after it will run. The coroutine's state is internal, so the
-compiler casts such a resource up to a `Resource` there by itself, unless
-it can see that this is not needed.
+release after it will run. The resource's cell keeps its state across the
+`yield`.
 
 The state is a container, and follows the rules of
 [containers](#arrays-and-structs). It ends where the coroutine's name
@@ -348,9 +314,9 @@ coroutine has finished.
 
 ```hen
 proc reader as coroutine () sint {
-    %sint f = sopen();              # -- held across the yield: kept as a Resource
+    %sint f = sopen();              # -- held across the yield: its cell keeps the state
     loop ready {
-        yield read(rsrc_borrow(f));
+        yield read(rsrc_share_ro(f));
     }
     sclose(f);
 }
@@ -359,22 +325,24 @@ proc reader as coroutine () sint {
 ### Arrays and structs
 
 An array of resources starts with every element empty, since every
-variable starts at zero. The compiler follows each element when it can
-tell which one is meant:
+variable starts at zero. Each element has its own state:
 
-- **A literal index**, `a[2]`, names one element.
-- **A `for` over every index of the array**, filling or releasing each
-  element once, covers them all:
+- **Known while compiling**, with a literal index, `a[2]`, or a `for` over
+  every index of the array that fills or releases each element once.
+- **Kept while running** with any other index. Moving into an element
+  that is full, or out of one that is empty, aborts.
 
 ```hen
-[10 %sint] ports;              # -- all empty
+[16 %sint] slots;
+u008 used;
 
-for 0..<10 -> sint i {
-    ports[i] = sopen();        # -- each one filled once
-}
+slots[used] = sopen();         # -- a runtime index: the element's cell keeps its state
+used += 1;
 
+[10 %sint] ports;
+for 0..<10 -> sint i { ports[i] = sopen(); }
 for 0..<10 -> sint i {
-    sclose(ports[i]);          # -- each one released once
+    sclose(ports[i]);          # -- every index once: known while compiling
 }
 ```
 
@@ -386,9 +354,8 @@ for 0..<4 -> sint i { conns[i] = {sopen(), 0}; }
 for 0..<4 -> sint i { sclose(conns[i].fd); }    # -- each fd released once
 ```
 
-Any other index known only while running is a compile error when it moves
-a resource in or out, since it may be an element that is already full, or
-already empty. Use an array of `Resource` for that.
+On a `Raw` array, a runtime index that moves a resource in or out is a
+compile error.
 
 A container with a resource member is itself a resource, even when it is
 not declared as one: an **implicit resource**. This holds for every
@@ -396,10 +363,10 @@ container: a struct, a struct inside a struct, an array.
 
 Releasing a container's memory does not release what it holds. Freeing
 memory whose members, or elements, still hold resources is a compile
-error, since they would be lost: release them first.
+error, or an abort when known only while running: release them first.
 
 A resource member can be moved out on its own. The container is then
-**partly moved**: as a whole, it cannot be used, moved, lent or released
+**partly moved**: as a whole, it cannot be used, moved, shared or released
 until the member is filled again. Its other members can still be used.
 Through a share, it must be filled again before the procedure returns, so
 the owner never finds a hole.
@@ -417,26 +384,23 @@ send(c);              # -- fine
 This works at every level: `t.conn.fd` leaves both `t` and `t.conn`
 partly moved.
 
-The compiler follows each member on its own when it is lent, too. Each
-member has its own lends, under the usual rules, and the container is
-**partly lent**: as a whole, it cannot be moved, lent or released until
-every lend of a member has ended:
+The compiler follows each member on its own when it is shared, too. Each
+member has its own shares, and the container is **partly shared**: as a
+whole, it cannot be moved or released until every share of a member has
+ended:
 
 ```hen
 type Pair as struct { %sint log; %sint data; };
 
-copy(rsrc_share(p.log), rsrc_borrow(p.data));     # -- fine: two members, no overlap
-copy(rsrc_share(p.log), rsrc_borrow(p.log));      # -- compile error: p.log shared and borrowed
-
-%sint s = rsrc_share(p.log);     # -- p partly lent while s is used
-send(p);                         # -- compile error: p is partly lent
-sclose(p.data);                  # -- fine: p.data is not lent
+%sint s = rsrc_share_rw(p.log);     # -- p partly shared while s is used
+send(p);                            # -- compile error: p is partly shared
+sclose(p.data);                     # -- fine: p.data is not shared
 use(s);
 ```
 
 A [destructure swap](destructuring.md#destructure-swap) swaps resources.
 Every place is full before and after, so it is allowed where a move is
-not, such as two elements picked by an index known only while running:
+not:
 
 ```hen
 {ports[i], ports[j]} = {ports[j], ports[i]};    # -- fine: both stay full
@@ -445,9 +409,6 @@ not, such as two elements picked by an index known only while running:
 A union cannot hold a resource, implicit ones included, at any level:
 writing another member over it would lose the resource. A resource member
 in a union is a compile error.
-
-The tracking exists only while compiling, so nothing is added to the
-container.
 
 ```hen
 type Foo as struct {
@@ -459,10 +420,9 @@ Foo f;        # -- f is a resource
 typeof(f);    # -- (%)Foo: implicit
 ```
 
-`typeof` shows an implicit resource with its `%` in brackets, `(%)Foo`,
-and one the compiler keeps while running as `(Resource)<Foo>`. A pointer
-into a resource is implicitly a tracked one, `(%)^u032`. An implicit type
-behaves exactly as if it were written out.
+`typeof` shows an implicit resource with its `%` in brackets, `(%)Foo`. A
+pointer into a resource is implicitly a tracked one, `(%)^u032`. An
+implicit type behaves exactly as if it were written out.
 
 ```hen
 type Buffer as struct {
@@ -475,155 +435,247 @@ Buffer b = a;              # -- moved: a is dead
 mem.free(b.bytes);         # -- the member must still be released
 ```
 
-## Borrowing and sharing
+## Sharing
 
-A resource can be lent without giving it away, in two ways:
+The owner keeps the resource; others use it through **shares**. There are
+two kinds:
 
-| Written | How many at once | Can | The owner meanwhile |
-|---------|------------------|-----|---------------------|
-| `rsrc_borrow(x)` | any number | read | can read too |
-| `rsrc_share(x)` | exactly one, and no borrows | read, write, and replace the resource | frozen: cannot be used at all |
+| Written | Can | Made from |
+|---------|-----|-----------|
+| `rsrc_share_rw(x)` | read, write, and replace the resource | the owner, or another `rw` share |
+| `rsrc_share_ro(x)` | read | the owner, or any share |
 
-**Many readers, or one writer.** While anything reads a resource, nothing
-changes it; while something changes it, nothing else sees it.
-
-For a resource that is only a number, such as `%sint`, the number is all
-there is to write: writing it means replacing the resource, under the
-rules for [replacing](#growing-a-resource).
+In one thread, any number of shares of one owner can exist at once,
+`rw` and `ro` alike. The program runs one step at a time, so two shares
+never write at the same moment.
 
 ```hen
 %sint x = sopen();
 
-%sint a = rsrc_borrow(x);    # -- x still owns; a reads
-%sint b = rsrc_borrow(x);    # -- any number of borrows
-show(rsrc_borrow(x));
-
-%sint c = rsrc_share(x);     # -- compile error: x is borrowed
+%sint a = rsrc_share_ro(x);    # -- a reads
+%sint b = rsrc_share_rw(x);    # -- b may write
+%sint c = rsrc_share_ro(b);    # -- a share of a share
+show(a);
+fill(b);
 ```
 
-Once the borrows are no longer used, `x` can be shared:
+While its resource is shared, the owner is **frozen**: it cannot be read
+or written directly. It can still make more shares, be moved, or be
+released; moving or releasing it [ends](#when-shares-end) every share.
+The owner is free again once its shares are no longer used, for example
+when the scope they were made in has returned.
 
-```hen
-fill(rsrc_share(x));         # -- shared with one user, who can write
-sclose(x);                   # -- x was only lent, so it can be released
-```
-
-The arguments of a call are worked out before the call begins, so a
-borrow used only to work one out has ended by then:
-
-```hen
-push(rsrc_share(v), len(rsrc_borrow(v)));    # -- fine: the borrow ends first
-```
-
-A local can leave the attribute out: the compiler sees `rsrc_borrow` or
-`rsrc_share`. A parameter must say it, since the procedure cannot see
+A local can leave the attribute out: the compiler sees `rsrc_share_rw` or
+`rsrc_share_ro`. A parameter must say it, since the procedure cannot see
 where the value came from:
 
 ```hen
-proc show as (@(.borrow) %sint port) {}    # -- reads it
-proc fill as (@(.share) %sint port) {}     # -- may write to it
+proc show as (@(.share_ro) %sint port) {}    # -- reads it
+proc fill as (@(.share_rw) %sint port) {}    # -- may write to it
 
-show(rsrc_borrow(x));
-show(x);                     # -- compile error: show expects a borrow
+show(rsrc_share_ro(x));
+show(x);                     # -- compile error: show expects a share
 ```
 
-`.borrow` and `.share` are short for `.rsrc(.borrow)` and `.rsrc(.share)`.
+`.share_rw` and `.share_ro` are short for `.rsrc(.share_rw)` and
+`.rsrc(.share_ro)`.
 
-### Lending from a share
+### How a share is passed
 
-An owner can share only when nothing borrows from it. A share, though, can
-lend in turn, with borrows only, never with another share. Its borrows end
-before it is used to write again.
-
-**Passing a share** to a `.share` parameter is not lending: it is the same
-share, passed on, as an owner is moved. The difference is how long it is
-gone. A moved owner is dead for good. A passed share is dead only until
-the call it was passed to returns, and until any result
-[made from it](#what-a-result-depends-on) is no longer used. Then the
-caller has it again:
+A share is never a copy. Under the hood it is a pointer to a small
+wrapper that leads, through any shares in between, to the owner and its
+[hidden cell](#the-hidden-cell). So what a procedure does through an `rw`
+share happens to the owner itself, and the caller sees it afterwards:
 
 ```hen
-%^[? data] s = rsrc_share(buf);         # -- a share, from the owner
-fill(s);                                # -- passed: s cannot be used until fill returns
-s^[0] = 0c"x";                          # -- fine: fill has returned
-show(rsrc_borrow(s));                   # -- fine: a borrow from the share
-s^[0] = 0c"x";                          # -- fine: the borrow has ended
-%^[? data] t = rsrc_share(s);           # -- compile error: a share cannot share
+type Conn as struct { %sint fd; u032 sent; };
+
+proc send as (@(.share_rw) Conn c) {
+    c.sent += 1;            # -- the caller's c.sent
+}
+
+proc reopen as (@(.share_rw) %sint port) {
+    sclose(port);
+    port = sopen();         # -- replaced in the caller's variable
+}
 ```
 
-Write access goes **one level** down from the owner, and no further:
-only the owner can make a share, and everything made from a share reads
-only. Code that needs to write deeper moves the owner there instead, or
-passes the share itself on.
+This is the same for every resource: a `%sint`, a struct or array that
+holds one, an [object](object.md). Passed **without** an attribute, a
+resource moves instead. A plain value, with no resource in it, is copied
+as in C.
 
-Giving a procedure a share **and** a borrow from it, in the same call, is
-a compile error by default: inside, writing through one would change what
-the other is reading, the overlap bug of C's `memcpy`. A procedure that is
-written for that says so with `!(.mem_alias)` on the share, as `memmove` is
-written for it:
+The compiler may pass an `ro` share of a small resource, such as a
+`%sint`, by value, since nothing can change through it. It means the same.
+
+A share of a container can also be written as a pointer. These are the
+three spellings:
+
+| Parameter | Inside | Called with |
+|-----------|--------|-------------|
+| `@(.share_rw) Conn c` | `c.sent` | `send(rsrc_share_rw(x))` |
+| `@(.share_rw) ^Conn c^` | `c.sent` | `send(ptrof(x))` |
+| `@(.share_rw) ^Conn c` | `c^.sent` | `send(ptrof(x))` |
+
+The first two are the same thing: the first leaves the pointer
+unwritten, the second writes it and [reads through it](pointer.md#automatic-dereference)
+without `^`. Writing it out is allowed, and not reported. `ptrof` of an
+owner already gives an [`rw` share](#pointers-worked-out-from-a-resource).
+
+### Sharing from a share
+
+A share can share in turn: an `rw` share makes `rw` and `ro` shares, an
+`ro` share makes only `ro` shares. Every share reaches the resource
+through its owner, so all of them follow the same rules, at any depth:
 
 ```hen
-proc copy_bytes as (@(.share) %^[? data] dst, @(.borrow) %^[? data] src, u064 n) { ... }
-proc move_bytes as (@(.share) %^[? data] dst !(.mem_alias=src), @(.borrow) %^[? data] src, u064 n) { ... }
+proc fill as (@(.share_rw) %^[? data] buf) {
+    clear(rsrc_share_rw(buf));       # -- passed on, still writable
+    show(rsrc_share_ro(buf));        # -- read only from here down
+}
+```
 
-%^[? data] s = rsrc_share(buf);
-move_bytes(s, rsrc_borrow(s), n);     # -- fine: move_bytes handles overlap
-copy_bytes(s, rsrc_borrow(s), n);     # -- compile error: copy_bytes does not
+This is how a procedure reaches deep into a structure and changes it: each
+step down takes a share of a member, and passes it on.
+
+### Shares are aliases
+
+Two `rw` shares of one owner are two names for the same thing. Writing
+through one changes what the other sees. The compiler always knows which
+shares are aliases, so it catches a value that may have gone stale:
+copied out through one share, then changed through another before it is
+used:
+
+```hen
+n = s1^.len;          # -- n is a copy
+grow(s2);             # -- s2 is an alias of s1, and may change len
+loop 0..<n { ... }    # -- compile error: n was copied before grow(s2) could change it
+```
+
+The error explains which write made the copy stale. Where the old value
+is wanted on purpose, say so with `.snap`:
+
+```hen
+n = @(.snap) s1^.len;
+grow(s2);
+u064 added = s1^.len - n;    # -- fine: n is the length before grow
+```
+
+A copy goes stale when, between the copy and its use, something is
+written through an alias, or an alias is passed to a procedure that may
+write.
+
+Giving a procedure two shares of the same memory in one call, one of them
+`rw`, is a compile error by default: inside, writing through one would
+change what the other is reading, the overlap bug of C's `memcpy`. A
+procedure that is written for that says so with `!(.mem_alias)`, as
+`memmove` is written for it:
+
+```hen
+proc copy_bytes as (@(.share_rw) %^[? data] dst, @(.share_ro) %^[? data] src, u064 n) { ... }
+proc move_bytes as (@(.share_rw) %^[? data] dst !(.mem_alias=src), @(.share_ro) %^[? data] src, u064 n) { ... }
+
+%^[? data] s = rsrc_share_rw(buf);
+move_bytes(s, rsrc_share_ro(s), n);     # -- fine: move_bytes handles overlap
+copy_bytes(s, rsrc_share_ro(s), n);     # -- compile error: copy_bytes does not
 ```
 
 The share can also be named inside the call, with a
 [parameter context variable](procedure.md#naming-a-value-inside-a-call):
 
 ```hen
-move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);
+move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);
 ```
 
-Without `.mem_alias`, the compiler may assume a share never overlaps
+Without `.mem_alias`, the compiler may assume an `rw` share never overlaps
 anything else in the call, as C's `restrict` does.
 
-Borrows and shares have the same limits:
+### Where a share can go
 
-- **They cannot release.** Releasing through a borrow is a compile error.
-  A share can release only to [replace](#growing-a-resource) the
-  resource, putting another in its place.
-- **They cannot outlive the owner.** Neither can be stored where it would
-  last longer: not in a module variable, not in a struct that is
-  returned, not exported.
-- **They can be returned only from where they came.** A procedure can
-  return a borrow or a share made from a parameter that lends it, tied to
-  it with [`!(.from)`](#what-a-result-depends-on), and yield it the same
-  way.
+A share never reaches **above its owner**: not to a scope above the
+owner's, and not to a place above the owner in ownership.
+
+- **Down the scopes:** a share can be passed to any procedure called from
+  the owner's scope, and on down.
+- **Into data below the owner:** a share can be stored in a struct or an
+  array declared in the owner's scope or below it, or inside the owner
+  itself. Moving the owner ends those, as it ends every share.
+- **Back up, as far as the owner's scope:** a procedure can return a share
+  made from one of its parameters, tied to it with
+  [`!(.from)`](#what-a-result-depends-on), and yield it the same way.
+- **Never** into a module variable, into data that outlives the owner, or
+  out through an export.
+
+```hen
+proc bad as () @(.share_ro) %^sint {
+    %^[? sint] l = make_list(4);
+    return first_item(rsrc_share_ro(l));    # -- compile error: reaches above l, which ends here
+}
+```
+
+A child node can keep a share of its parent, since the parent owns it: the
+child is below the parent. Moving the child out of the parent while it
+still holds that share is a compile error, since the child would then be
+above its owner:
+
+```hen
+type TreeNode as struct {
+    sint value;
+    [8 %^TreeNode] children;
+    u008 count;
+    @(.share_ro) %^TreeNode parent;    # -- a share of the node that owns this one
+    ResourceHandle<^TreeNode> wanted;  # -- see Building with handles
+};
+
+%^TreeNode c = p^.children[0];         # -- compile error: c still holds a share of p
+```
 
 The compiler proves all of this inside each procedure and its signature.
 
-### When they end
+### Links between things side by side
 
-Moving or releasing the owner ends every borrow and share of it. Using one
-after that is a compile error.
+Two things owned by the same owner can hold shares of each other, made
+from that owner: two cities on a map, an item in a cache, a listener and
+the window it reports to. Each share is a way into the owner's memory,
+not a copy of an address, so it is always checked:
+
+| Changed through another share | The stored share sees |
+|-------------------------------|-----------------------|
+| the item's values | the new values |
+| the array grows and moves | the same item, at its new place |
+| the array shrinks past the item | an index past the end: aborts |
+| the item is released | a released item: aborts |
+| the item is removed and its place reused | whatever is in that place now |
+
+The last row is never a memory error, but it may be the wrong item. Avoid
+it by marking removed places empty instead of reusing them, or keep a
+[handle](#handles) beside the share and compare it before trusting the
+share.
+
+### When shares end
+
+Moving or releasing the owner ends every share of it. Using one after that
+is a compile error, or an abort where the compiler cannot see it:
 
 ```hen
 %^[n sint] list = make_list(n);
-%^[n sint] view = rsrc_borrow(list);
+%^[n sint] view = rsrc_share_ro(list);
 
 mem.free(list);
 u008 first = view^[0];    # -- compile error: list was released
 ```
 
-A borrow or share refers to its owner, so one of a
-[`Resource`](#runtime-state-resource) sees a release as soon as it
-happens.
-
 ### What a result depends on
 
-A result made from something a procedure was lent depends on its owner. It
-cannot outlive the owner, the owner is frozen while it lives, and it is
-released first. This ties a lock to its mutex:
+A result made from something a procedure was given as a share depends on
+its owner. It cannot outlive the owner, the owner stays frozen while it
+lives, and it is released first. This ties a lock to its mutex:
 
 ```hen
-proc lock as (@(.share) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
+proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
 
 @(.auto_rel) %Mutex m = mutex_make();
-@(.auto_rel) %Lock  g = lock(rsrc_share(m));    # -- g depends on m
+@(.auto_rel) %Lock  g = lock(rsrc_share_rw(m));    # -- g depends on m
 
 mutex_free(m);    # -- m released: g can no longer be used
                   # -- compile error at the end of the scope: .auto_rel would unlock g
@@ -655,222 +707,192 @@ proc pick as (^[? sint] list, bool c) ^sint {
 
 The same rule holds for [pointers](pointer.md#pointers-to-local-variables).
 
-A result tied with `.from` cannot reach a scope above the owner, the
-share or the borrow it was built from. This is also how a procedure
-returns a borrow or a share:
+A returned share comes back through the procedure's hidden
+[return context](high_level_types.md#the-return-context): the caller
+provides the space for it, so it lives in the caller's scope, which is
+below the owner:
 
 ```hen
-proc first_item as (@(.borrow) %^[? sint] list) @(.borrow) %^sint {
+proc first_item as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
     return ptr_offset(list, 0);                 # -- !(.from=list), filled in
 }
 
 %^[? sint] l = make_list(4);
-%^sint f = first_item(rsrc_borrow(l));          # -- a borrow of l: fine
+%^sint f = first_item(rsrc_share_ro(l));        # -- a share of l: fine
 mem.free(l);                                    # -- l released: f ends
 f^;                                             # -- compile error: f is used after l was released
 
-proc bad as () @(.borrow) %^sint {
-    %^[? sint] l = make_list(4);
-    return first_item(rsrc_borrow(l));          # -- compile error: reaches above l, which ends here
-}
-
-proc pass as (@(.borrow) %^[? sint] list) @(.borrow) %^sint {
+proc pass as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
     return first_item(list);                    # -- fine: tied to pass's own parameter
 }
 ```
 
-`yield` hands one back the same way. A coroutine that keeps a borrow or
-a share in its state across a `yield` is held to the same rule: its
-state lives [where its name is declared](procedure.md#where-the-state-lives),
-and that must be no higher than the owner. Until that state ends, the
-owner stays lent:
+`yield` hands one back the same way. A coroutine that keeps a share in its
+state across a `yield` is held to the same rule: its state lives
+[where its name is declared](procedure.md#where-the-state-lives), and
+that must be no higher than the owner. Until that state ends, the owner
+stays shared:
 
 ```hen
 proc demo as () {
     %^[? sint] l = make_list(4);
 
-    proc walk as coroutine (@(.borrow) %^[? sint] list) sint {
+    proc walk as coroutine (@(.share_ro) %^[? sint] list) sint {
         for list^ -> sint x { yield x; }    # -- list held across each yield
         return 0;
     }
 
-    walk(rsrc_borrow(l));    # -- fine: walk's state lives here, as l does
-    mem.free(l);             # -- l released: walk's borrow ends
-    walk(rsrc_borrow(l));    # -- compile error: l is used after it was released
+    walk(rsrc_share_ro(l));    # -- fine: walk's state lives here, as l does
+    mem.free(l);               # -- l released: walk's share ends
+    walk(rsrc_share_ro(l));    # -- compile error: l is used after it was released
 }
 ```
 
 A coroutine declared at the top of a module has global state, which
-outlives any local owner: holding a borrow or a share across its `yield`
-is a compile error.
+outlives any local owner: holding a share across its `yield` is a compile
+error.
 
 A [foreign procedure](#foreign-procedures) has no body to read. Its
 `!(.from)` is written, and taken on trust:
 
 ```hen
-# import label "mtx_lock": proc lock as (@(.share) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m);
-# import label "first_item": proc first as (^[4 sint] a) ^sint !(.from=a);
+# import label "mtx_lock": proc lock as (@(.share_rw) Raw<%Mutex> m) @(.rel_proc=unlock) Raw<%Lock> !(.from=m);
+# import label "first_item": proc first as (Raw<^[4 sint]> a) Raw<^sint> !(.from=a);
 ```
 
 Without it, the result of a foreign procedure depends on nothing.
 
 ### Growing a resource
 
-A share can **replace** the resource the owner holds: release it, and
+An `rw` share can **replace** the resource the owner holds: release it, and
 put a new one in its place. That is how a resource grows in place:
 
 ```hen
-proc grow as (@(.share) %^[? sint] list, u064 n) {
+proc grow as (@(.share_rw) %^[? sint] list, u064 n) {
     %^[? sint] bigger = copy_into_new_block(list, n);
-    mem.free(list);           # -- allowed: a share may replace
+    mem.free(list);           # -- allowed: an rw share may replace
     list = bigger;            # -- the owner now holds the new block
 }
 
-grow(rsrc_share(list), 2 * n);    # -- list still owns, now the bigger block
+grow(rsrc_share_rw(list), 2 * n);    # -- list still owns, now the bigger block
 ```
 
 A share that releases must put a resource back on every path, so the owner
-never finds itself empty. No borrow can exist during a share, so nothing
-can be left looking at the old block.
+never finds itself empty.
 
-The length of `%^[n sint]` is part of its type, so it cannot change. To
-grow an array, keep its length while the program runs, with
-[`Pointer`](high_level_types.md#pointer):
+Other shares of the same owner see the new block: they reach the memory
+through the owner, and keep an offset into it, not an address. One whose
+offset is now past the end aborts when it is used.
+
+A `%^[? sint]` keeps its length in its hidden cell, so the length grows
+with the block:
 
 ```hen
-Resource<Pointer<Array<sint>(n)>> list = make_list(n);
+%^[? sint] list = make_list(n);
 
-grow(rsrc_share(list), 2 * n);
+grow(rsrc_share_rw(list), 2 * n);
 list^[n] = 1;     # -- fine: the length is now 2 * n
 ```
 
 ### Pointers worked out from a resource
 
-A pointer worked out with `ptr_offset` or `ptrof` follows the same steps
-as lending:
+A pointer worked out with `ptr_offset` or `ptrof` is a share of the same
+kind as what it was worked out from:
 
 | Worked out from | Gives |
 |-----------------|-------|
-| the owner | a share: the owner is frozen while it is used |
-| a share | a borrow |
-| a borrow | a borrow |
+| the owner | an `rw` share: the owner is frozen while it is used |
+| an `rw` share | an `rw` share |
+| an `ro` share | an `ro` share |
 
 ```hen
-^sint third = ptr_offset(list, 3);                  # -- a share: list is frozen
-^sint peek = ptr_offset(rsrc_borrow(list), 3);      # -- a borrow: read only
-
-%^[? sint] s = rsrc_share(list);
-^sint t = ptr_offset(s, 3);                         # -- a borrow: s is a share
+^sint third = ptr_offset(list, 3);                   # -- an rw share: list is frozen
+^sint peek = ptr_offset(rsrc_share_ro(list), 3);     # -- an ro share: read only
 ```
 
-To write at an offset through a share, index the share itself:
-`s^[3] = 1;`.
+`ptr_offset` into an array gives a section of it: a smaller array, with
+its own length, that is a share of the whole. Several sections can be
+written in turn, as the pieces an arena hands out:
 
-A `for` over a resource reads it through the owner, so the owner is frozen
-for the whole loop. Nothing in the body can replace it under the loop:
+```hen
+%^[? u008] a = ptr_offset(block, 0);     # -- an rw share: the whole block
+%^[? u008] b = ptr_offset(block, 16);    # -- an rw share: from byte 16 on
+a^[0] = 1;
+b^[0] = 2;                               # -- fine: shares of one owner, in one thread
+```
+
+### Changing what a loop walks over
+
+A `for` over a resource walks over it through a share. Changing its shape
+in the body, by growing, replacing or removing elements, is a compile
+error, even through a procedure that takes an `rw` share of it. Changing
+the values of its elements is fine:
 
 ```hen
 for list^ -> sint x {
-    if x == 0 then grow(rsrc_share(list), 2 * n);    # -- compile error: list is frozen
+    if x == 0 then grow(rsrc_share_rw(list), 2 * n);    # -- compile error: list changes shape under the loop
 }
 ```
 
 ### A pointer to a resource: ptrof
 
-`ptrof` on a resource is a [share](#borrowing-and-sharing) in the form of
-a pointer. While the pointer is used, it is the only way to reach the
-resource: the owner is frozen. When the pointer is no longer used, the
-owner has the resource again.
+`ptrof` on a resource is an `rw` share in the form of a pointer:
 
 ```hen
 %sint x = sopen();
 ^%sint p = ptrof(x);     # -- typeof(p) is %^%sint: a tracked pointer
 
 use(p);                  # -- fine: p can read and write
-show(rsrc_borrow(x));    # -- compile error: x is frozen while p is used
+show(x);                 # -- compile error: x is frozen while p is used
 use(p);
-show(rsrc_borrow(x));    # -- fine: p is done, and x has it again
+show(rsrc_share_ro(x));  # -- fine: p is done
 ```
-
-`ptrof` steps down one level of lending each time:
-
-| `ptrof` of | Gives |
-|------------|-------|
-| an owner | a share |
-| a share | a borrow |
-| a borrow | a borrow |
-
-A share lends only with borrows, so `ptrof` on a share is one more way it
-lends: the share cannot write while the borrow is used. All the rules of
-borrows and shares apply.
 
 A pointer from `ptrof` on a resource **cannot be re-assigned**. It always
-points at the same owner, so the compiler always knows what it lends.
-Through another pointer, a re-assignment is a write, which a borrow
-cannot do:
+points at the same owner, so the compiler always knows what it shares.
+Through an `ro` share, a re-assignment is a write, which it cannot do:
 
 ```hen
-^%sint p = ptrof(x);      # -- a share of x
-^^%sint pp = ptrof(p);    # -- a borrow
-show(pp^^);               # -- fine: reads x
-pp^ = ptrof(y);           # -- compile error: pp is a borrow, it cannot write
-p = ptrof(y);             # -- compile error: p cannot be re-assigned
+^%sint p = ptrof(x);                     # -- an rw share of x
+^^%sint pp = ptrof(rsrc_share_ro(p));    # -- an ro share
+show(pp^^);                              # -- fine: reads x
+pp^ = ptrof(y);                          # -- compile error: an ro share cannot write
+p = ptrof(y);                            # -- compile error: p cannot be re-assigned
 ```
 
-To lend `y`, take a new pointer.
+To share `y`, take a new pointer.
 
 `ptrof` on a variable that holds no resource is a compile error. A
 procedure that makes a resource returns it, `%sint h = open_thing();`,
 rather than filling in a variable.
 
-The pointer follows the rules of a share: it cannot release the resource
-unless it puts another in its place, cannot outlive the owner, cannot be
-stored where it would last longer, and is returned only as a share is.
+## The hidden cell
 
-## Runtime state: Resource
+A resource, a pointer, and a container that holds them have a **hidden
+cell**: a small piece of memory, next to the value, that the compiler
+manages. It keeps what the compiler cannot prove while compiling: whether
+the resource is held, whether it has moved, how long an array is. A share
+refers to its owner's cell, so it sees a move or a release as soon as it
+happens.
 
-`%` is checked while compiling only. `Resource<T>` also keeps the state in
-the running program: whether the resource is acquired or released, and
-whether it releases itself. A borrow or share of a `Resource` refers to
-its owner's state, so it sees a release as soon as it happens, and using a released
-`Resource` [aborts](error_handling.md#aborts).
+- The cell lives **where the owner lives**: on the stack for a local, or
+  inside the heap memory that holds the owner. It never moves, even when
+  the owner moves on.
+- It adds **at most 8 bytes**, 16 where really needed, with room kept for
+  later use.
+- The compiler **removes it** wherever it can prove it is not needed,
+  which in most code is everywhere.
 
-```hen
-Resource<sint> port = sopen();
-Resource<^void> buf = mem.alloc(64);
-```
+What the cell holds, and how, is not part of the language. Only what it
+does is. See [High-Level Types](high_level_types.md#the-hidden-cell).
 
-`Resource<T>` is always a resource, so the `%` is implied:
-`Resource<%sint>` gets a warning for the extra layer.
-
-`Resource` is what to use when the compiler cannot prove a rule: when a
-resource is moved on only some paths, moved out of an array by an index
-known only while running.
-
-`Resource` and [`Pointer`](high_level_types.md#pointer) do different jobs,
-and combine:
-
-| Written | Is |
-|---------|----|
-| `Resource<^sint>` | an owned pointer, with its state |
-| `Pointer<sint>` | a pointer, with its pointer information: memory kind, size, unit size |
-| `Resource<Pointer<sint>>` | both |
-| `Pointer<Resource<sint>>` | a pointer to memory that holds a resource, such as a slot holding a file handle |
-
-What `Resource` and `Pointer` hold inside is not part of the language.
-Only what they do, and the rules above, are.
+`Resource<T>` is the long form of `%T`, and `Pointer<T>` of `^T`.
 
 ## Handles
 
-A borrow or a share is lent inside a procedure, and only one share is
-alive at a time. A data structure that links its parts, such as a child
-to its parent, needs many links at once, stored in types. A **handle**
-does that. It is a high-level type, `ResourceHandle<T>`, with no
-low-level form.
-
-A handle says **which** resource. It is made with `rsrc_handle` from an
-owner, a share or a borrow, of a low-level or a high-level type, and
-copied, stored and passed freely. On its own it has no access:
+A **handle** says **which** resource, and nothing more. It is a high-level
+type, `ResourceHandle<T>`, made with `rsrc_handle` from an owner or a
+share, and copied, stored and passed freely. On its own it has no access:
 
 ```hen
 ResourceHandle<^TreeNode> h = rsrc_handle(node);
@@ -884,40 +906,35 @@ the owner moves or releases, the handle cannot be used, even to compare:
 a compile error when the compiler can see it, an abort while running
 otherwise.
 
-Nothing is read or changed through a handle. `rsrc_borrow(h)`,
-`rsrc_share(h)`, and any cast from a handle, are compile errors. Only the
-owner, or a borrow or share of it, reaches the resource.
+Nothing is read or changed through a handle. `rsrc_share_ro(h)`,
+`rsrc_share_rw(h)`, and any cast from a handle, are compile errors.
+
+A link that needs to reach what it names is a [share](#where-a-share-can-go).
+A handle is for naming something without a way in: remembering which item
+was selected, or checking that a [side-by-side
+link](#links-between-things-side-by-side) still reaches the same item.
 
 ### Building with handles
 
-The rules shape the API. A procedure deep down cannot add a child to its
-parent: it makes the child, with a handle to the parent, and returns it.
-Back where the owner is, the owner finds the parent by comparing handles,
-and adds the child:
+A handle also suits code that makes something and lets the owner decide
+where it goes:
 
 ```hen
-type TreeNode as struct {
-    sint value;
-    [8 Resource<^TreeNode>] children;
-    u008 count;
-    ResourceHandle<^TreeNode> parent;
-};
-
-proc sibling_for as (^TreeNode c, sint v) Resource<^TreeNode> {
-    Resource<^TreeNode> n = make_node(v);
-    n^.parent = c^.parent;          # -- the same parent as c: a copy of the handle
-    return n;                       # -- cannot add itself to the parent from here
+proc sibling_for as (@(.share_ro) %^TreeNode c, sint v) %^TreeNode {
+    %^TreeNode n = make_node(v);
+    n^.wanted = rsrc_handle(c^.parent);    # -- which parent it belongs under
+    return n;
 }
 
 # -- back in the scope that owns the nodes
-Resource<^TreeNode> n = sibling_for(rsrc_borrow(nodes[2]), 5);
+%^TreeNode n = sibling_for(rsrc_share_ro(nodes[2]), 5);
 for 0..<count -> u064 i {
-    if rsrc_handle(nodes[i]) == n^.parent {
-        add_child(rsrc_share(nodes[i]), n);    # -- the owner makes the change
+    if rsrc_handle(nodes[i]) == n^.wanted {
+        add_child(rsrc_share_rw(nodes[i]), n);    # -- the owner places it
         break;
     }
 }
-if rsrc_active(n) then free_node(n);           # -- no parent found
+if rsrc_active(n) then free_node(n);              # -- no parent found
 ```
 
 ## Resources at module level
@@ -926,6 +943,9 @@ A resource declared at the top of a module lives until the program ends.
 In a program, the end of `main` is the end of its scope, and the usual
 rules apply there. A library has no `main`, so the compiler cannot check
 it: it warns instead.
+
+The module is the outermost scope, so a module resource can be shared
+with every procedure below it.
 
 ## When memory runs out
 
@@ -936,8 +956,10 @@ choose to do something else through its events.
 ## Foreign procedures
 
 A procedure from another compiler, brought in with
-[`# import label`](compiler_instructions.md#import-label), can be declared
-in two ways.
+[`# import label`](compiler_instructions.md#import-label), works in the
+layout C uses: every pointer and resource in its signature is written
+with [`Raw`](high_level_types.md#raw-the-c-layout), as in an export. It can be
+declared in two ways.
 
 **With plain types**, as C sees it. Each crossing is then a command on the
 Hen side:
@@ -945,27 +967,29 @@ Hen side:
 | At the boundary | Written as |
 |-----------------|------------|
 | a resource comes from C | `%sint h = rsrc_acquire(c_open());` |
-| C only reads it | `c_read(rsrc_borrow(h));` |
-| C changes it | `c_write(rsrc_share(h));` |
+| C only reads it | `c_read(rsrc_share_ro(h));` |
+| C changes it | `c_write(rsrc_share_rw(h));` |
 | C releases it | `c_close(rsrc_release(h));` |
-| C may or may not release it | `c_maybe(rsrc_share_releasable(h));` |
+| C may or may not release it | `c_maybe(rsrc_share_rw_releasable(h));` |
 | C keeps it | `c_keep(rsrc_leak(h));` |
 
-A borrow or a share given to a plain parameter of a foreign procedure
-passes the plain number, and the owner keeps the resource. This is for
-foreign procedures only: given to a plain parameter of a Hen procedure, it
-is a compile error, since the procedure could keep the number
-([losing information](memory_safety.md#losses-that-are-never-allowed)). Lending it that way is your promise
-about what C does: with a borrow, that C does not change it; with a
-share, that C does not release it. `rsrc_release` and `rsrc_leak` give back
-the plain number they consume. Their mark exists only while compiling, so
-the number is still good when C gets it.
+A share given to a plain parameter of a foreign procedure passes the plain
+number, and the owner keeps the resource. This is for foreign procedures
+only: given to a plain parameter of a Hen procedure, it is a compile
+error, since the procedure could keep the number
+([losing information](memory_safety.md#losses-that-are-never-allowed)).
+Sharing it that way is your promise about what C does: with an `ro`
+share, that C does not change it; with an `rw` share, that C does not
+release it. `rsrc_release` and `rsrc_leak` give back the plain number they
+consume.
 
-**With Hen types**, saying what the procedure does with the resource. The
-calls are then checked like calls to any Hen procedure:
+**With resource types**, saying what the procedure does with the
+resource. `Raw<%sint>` is a plain number to C, and still a resource to the
+compiler. The calls are then checked
+like calls to any Hen procedure:
 
 ```hen
-# import label "close": proc os_close as (%sint fd) sint;    # -- releases fd
+# import label "close": proc os_close as (Raw<%sint> fd) sint;    # -- releases fd
 
 %sint h = sopen();
 os_close(h);    # -- h moves in, and is released
@@ -976,8 +1000,8 @@ must say what the C code really does.
 
 ### When C may or may not release it
 
-`rsrc_share_releasable(x)` lends `x` to a procedure that may release it.
-It passes the plain number, like a share. After the call, `x` is
+`rsrc_share_rw_releasable(x)` shares `x` with a procedure that may release
+it. It passes the plain number, like a share. After the call, `x` is
 **unknown**: it cannot be used until every path says what happened, with
 `rsrc_release(x)` if it was released, or `rsrc_acquire(x)` if it is still
 open. Leaving either out is a compile error.
@@ -986,7 +1010,7 @@ open. Leaving either out is a compile error.
 # import label "ff": proc ff as (sint) sint;
 
 %sint x = sopen();
-sint r = ff(rsrc_share_releasable(x));    # -- x is unknown from here
+sint r = ff(rsrc_share_rw_releasable(x));    # -- x is unknown from here
 
 if r == 1 {
     rsrc_release(x);    # -- ff released it
@@ -1000,29 +1024,27 @@ Which answer from `ff` means what is part of `ff`'s contract, which only
 its documentation can tell.
 
 :::{warning}
-C can keep a pointer it was lent, and use it after the owner releases it.
+C can keep a pointer it was given, and use it after the owner releases it.
 Hen cannot see into C, so this one risk stays with the C code.
 :::
 
 ### Leaving the rules
 
-The rules above shape how an API is written: write access goes one level
-down, a share is never re-pointed, an owner is moved where it is needed.
-Some C APIs do not fit, such as one that takes a `T **` and may replace
-the pointer. Call those through a small Hen procedure that keeps the
-Hen-facing signature clean, and step out of tracking only inside it.
+Some C APIs do not fit the rules, such as one that takes a `T **` and may
+replace the pointer. Call those through a small Hen procedure that keeps
+the Hen-facing signature clean, and step out of tracking only inside it.
 
 `rsrc_release` and `rsrc_leak` give back the plain number or pointer, and
 `rsrc_acquire` takes it back in. In between, it is a plain value, checked
 like C:
 
 ```hen
-# import label "buf_resize": proc c_resize as (^^void p, u064 n) s032;    # -- may replace *p
+# import label "buf_resize": proc c_resize as (Raw<^^void> p, u064 n) s032;    # -- may replace *p
 
-proc resize as (@(.share) %^void buf, u064 n) &Error {
-    ^void raw = rsrc_release(buf);      # -- out of tracking
-    s032 r = c_resize(ptrof(raw), n);   # -- C may replace raw
-    buf = rsrc_acquire(raw);            # -- back in: the share holds a resource again
+proc resize as (@(.share_rw) %^void buf, u064 n) &Error {
+    Raw<^void> raw = rsrc_release(buf);   # -- out of tracking
+    s032 r = c_resize(ptrof(raw), n);     # -- C may replace raw
+    buf = rsrc_acquire(raw);              # -- back in: the share holds a resource again
     if r != 0 then return Error{r};
 }
 ```
@@ -1033,25 +1055,29 @@ procedure that wraps it. Anywhere else, write the code within the rules:
 that is what keeps the program, and its APIs, safe.
 :::
 
-Code that holds no resources is not affected by any of this: plain
-pointers can be passed, offset and stacked as in C.
-
 ## In C
 
-`%sint` and `%^sint` reach C as the plain number and the plain address.
-`Resource` and `Pointer` reach C as structs, with their hidden data and the
-procedures that work on them.
+High-level types never reach C. An exported signature is written with
+`Raw` types, and is generated exactly as written:
 
-A borrow or share passed to C gives C the owner's **current** address, the
-plain pointer C expects. One that C receives as a struct reaches it through
-the owner, which always holds the current address:
+```hen
+proc foo as () %^void { ... }
 
-```c
-use(b.owner.raw_ptr);
+proc bar as () Raw<%^void> {
+    return Raw{foo()};    # -- the C layout: a plain pointer; still tracked here
+}
+
+# export label bar;
 ```
+
+`Raw<%^void>` reaches C as a plain pointer, and `Raw<%sint>` as a plain
+number. What C does with them is up to C: export a pair, one to open and
+one to close, so that C has a clear rule to follow
+([Working with C](foreign.md#exporting-to-c)).
 
 :::{seealso}
 - [Memory Safety](memory_safety.md) for the overview.
+- [High-Level Types](high_level_types.md) for the hidden cell and `Raw`.
 - [Allocators](allocator.md) for heap memory.
 - [Working with C](foreign.md#resources-and-c) for examples of both ways
   to declare a C function.

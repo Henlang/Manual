@@ -1,0 +1,144 @@
+# Object Automations
+
+An object automation ties data to the procedures that act on it, and ties
+setting it up to taking it down. It is declared with `# macro object`.
+
+```hen
+# macro object Booking
+{
+    sint x;                        # -- private: only Booking's procedures see it
+
+    # .public proc foo as () {
+        x = 5;                     # -- x of the object foo was called on
+    }
+}
+
+() {
+    Booking b = ();                # -- set up
+    b.foo();
+}                                  # -- end of the scope: taken down
+```
+
+It looks like a class, but it is not one. There is no inheritance and no
+polymorphism: which procedure a call runs is always decided while
+compiling. Under the hood the fields are a [struct](struct.md), and each
+procedure takes a share of it.
+
+## States: init and quit
+
+An object is set up by an **initializer**, `.init`, and taken down by its
+**quitter**, `.quit`. Each pair goes in a `# .state` block:
+
+```hen
+# macro object Page
+{
+    %^[? data] text;
+
+    # .state {
+        .init (sint n) {
+            text = @(.trust) cast(mem.alloc(n));
+        }
+
+        .quit () {
+            mem.free(text);
+        }
+    }
+}
+
+Page p = (5);    # -- the .init that takes a sint
+```
+
+| Rule | Why |
+|------|-----|
+| every `.init` has a `.quit`, in the same `# .state` block | what is set up is always taken down |
+| a `.quit` takes no parameters | it runs on its own, with nothing to pass |
+| the `.init`s of an object differ in their parameters | the values given pick one, as in a [procedure automation](automation.md#matching-a-call) |
+| only the `.quit` of the `.init` that ran is run | an object set up one way is taken down the same way |
+| a `.quit` cannot be called by hand | it runs at the end of the scope, or on `rsrc_release` |
+| a `.quit` must release every resource the fields hold | the compiler checks it, as for any [resource](resources.md#every-resource-must-be-released) |
+
+Several states are written as several `# .state` blocks.
+
+### Fields start in the initializer
+
+A field is not set where it is declared. The `.init` sets it. An object
+with no `# .state` gets one from the compiler: an `.init ()` that sets
+every field to zero, as a plain variable is, and a `.quit ()` that does
+nothing. With resource fields, a `.quit` must be written.
+
+```hen
+Booking b = ();    # -- the .init () the compiler wrote: b.x is 0
+```
+
+## Public and private
+
+Fields and procedures are private: only the object's own procedures use
+them. `# .public` in front of one lets code outside use it too.
+
+```hen
+# macro object Booking
+{
+    sint x;                          # -- private
+    # .public sint seats;            # -- public
+
+    proc check as () bool { return x > 0; }    # -- private
+
+    # .public proc foo as () {
+        if check() then x = 5;
+    }
+}
+
+Booking b = ();
+b.foo();          # -- fine
+b.seats = 2;      # -- fine
+b.x = 1;          # -- compile error: x is private
+b.check();        # -- compile error: check is private
+```
+
+## Calling a procedure
+
+`b.foo()` calls `foo` with an [`rw` share](resources.md#sharing) of `b`,
+made for you. Inside, the object's own fields and procedures are named
+without a prefix. Another object of the same kind is named through its
+own name, and its private fields can be used there too:
+
+```hen
+# .public proc bar as (@(.share_rw) Booking other) {
+    other.x = x;     # -- other's x, set from this object's x
+}
+
+Booking a = ();
+Booking c = ();
+a.bar(rsrc_share_rw(c));
+```
+
+Passing an object moves it, as for any resource. Without
+`@(.share_rw)`, `bar` would take `c` over, and quit it at its end.
+
+## An object is a resource
+
+An object is a [resource](resources.md) even when none of its fields is.
+It needs no `%` and no `rsrc_acquire`: the `.init` acquires it. Every rule
+for resources holds: it moves when passed, it can be shared, and its
+`.quit` runs exactly once.
+
+```hen
+Page p = (64);
+rsrc_release(p);    # -- .quit runs now, before the end of the scope
+p.foo();            # -- compile error: p was released
+```
+
+:::{admonition} Design note
+:class: design
+
+New. Open: whether a field may be `# .public` for reading only, how an
+object is returned from a procedure, and whether
+[`# macro allocator`](allocator.md) becomes a kind of object. See
+[Design Notes](design_notes.md#object-automations).
+:::
+
+:::{seealso}
+- [Procedure Automations](automation.md)
+- [Resources](resources.md)
+- [Compiler Instructions](compiler_instructions.md#macro)
+:::

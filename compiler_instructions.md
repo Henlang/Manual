@@ -17,9 +17,11 @@ for their topic, linked from each entry.
 | [`# error`](#error)       | stop compilation with a message | |
 | [`# address`](#address)   | mark a number as a literal memory address | |
 | [`# run`](#run)           | run code while compiling | |
-| [`# code`](#code)         | generate code only when a condition holds | |
+| [`# code`](#code)         | insert a code string | |
+| [`# test`](#test)         | a test, left out of the program | |
 | [`# inherit`](#inherit)   | place another struct's members inside this one | |
-| [`# macro`](#macro)       | declare a procedure automation or an allocator | `procedure`, `allocator` |
+| [`# macro`](#macro)       | declare a procedure automation, an object automation or an allocator | `procedure`, `object`, `allocator` |
+| [`# interrupt`](#interrupt) | turn interrupts off for a block of code | `off` |
 
 Some instructions have **features**: a second word that picks what the
 instruction does. Each of those has its own table below.
@@ -256,27 +258,48 @@ See [Pointers](pointer.md#pointing-at-a-fixed-address).
 
 ## run
 
-Runs code while compiling, and can give a value.
+Runs code while compiling, and can give a value. In front of an `if` or
+a `which`, it chooses which code goes into the program.
 
 ```hen
 # run foo();
 sint x = # run foo();
+
+# run if HAS_LOG {
+    # code `log_start(2);`;
+}
 ```
 
 See [Running a procedure](compile_time.md#running-a-procedure-run).
 
 ## code
 
-Generates code only when a condition holds while compiling. With `if` or
-`which`, it chooses between codes.
+Inserts a [code string](literal.md#code-strings) where it is written.
+Inside a `# run if` or `# run which`, only the branch taken inserts.
 
 ```hen
-# code true `yield 5;`;
+# code `yield 5;`;
 
-# code if x is _ `x = 5;` else `sint x;`;
+cdstr s = `sint x = 40;`;
+# run if x is not _ {
+    # code s;
+}
 ```
 
 See [Generating code](compile_time.md#generating-code-code).
+
+## test
+
+A test, written next to the code it tests. Tests are built as a separate
+unit and are never part of the program.
+
+```hen
+# test "add" {
+    assert(add(2, 3) == 5);
+}
+```
+
+See [Tests and Asserts](testing.md).
 
 ## inherit
 
@@ -294,23 +317,43 @@ See [Structs](struct.md#inheriting-a-struct).
 
 ## macro
 
-It has two features.
+It has three features.
 
 | Written as | Declares |
 |------------|----------|
 | `# macro procedure` | a [procedure automation](automation.md): one name for several procedures |
+| `# macro object` | an [object automation](object.md): data, its procedures, and how it is set up and taken down |
 | `# macro allocator` | an [allocator](allocator.md); work in progress |
 
 ```hen
 # macro procedure bar { bar1, bar2, bar3 };
 ```
 
+## interrupt
+
+`# interrupt off begin;` and `# interrupt off end;` mark a block that runs
+with interrupts off, so an interrupt handler cannot run in the middle of
+it. Code that touches a resource shared with an interrupt handler must be
+inside one.
+
+```hen
+# interrupt off begin;
+counter^.n = 0;
+# interrupt off end;
+```
+
+Every `begin` needs its `end` on every path out of the block, and `end`
+puts back the state from before `begin`. How interrupts are turned off is
+up to the platform. See [Interrupts](memory_safety.md#interrupts).
+
 ## print
 
 Prints a message while compiling.
 
 ```hen
-# code foo() `# print "hello";`;
+# run if foo() {
+    # print "hello";
+}
 ```
 
 ## error
@@ -322,7 +365,7 @@ Stops compilation and reports a message.
 ```
 
 :::{tip}
-Pair `# error` with [`# code`](#code) to reject a configuration you do not
+Put `# error` in a [`# run if`](#run) to reject a configuration you do not
 support, with a clear message, at build time.
 :::
 

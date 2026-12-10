@@ -48,8 +48,16 @@ Each attribute is explained on the page for its topic.
 |-----------|-------|---------|
 | `.rel_proc` | procedure | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
 | `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
-| `.borrow` | boolean | The resource is [borrowed](resources.md#borrowing-and-sharing): read only, any number at once. Required on a parameter; optional on a local. Short for `.rsrc(.borrow)`. |
-| `.share` | boolean | The resource is [shared](resources.md#borrowing-and-sharing): one at a time, can write and replace. Required on a parameter; optional on a local. Short for `.rsrc(.share)`. |
+| `.share_rw` | boolean | A [share](resources.md#sharing) that can read, write and replace the resource. Required on a parameter; optional on a local. Short for `.rsrc(.share_rw)`. |
+| `.share_ro` | boolean | A [share](resources.md#sharing) that can only read. Required on a parameter; optional on a local. Short for `.rsrc(.share_ro)`. |
+| `.snap` | boolean | On a copy made through a share: the old value is [wanted on purpose](resources.md#shares-are-aliases), even if an alias changes it. |
+
+### Interrupts
+
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.interrupt` | boolean | On a procedure: it [handles an interrupt](memory_safety.md#interrupts), and uses only the shares it is given. |
+| `.atomic` | boolean | On a type: read and written [in one step](memory_safety.md#atomic-types). A compile error where the platform cannot. |
 
 ### Casting
 
@@ -88,6 +96,29 @@ Each attribute is explained on the page for its topic.
 | `.iterate` | code string | A procedure that gives a range's next value. |
 | `.once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
 
+### Template placeholders
+
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.base` | boolean | The placeholder accepts [base types](template.md#kinds-of-types) only: no pointers, arrays or resources. |
+| `.array` | boolean | Arrays only. |
+| `.res` | boolean | Resources only. |
+| `.ptr` | boolean | Pointers only. |
+| `.sint` | boolean | Signed integers only. |
+| `.uint` | boolean | Unsigned integers only. |
+| `.real` | boolean | Reals only. |
+| `.num` | boolean | Any number: `.sint`, `.uint` and `.real`. |
+| `.bool` | boolean | Booleans only. |
+| `.data` | boolean | Data types only. |
+| `.plain` | boolean | Any type that is not a resource. |
+| `.container` | boolean | Structs, unions and arrays. |
+| `.struct` | boolean | Structs only. |
+| `.union` | boolean | Unions only. |
+| `.enum` | boolean | Enums only. |
+| `.macro_obj` | boolean | Objects only: `# macro object` types. |
+| `.proc` | boolean | Procedure types and procedure pointers. |
+| `.raw` | boolean | `Raw<T>` only. |
+
 :::{admonition} To be written
 :class: todo
 
@@ -103,17 +134,17 @@ from, or what to check as it arrives.
 
 ```hen
 proc first as (^[? sint] items) ^sint !(.from=items) { ... }
-# import label "malloc": proc c_alloc as (u064 n) ^void !(.nullcheck);
+# import label "malloc": proc c_alloc as (u064 n) Raw<^void> !(.nullcheck);
 ```
 
 | Context | Value | Meaning |
 |---------|-------|---------|
 | `.from` | parameter names, or `_` | The result [depends on](resources.md#what-a-result-depends-on) these parameters; `_` for none. Filled in from the body when the compiler can tell; written when it cannot, and for a foreign procedure. |
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
-| `.mem_alias` | parameter name | On a share: it may be the same memory as a borrow in this parameter. See [Lending from a share](resources.md#lending-from-a-share). |
+| `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
 
 An attribute is about **what the value is**, so it is the same on a local
-and on a parameter: `.ro`, `.share`, `.rel_proc`. A context is about **how
+and on a parameter: `.ro`, `.share_rw`, `.rel_proc`. A context is about **how
 a call relates its values**, so it exists only in a signature: `.from`,
 `.nullcheck`, `.mem_alias`.
 
@@ -121,7 +152,7 @@ a call relates its values**, so it exists only in a signature: `.from`,
 
 Hen lets code be short. What the compiler can work out, it fills in: the
 kind of memory a pointer points into, `.ro` on a pointer into read-only
-memory, `.align` on a pointer to a packed member, `.borrow` or `.share` on a local. `typeof` shows the full type,
+memory, `.align` on a pointer to a packed member, `.share_rw` or `.share_ro` on a local. `typeof` shows the full type,
 with everything filled in:
 
 ```hen
@@ -144,5 +175,5 @@ against what it found, and a mismatch is a compile error. Where the
 compiler cannot tell, as when a result may or may not come from a
 parameter, it is a compile error until it is written.
 
-`.borrow` and `.share` on a parameter are never filled in: the caller
-must see what it lends.
+`.share_rw` and `.share_ro` on a parameter are never filled in: the
+caller must see what it shares.

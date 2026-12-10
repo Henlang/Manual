@@ -63,12 +63,13 @@ var x = y;      # -- x is s032
 ```
 
 `Var`, with a capital V, also infers the type, but always gives the
-[high-level type](high_level_types.md#var-and-var).
+[high-level type](high_level_types.md#var-and-var): a `Number` for a
+number.
 
 | Keyword | Gives |
 |---------|-------|
-| `var`   | the exact type of the value, low-level or high-level |
-| `Var`   | always the high-level type |
+| `var`   | the exact type of the value |
+| `Var`   | the high-level type |
 
 ## Constants
 

@@ -44,7 +44,7 @@ The simplest import is the C declaration, written in Hen:
 
 ```hen
 # import label "abs": proc abs as (s032 n) s032;
-# import label "puts": proc puts as (@(.ro) ^[data] text) s032;
+# import label "puts": proc puts as (@(.ro) Raw<^[data]> text) s032;
 
 s032 a = abs(-5);                      # -- 5
 puts(@(.direct) ptrof("hello"));
@@ -53,7 +53,7 @@ puts(@(.direct) ptrof("hello"));
 The name in Hen does not have to be the C name:
 
 ```hen
-# import label "strlen": proc c_length as (@(.ro) ^[data] text) u064;
+# import label "strlen": proc c_length as (@(.ro) Raw<^[data]> text) u064;
 ```
 
 The library can be named with `from`:
@@ -65,7 +65,7 @@ The library can be named with `from`:
 `printf` and the other procedures with `...` take a [`varg`](procedure.md#variable-arguments):
 
 ```hen
-# import label "printf": proc printf as (@(.ro) ^[data] format, varg) s032;
+# import label "printf": proc printf as (@(.ro) Raw<^[data]> format, varg) s032;
 
 printf(@(.direct) ptrof("%d items\n"), s032{3});
 ```
@@ -87,7 +87,7 @@ type TimeSpec as struct {
     s064 nanoseconds;
 };
 
-# import label "clock_gettime": proc clock_gettime as (s032 clock, ^TimeSpec t) s032;
+# import label "clock_gettime": proc clock_gettime as (s032 clock, Raw<^TimeSpec> t) s032;
 
 TimeSpec now;
 clock_gettime(0, ptrof(now));
@@ -99,7 +99,7 @@ struct in Hen:
 ```hen
 type Queue as struct {};    # -- C: typedef struct queue Queue;
 
-# import label "queue_new": proc queue_new as () ^Queue;
+# import label "queue_new": proc queue_new as () Raw<^Queue>;
 ```
 
 For a packed C struct, use [`@(.pack)`](struct.md#packing-and-alignment).
@@ -112,10 +112,10 @@ A Hen procedure can be handed to C as a function pointer, as long as its
 signature uses C types. `qsort` calls it to compare two elements:
 
 ```hen
-# import label "qsort": proc qsort as (^void base, u064 count, u064 size,
-                                       proc((@(.ro) ^void, @(.ro) ^void) s032) compare);
+# import label "qsort": proc qsort as (Raw<^void> base, u064 count, u064 size,
+                                       proc((@(.ro) Raw<^void>, @(.ro) Raw<^void>) s032) compare);
 
-proc by_value as (@(.ro) ^void a, @(.ro) ^void b) s032 {
+proc by_value as (@(.ro) Raw<^void> a, @(.ro) Raw<^void> b) s032 {
     @(.ro) ^s032 x = @(.trust) cast(a);
     @(.ro) ^s032 y = @(.trust) cast(b);
     return x^ - y^;
@@ -131,9 +131,12 @@ are `s032`s.
 
 ## Resources and C
 
-C has no [resources](resources.md). A C function that opens, allocates or
-closes something can be declared in two ways: as C sees it, with plain
-types, or with Hen types that say what it does with the resource.
+C has no [resources](resources.md), and no hidden cells: every pointer and
+resource in a foreign signature is written with
+[`Raw`](high_level_types.md#raw-the-c-layout), the layout C uses. A
+high-level type there is a compile error. A C function that opens, allocates or closes something
+can be declared in two ways: as C sees it, with plain types, or with
+resource types that say what it does with the resource.
 
 ### Two ways to declare the same function
 
@@ -153,9 +156,9 @@ sclose(file);
 ```
 :::
 
-:::{tab-item} Hen types
+:::{tab-item} Resource types
 ```hen
-# import label "close": proc os_close as (%s032 fd) s032;    # -- releases fd
+# import label "close": proc os_close as (Raw<%s032> fd) s032;    # -- releases fd
 
 os_close(file);    # -- file moves in, and is released
 ```
@@ -163,15 +166,15 @@ os_close(file);    # -- file moves in, and is released
 
 ::::
 
-| | Plain types | Hen types |
+| | Plain types | Resource types |
 |-|-------------|-----------|
 | The declaration | exactly C's | says what C does with the resource |
 | Each call | names what happens, with a command | is checked like any Hen call |
 | If C does not do what is written | the call site is wrong | the declaration is wrong, and every call with it |
 | Best for | a function used in one or two places | a function used everywhere |
 
-Both are taken on trust: the compiler cannot see into C. A Hen-typed
-declaration puts that trust in one place, where it can be checked against
+Both are taken on trust: the compiler cannot see into C. A declaration
+with resource types puts that trust in one place, where it can be checked against
 the C documentation once.
 
 ### Plain types: a command at each crossing
@@ -181,42 +184,42 @@ With plain types, each call says what happens to the resource:
 | C | Written as |
 |---|------------|
 | gives a resource | `%s032 h = rsrc_acquire(c_open(path));` |
-| only reads it | `c_read(rsrc_borrow(h));` |
-| changes it | `c_write(rsrc_share(h));` |
+| only reads it | `c_read(rsrc_share_ro(h));` |
+| changes it | `c_write(rsrc_share_rw(h));` |
 | releases it | `c_close(rsrc_release(h));` |
-| may or may not release it | `c_maybe(rsrc_share_releasable(h));` |
+| may or may not release it | `c_maybe(rsrc_share_rw_releasable(h));` |
 | keeps it | `c_keep(rsrc_leak(h));` |
 
-A borrow or a share given to a plain parameter passes the plain number,
-and the owner keeps the resource. Lending it that way is your promise: with
-a borrow, that C does not change it; with a share, that C does not release
-it.
+A share given to a plain parameter passes the plain number, and the owner
+keeps the resource. Sharing it that way is your promise: with an `ro`
+share, that C does not change it; with an `rw` share, that C does not
+release it.
 
-### Hen types: upgrading a signature
+### Resource types: upgrading a signature
 
-A Hen-typed declaration can say:
+A declaration with resource types can say:
 
 | Written | Says |
 |---------|------|
-| `%s032 fd` | C takes the resource: it releases it, or keeps it for good |
-| `@(.borrow) %s032 fd` | C only reads it |
-| `@(.share) %s032 fd` | C may change it, but does not release it |
-| `@(.rel_proc=c_free) %^void` returned | C gives a resource, released with `c_free` |
-| `@(.ro) ^T` | C does not write through the pointer |
+| `Raw<%s032> fd` | C takes the resource: it releases it, or keeps it for good |
+| `@(.share_ro) Raw<%s032> fd` | C only reads it |
+| `@(.share_rw) Raw<%s032> fd` | C may change it, but does not release it |
+| `@(.rel_proc=c_free) Raw<%^void>` returned | C gives a resource, released with `c_free` |
+| `@(.ro) Raw<^T>` | C does not write through the pointer |
 
 ```hen
-# import label "free": proc c_free as (%^void p);
-# import label "fsync": proc c_sync as (@(.borrow) %s032 fd) s032;
-# import label "write": proc c_write as (@(.borrow) %s032 fd,
-                                        @(.ro) ^void bytes, u064 n) s064;
+# import label "free": proc c_free as (Raw<%^void> p);
+# import label "fsync": proc c_sync as (@(.share_ro) Raw<%s032> fd) s032;
+# import label "write": proc c_write as (@(.share_ro) Raw<%s032> fd,
+                                        @(.ro) Raw<^void> bytes, u064 n) s064;
 ```
 
 Writing to a file changes what is in it, not the number that stands for
-it, so `write` only borrows the descriptor.
+it, so `write` only takes an `ro` share of the descriptor.
 
 ### Upgrade only what C always does
 
-A Hen-typed declaration must hold on every call. `close` always releases,
+A declaration with resource types must hold on every call. `close` always releases,
 so it can say so. `open` gives a resource only when it succeeds, and `-1`
 otherwise, so a declaration that returns `%s032` would make a resource out
 of `-1`.
@@ -225,7 +228,7 @@ Keep such a function plain, and wrap it in a small Hen procedure that
 checks the result:
 
 ```hen
-# import label "open": proc os_open as (@(.ro) ^[data] path, s032 flags) s032;
+# import label "open": proc os_open as (@(.ro) Raw<^[data]> path, s032 flags) s032;
 
 proc fopen as (@(.ro) ^[data] path) @(.rel_proc=sclose) %s032 &Error {
     s032 fd = os_open(path, 0);
@@ -242,11 +245,11 @@ Some C functions take ownership only when they succeed. This queue keeps
 the item when it returns `0`, and leaves it with the caller otherwise:
 
 ```hen
-# import label "queue_push": proc queue_push as (^Queue q, ^void item) s032;
+# import label "queue_push": proc queue_push as (Raw<^Queue> q, Raw<^void> item) s032;
 
 %^void item = mem.alloc(64);
 
-if queue_push(q, rsrc_share_releasable(item)) == 0 {
+if queue_push(q, rsrc_share_rw_releasable(item)) == 0 {
     rsrc_release(item);    # -- the queue has it now
 } else {
     rsrc_acquire(item);    # -- still ours
@@ -254,19 +257,22 @@ if queue_push(q, rsrc_share_releasable(item)) == 0 {
 }
 ```
 
-After [`rsrc_share_releasable`](resources.md#when-c-may-or-may-not-release-it),
+After [`rsrc_share_rw_releasable`](resources.md#when-c-may-or-may-not-release-it),
 `item` cannot be used until every path says what happened. Leaving either
 out is a compile error.
 
 :::{warning}
-C can keep a pointer it was lent, and use it after the owner releases it.
+C can keep a pointer it was given, and use it after the owner releases it.
 Hen cannot see into C, so this one risk stays with the C code.
 :::
 
 ## Exporting to C
 
 [`# export label`](compiler_instructions.md#export) makes a Hen label
-available to C. Types it depends on are exported with it.
+available to C. Types it depends on are exported with it. An exported
+signature is written with [`Raw`](high_level_types.md#raw-the-c-layout)
+types wherever a pointer or a resource is involved, and is generated
+exactly as written; a high-level type there is a compile error.
 
 ```hen
 proc add as (s032 a, s032 b) s032 { return a + b; }
@@ -298,11 +304,12 @@ in a C form:
 | Hen | C sees |
 |-----|--------|
 | plain types, structs, `@(.untag)` unions | the same |
-| a resource, `%s032` | the plain number |
-| a borrow or share parameter | the plain number |
+| `Raw<%s032>` | the plain number |
+| `Raw<^T>`, `Raw<%^T>` | the plain address |
+| a share parameter of a `Raw` type | the plain number or address |
 | a tagged union | a struct, with the tag as a member |
 | `&Error` in a return type | a wrapper struct the compiler generates |
-| a [high-level type](high_level_types.md): `Array`, `Pointer`, `Resource`, `Error` | a struct with its hidden data, and the procedures that work on it |
+| a high-level type: `^T`, `%T`, `Error` | nothing: a compile error; wrap it, as below |
 
 ### Limits, and the way around them
 
@@ -316,8 +323,8 @@ C's word that the number is one, as `rsrc_acquire` does. Export a pair, one
 to open and one to close, so that C has a clear rule to follow:
 
 ```hen
-proc log_open as () @(.rel_proc=log_close) %s032 { ... }
-proc log_close as (%s032 log) { ... }
+proc log_open as () @(.rel_proc=log_close) Raw<%s032> { ... }
+proc log_close as (Raw<%s032> log) { ... }
 
 # export label { log_open; log_close; };
 ```
@@ -328,7 +335,7 @@ return code is what C code expects. Write one:
 ```hen
 proc save as (@(.ro) ^[data] path) &Error { ... }
 
-proc save_c as (@(.ro) ^[data] path) s032 {
+proc save_c as (@(.ro) Raw<^[data]> path) s032 {
     save(path) try(Error e) { return e.code; };
     return 0;
 }
@@ -339,9 +346,19 @@ proc save_c as (@(.ro) ^[data] path) s032 {
 **Procedure automations.** C has no overloading, so one name for several
 procedures cannot cross. Export each procedure under its own name.
 
-**High-level types.** C gets a struct it must not change by hand. At the
-edge, prefer the low-level type, or a pointer and a length, which C knows
-how to use.
+**High-level types.** They do not cross. Wrap a procedure written with
+them in one written with `Raw` types: a pointer and a length, which C
+knows how to use:
+
+```hen
+proc foo as () %^void { ... }
+
+proc bar as () Raw<%^void> {
+    return Raw{foo()};    # -- still tracked here; C gets a plain pointer
+}
+
+# export label bar;
+```
 
 :::{admonition} Design note
 :class: design

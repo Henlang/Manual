@@ -35,16 +35,15 @@ compiling, the compiler defines an enum for every possible feature, set
 for the platform it is compiling for.
 
 ```hen
-# code
-if HAS_R064_TYPE
-`    r064 x = 40.5;`
-else
-`    r032 x = 40.5;`
-;
+# run if HAS_R064_TYPE {
+    # code `r064 x = 40.5;`;
+} else {
+    # code `r032 x = 40.5;`;
+}
 ```
 
 :::{note}
-The example uses [`# code if`](compile_time.md#generating-code-code)
+The example uses [`# run if`](compile_time.md#generating-code-code)
 so that `x` is still visible afterwards. A regular `if` can test a feature
 enum as well, but anything declared inside its braces stays inside them.
 :::
@@ -60,12 +59,11 @@ They can be tested the same way.
 | `IS_ENDIAN_BIG` | the platform stores the highest byte of a number first |
 
 ```hen
-# code
-if IS_ENDIAN_LITTLE
-`    u032 tag as @(.LEnd) 0c(d032)"RIFF";`
-else
-`    u032 tag as 0c(d032)"RIFF";`
-;
+# run if IS_ENDIAN_LITTLE {
+    # code `u032 tag as @(.LEnd) 0c(d032)"RIFF";`;
+} else {
+    # code `u032 tag as 0c(d032)"RIFF";`;
+}
 ```
 
 ## Type defaults
@@ -122,8 +120,8 @@ hen @build.txt main.hen
 
 :::{seealso}
 - [Primitive Types](primitive_types.md) for the sized types.
-- [Compiler Instructions](compiler_instructions.md) for `# feature` and
-  `# code`.
+- [Compiler Instructions](compiler_instructions.md) for `# feature`,
+  `# run` and `# code`.
 - [Type names](variable.md#type-names) for creating your
   own type names.
 :::

@@ -115,6 +115,8 @@ allocator
 
 compile_time
 automation
+object
+testing
 module
 foreign
 platform

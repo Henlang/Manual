@@ -2,9 +2,11 @@
 
 Hen is a low-level language that aims at the core kinds of memory safety
 defined by Google's research on the subject (below). Most checks happen
-while compiling. Where a check must happen while the program runs, a
-failed check [aborts](error_handling.md#aborts) the program instead of
-letting it carry on with memory it can no longer trust.
+while compiling. Where the compiler cannot prove something, the
+[hidden cell](high_level_types.md#the-hidden-cell) of a high-level value
+lets it be checked while the program runs. A failed check
+[aborts](error_handling.md#aborts) the program instead of letting it carry
+on with memory it can no longer trust.
 
 ## The five kinds of safety
 
@@ -16,8 +18,8 @@ The categories follow a
 | Spatial | reading or writing past the end | checked at compile time when the size and index are known; otherwise a runtime check is done; an index outside the array [aborts](error_handling.md#aborts) |
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void{_}` |
-| Temporal | using memory after it is freed | every [resource](resources.md) has one owner; moves, borrows and shares are proved while compiling |
-| Data race | two threads touching the same memory | not a priority yet; left to the program's design |
+| Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
+| Data race | two threads touching the same memory | threads are not designed yet; [interrupts](#interrupts) are covered |
 
 ## What the compiler tracks
 
@@ -31,8 +33,11 @@ it may be used, and whether it owns that memory.
 | binary, read-write | a storage variable | no |
 | heap | `mem.alloc`, or a heap allocator | yes: a [resource](resources.md) |
 
-This tracking costs nothing in the finished program. To keep it in the
-running program, use a [high-level type](high_level_types.md).
+What the compiler proves costs nothing in the finished program. What it
+cannot prove is kept in the [hidden cell](high_level_types.md#the-hidden-cell)
+of a high-level value, and checked while running. A
+[`Raw`](high_level_types.md#raw-the-c-layout) value has no cell: what
+cannot be proved about it is a compile error.
 
 ## Losing information
 
@@ -42,8 +47,7 @@ with an error instead of losing it quietly.
 
 There are two ways out:
 
-1. **Change the parameter's type** so that nothing is lost, for example to
-   a high-level type.
+1. **Change the parameter's type** so that nothing is lost.
 2. **Say that the loss is intended**, with `@(.reduce) cast`. This is the
    usual choice for an external procedure you cannot change.
 
@@ -82,15 +86,54 @@ After an explicit loss, you are responsible for what was lost. These are
 the points to look at first when hunting a bug.
 :::
 
+## Interrupts
+
+On a microcontroller, a hardware interrupt can stop the code between any
+two instructions and run a handler. A write that takes several
+instructions, such as a 32-bit value on a 16-bit CPU, `count++`, or a
+struct update, can then be seen half done, or lost.
+
+A procedure that handles an interrupt is marked `@(.interrupt)`. It can
+only use resources given to it as shares. Code that touches one of those
+outside the handler must do it with interrupts off, between two
+instructions:
+
+```hen
+proc on_tick as @(.interrupt) (@(.share_rw) %Counter c) { c^.n++; }
+
+# interrupt off begin;
+total = counter^.n;            # -- the handler cannot run in between
+counter^.n = 0;
+# interrupt off end;
+
+counter^.n = 0;                # -- compile error: shared with on_tick, outside a block
+```
+
+- Every `begin` has its `end` on every path out: a `return`, an error, a
+  `break`. A path that leaves without it is a compile error.
+- `end` puts back the state from before `begin`, so a block inside
+  another, or in a procedure called from one, does not turn interrupts
+  on too early.
+- The platform says how interrupts are turned off; Hen only marks where.
+
+### Atomic types
+
+A value that the hardware can update in one step can be `@(.atomic)`
+instead, and needs no block:
+
+```hen
+@(.atomic) u032 ticks;    # -- read and written in one step
+ticks++;
+```
+
+The [platform's predefined values](platform.md#predefined-values) say how wide an atomic value can
+be. An `@(.atomic)` type the platform cannot update in one step is a
+compile error.
+
 ## What is not covered
 
-Data-race safety is not a goal for now. Synchronising threads is left to
-coding conventions and the program's architecture. The discussion stays
-open, in case Hen finds good ways to help.
-
-Hen has no atomics yet either. For now they come from libraries. When Hen
-supports them, it will probably be through attributes or compiler
-instructions.
+Threads are not designed yet. Until they are, sharing memory between
+threads is left to the program's design.
 
 :::{seealso}
 - [Resources and Ownership](resources.md)

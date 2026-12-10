@@ -65,7 +65,7 @@ return fclose(f);                      # -- passed to the caller
 ### Early return
 
 ```hen
-fwrite(rsrc_share(f), header) try(Error e) {
+fwrite(rsrc_share_rw(f), header) try(Error e) {
     return e;                  # -- compile error: f is still held here
 };
 ```

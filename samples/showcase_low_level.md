@@ -6,7 +6,7 @@ Verdicts: [Showcase](showcase.md).
 The Hen code assumes:
 
 ```hen
-# import label "puts": proc puts as (@(.ro) ^[? data] text) sint;
+# import label "puts": proc puts as (@(.ro) Raw<^[? data]> text) sint;
 ```
 
 ## Open
@@ -182,14 +182,16 @@ u064 bits = @(.reduce) cast(p);                         # -- a plain pointer to 
 bits = asm.or(bits, 1);
 ^Node q = @(.trust) cast(asm.and(bits, asm.not(1)));
 
-@(.tag_bits=1) Resource<^Node> left;                    # -- proposed, for resources
+@(.tag_bits=1) %^Node left;                             # -- proposed, for resources
 ```
 :::
 
 ::::
 
 For a plain pointer it works, with `.trust`. A resource pointer can never
-become a number, so a tree whose links are resources cannot do this.
+become a number, so a tree whose links are resources cannot do this by
+hand. Its hidden cell has room kept for later use, where the compiler
+could keep the flag instead of in the pointer's bits.
 
 **Missing.** Proposed: the compiler does it, `@(.tag_bits=1)`, with the
 flag reached as a member, and the pointer never seen with it set.

@@ -23,10 +23,10 @@ None. Also open: automatic dereference on a member, `^sint count^;`
 |---|---------|---------|
 | F20 | a pointer to a packed member: `.align` filled in, never removed | **Holds** |
 | F21 | `.auto_rel` on a container releases what it holds, each with its `.rel_proc` | **Holds** |
-| F22 | each member is lent on its own; the container is partly lent | **Holds** |
+| F22 | each member is shared on its own; the container is partly shared | **Holds** |
 | F23 | the `for` rule covers a member of each element | **Holds** |
-| F24 | a pointer to a member is a share of that member; the container is partly lent | **Holds** |
-| F25 | a struct cannot hold a pointer into itself | **Holds** |
+| F24 | a pointer to a member is a share of that member; the container is partly shared | **Holds** |
+| F25 | a plain struct cannot hold a pointer into itself; a resource can, until it moves | **Holds** |
 | F26 | a member moved out leaves the container partly moved | **Holds** |
 | F27 | the destructure swap swaps two elements by runtime index | **Holds** |
 | F28 | freeing a container whose member still holds a resource is a compile error | **Holds** |
@@ -58,17 +58,17 @@ member's, the last first. A member with none is released by hand, or it
 is a compile error. With no resource at any level, nothing runs
 ([`.auto_rel` on a container](../resources.md#auto_rel-on-a-container)).
 
-### F22: lending one member
+### F22: sharing one member
 
 ```hen
 type Pair as struct { %sint log; %sint data; };
 
-copy(rsrc_share(p.log), rsrc_borrow(p.data));    # -- fine: two members, no overlap
-send(p);                                         # -- fine: the lends ended with the call
+copy(rsrc_share_rw(p.log), rsrc_share_ro(p.data));    # -- fine: two members, no overlap
+send(p);                                               # -- fine: the shares ended with the call
 ```
 
-The compiler follows each member's lends. While any is lent, the
-container is **partly lent**: as a whole, it cannot be moved, lent or
+The compiler follows each member's shares. While any is shared, the
+container is **partly shared**: as a whole, it cannot be moved or
 released ([Arrays and structs](../resources.md#arrays-and-structs)).
 
 ### F23: a member of each element
@@ -80,19 +80,19 @@ for 0..<4 -> sint i { sclose(conns[i].fd); }        # -- covered
 ```
 
 The F26 rules apply: each element is partly moved, its other members can
-still be used, and it cannot be moved, shared or borrowed until filled.
+still be used, and it cannot be moved or shared until filled.
 
 ### F24: a pointer into a moved container
 
 ```hen
 Conn a = {sopen(), 0};
-^u032 s = ptrof(a.sent);    # -- typeof(s): (%)^u032; a is partly lent
+^u032 s = ptrof(a.sent);    # -- typeof(s): (%)^u032; a is partly shared
 Conn b = a;                 # -- a moved: s ends
 s^ = 5;                     # -- compile error: s is used after a moved
 ```
 
 `ptrof` of a member of an owner is a share of that member, and leaves the
-container partly lent, so it cannot move while `s` is used. The move is a
+container partly shared, so it cannot move while `s` is used. The move is a
 compile error at the next use of `s`
 ([Pointers worked out from a resource](../resources.md#pointers-worked-out-from-a-resource)).
 
@@ -108,8 +108,12 @@ Parser a;
 a.cursor = ptrof(a.text[0]);    # -- compile error: points into a
 ```
 
-A copy would point at the original. Keep an index instead
+`Parser` is plain, so it is copied, and a copy would point at the
+original. Keep an index instead
 ([Pointers to local variables](../pointer.md#pointers-to-local-variables)).
+A resource is moved, never copied, so it can hold a share of its own
+member; moving it ends that share, as any move does
+([Where a share can go](../resources.md#where-a-share-can-go)).
 
 ### F26: moving a member out
 
@@ -124,7 +128,7 @@ Session t = {{sopen(), 0}, 7};
 sclose(t.conn.fd);  # -- t and t.conn partly moved
 ```
 
-A partly moved container cannot be used, moved, lent or released until it
+A partly moved container cannot be used, moved, shared or released until it
 is filled again; through a share, before the procedure returns.
 
 ### F27: swap
@@ -171,7 +175,7 @@ Conn d = cast(t);            # -- moves t: mode dropped, fd goes to d (F10)
 
 [4 %sint] ports;
 for 0..<4 -> sint i { ports[i] = sopen(); }    # -- each filled once
-sclose(ports[i]);                               # -- compile error: i known only while running
+sclose(ports[i]);                               # -- i known only while running: checked through the cell
 sclose(ports[2]);                               # -- a literal index: followed
 ports[2] = sopen();                             # -- full again
 ^%sint p = ptrof(ports[1]);                     # -- a share of ports[1]

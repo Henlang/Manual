@@ -209,7 +209,7 @@ program compiles**:
 
 | Construct      | What it does | See |
 |----------------|--------------|-----|
-| `# code if`    | chooses which source code is generated; its code strings have **no scope** | [Compiler Instructions](compiler_instructions.md#code) |
+| `# run if`    | resolved while compiling, then **disappears**: only the `# code` of the branch taken is left | [Compile-Time Code](compile_time.md#generating-code-code) |
 
 :::{seealso}
 [Error Handling](error_handling.md) for `try`.

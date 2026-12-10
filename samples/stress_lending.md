@@ -1,9 +1,8 @@
-# Stress Test: Lending
+# Stress Test: Sharing
 
-Borrows and shares of one resource, pointers worked out from a resource,
-and results that depend on what was lent. Rules:
-[Borrowing and sharing](../resources.md#borrowing-and-sharing). Verdicts:
-[Stress Test](stress.md).
+Shares of one resource, pointers worked out from a resource, and results
+that depend on what was shared. Rules:
+[Sharing](../resources.md#sharing). Verdicts: [Stress Test](stress.md).
 
 ## Open
 
@@ -13,78 +12,82 @@ None.
 
 | # | Finding | Verdict |
 |---|---------|---------|
-| F14 | a borrow or share given to a plain parameter: only foreign procedures get the plain number | **Holds** |
-| F15 | a borrow and a share of the same owner in one call: arguments first | **Holds** |
+| F14 | a share given to a plain parameter: only foreign procedures get the plain number | **Holds** |
+| F15 | an `rw` and an `ro` share of the same owner in one call: arguments first | **Holds** |
 | F16 | a lock depends on its mutex: `!(.from=m)`, filled in from the body | **Holds** |
-| F17 | a `for` over a resource freezes the owner for the loop | **Holds** |
-| F18 | `ptrof` and `ptr_offset` on a share give a borrow; write access goes one level down | **Holds** |
-| F19 | `.borrow` and `.share` do not make two signatures different | **Holds** |
+| F17 | changing the shape of what a `for` walks over is a compile error | **Holds** |
+| F18 | `ptrof` and `ptr_offset` give a share of the same kind; write access goes as deep as `rw` shares are passed | **Holds** |
+| F19 | `.share_rw` and `.share_ro` do not make two signatures different | **Holds** |
 
 ### F14: a plain parameter
 
 ```hen
 proc keep as (sint n) { saved = n; }    # -- a plain parameter
-keep(rsrc_borrow(h));                   # -- compile error: keep is a Hen procedure
+keep(rsrc_share_ro(h));                 # -- compile error: keep is a Hen procedure
 ```
 
-The auto-cast to a plain number is for foreign procedures only; anywhere
-else it [loses information](../memory_safety.md#losses-that-are-never-allowed).
+The plain number is for foreign procedures only; anywhere else it
+[loses information](../memory_safety.md#losses-that-are-never-allowed).
 
 ### F15: Rust's two-phase borrow
 
 ```hen
-push(rsrc_share(v), len(rsrc_borrow(v)));
+push(rsrc_share_rw(v), len(rsrc_share_ro(v)));
 ```
 
-Arguments are worked out before the call, so the borrow has ended when the
-share begins. A share and a borrow alive in the same call need
-`!(.mem_alias)` on the procedure
-([Lending from a share](../resources.md#lending-from-a-share)).
+Arguments are worked out before the call, so the `ro` share has ended
+when `push` begins. Two shares of the same memory alive in one call, one
+of them `rw`, need `!(.mem_alias)` on the procedure
+([Shares are aliases](../resources.md#shares-are-aliases)).
 
 ### F16: C++'s lock guard
 
 ```hen
-proc lock as (@(.share) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
+proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
 
-@(.auto_rel) %Lock g = lock(rsrc_share(m));
+@(.auto_rel) %Lock g = lock(rsrc_share_rw(m));
 destroy(m);        # -- m released: g ends
                    # -- compile error at the end of the scope: .auto_rel would unlock g
 ```
 
-A result made from something lent depends on its owner. The compiler
-fills in `!(.from=m)` from the body; a foreign `lock` writes it
+A result made from a share depends on its owner. The compiler fills in
+`!(.from=m)` from the body; a foreign `lock` writes it
 ([What a result depends on](../resources.md#what-a-result-depends-on)).
 
 ### F17: C++'s iterator invalidation
 
 ```hen
 for list^ -> sint x {
-    if x == 0 then grow(rsrc_share(list), 2 * n);    # -- compile error: list is frozen
+    if x == 0 then grow(rsrc_share_rw(list), 2 * n);    # -- compile error: list changes shape under the loop
 }
 ```
 
-### F18: a pointer to a share
+Changing an element's value in the body is fine; growing, replacing or
+removing is not
+([Changing what a loop walks over](../resources.md#changing-what-a-loop-walks-over)).
+
+### F18: pointers from a share
 
 ```hen
 %sint x = sopen();
-^%sint p = ptrof(x);       # -- a share of x
-^^%sint pp = ptrof(p);     # -- a borrow
-pp^ = ptrof(y);            # -- compile error: pp is a borrow, it cannot write
+^%sint p = ptrof(x);                     # -- an rw share of x
+^^%sint pp = ptrof(rsrc_share_ro(p));    # -- an ro share
+pp^ = ptrof(y);                          # -- compile error: an ro share cannot write
 
-%^[? sint] s = rsrc_share(list);
-^sint t = ptr_offset(s, 3);    # -- a borrow: s is a share
-t^ = 1;                        # -- compile error: a borrow cannot write
-s^[3] = 1;                     # -- fine: through the share itself
+%^[? sint] s = rsrc_share_rw(list);
+^sint t = ptr_offset(s, 3);              # -- an rw share: s is rw
+t^ = 1;                                  # -- fine
 ```
 
-A pointer from `ptrof` on a resource always points at the same owner
-([A pointer to a resource](../resources.md#a-pointer-to-a-resource-ptrof)).
+A share is as writable as what it was made from, at any depth. This is
+what lets a procedure walk deep into a structure and change it
+([Sharing from a share](../resources.md#sharing-from-a-share)).
 
-### F19: a procedure automation split by borrow and share
+### F19: a procedure automation split by share kind
 
 ```hen
-proc look as (@(.borrow) %sint h) {}
-proc fill as (@(.share) %sint h) {}
+proc look as (@(.share_ro) %sint h) {}
+proc fill as (@(.share_rw) %sint h) {}
 # macro procedure use { look, fill };    # -- compile error: the same signature
 ```
 
@@ -93,30 +96,33 @@ proc fill as (@(.share) %sint h) {}
 ## Also checked
 
 ```hen
-copy(rsrc_share(a), rsrc_borrow(a));      # -- compile error: a is borrowed while shared (C: memcpy overlap)
-                                          # -- even with .mem_alias: borrow from the share instead
+copy(rsrc_share_rw(a), rsrc_share_ro(a));     # -- compile error: overlap, and copy has no .mem_alias (C: memcpy)
 
-%sint v = rsrc_borrow(b);
+%sint v = rsrc_share_ro(b);
 sclose(b);
-read(v);                                  # -- compile error: b was released
+read(v);                                      # -- compile error: b was released
 
-proc peek as (@(.borrow) %sint h) %sint {
-    return h;                             # -- compile error: returns a borrow as an owner
+proc peek as (@(.share_ro) %sint h) %sint {
+    return h;                                 # -- compile error: returns a share as an owner
 }
 
-proc look as (@(.borrow) %sint h) @(.borrow) %sint {
-    return h;                             # -- fine: !(.from=h), filled in
+proc look as (@(.share_ro) %sint h) @(.share_ro) %sint {
+    return h;                                 # -- fine: !(.from=h), filled in
 }
 
 %^[? sint] list = make_list(n);
-^sint third = ptr_offset(list, 3);        # -- a share: list frozen
-grow(rsrc_share(list), 2 * n);            # -- compile error: third still in use
+^sint third = ptr_offset(list, 3);            # -- an rw share: list frozen
+grow(rsrc_share_rw(list), 2 * n);             # -- fine: third follows the new block
 third^ = 1;
 
+u064 n2 = countof(list^);
+grow(rsrc_share_rw(list), 2 * n);
+use(n2);                                      # -- compile error: n2 may be stale; @(.snap) if meant
+
 %sint x = sopen();
-^%sint p = ptrof(x);                      # -- a share of x
-sclose(x);                                # -- released: p ends
-p^;                                       # -- compile error: p is used after the release
+^%sint p = ptrof(x);                          # -- an rw share of x
+sclose(x);                                    # -- released: p ends
+p^;                                           # -- compile error: p is used after the release
 ```
 
 **Holds.**

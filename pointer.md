@@ -15,8 +15,9 @@ px^ = 5;                # -- x == 5
 
 :::{note}
 A pointer that owns heap memory is a [resource](resources.md), written `%^`.
-The compiler tracks every pointer while compiling. To keep that tracking in
-the running program, use [`Pointer`](#the-high-level-equivalent).
+The compiler tracks every pointer while compiling. A pointer is
+[high-level](#the-high-level-and-the-c-layout): what the compiler cannot
+prove is checked while running.
 :::
 
 ## The pointer and its value
@@ -287,24 +288,23 @@ px^[2] = 10;    # -- compiler error: size unknown
 
 When the length is only known while the program runs, state it with
 [`@(.trust) cast`](cast.md#memory-the-compiler-knows-nothing-about-trust).
-The length can be a variable. The compiler takes your word for it, and
-nothing is checked while the program runs:
+The length can be a variable. The pointer keeps it in its
+[hidden cell](high_level_types.md#the-hidden-cell), and every index is
+checked while running:
 
 ```hen
 u064 n = count_items();
 %^[n sint] list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
 
-list^[2] = 10;    # -- trusted: not checked
+list^[2] = 10;    # -- checked: a bad index aborts
 ```
 
-To have every index checked while the program runs, cast to
-[`Array`](high_level_types.md#giving-an-array-its-length) instead, and
-give it the length in brackets. The `Array` keeps it:
+A [`Raw`](high_level_types.md#raw-the-c-layout) pointer has no cell. Its
+length is taken on your word, and nothing is checked while running:
 
 ```hen
-Resource<Pointer<Array<sint>(n)>> list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
-
-list^[2] = 10;    # -- checked: a bad index aborts
+Raw<%^[n sint]> fast = @(.trust) cast(mem.alloc(n * sizeof(sint)));
+fast^[2] = 10;    # -- trusted: not checked
 ```
 
 ## Pointer to void
@@ -402,8 +402,8 @@ it, and a mark is needed only without the first:
   keeps track of the answer.
 
 ```hen
-# import label "getenv": proc getenv as (@(.ro) ^[data] name) @(.ro) ^[data];
-# import label "malloc": proc c_alloc as (u064 n) ^void !(.nullcheck);
+# import label "getenv": proc getenv as (@(.ro) Raw<^[data]> name) @(.ro) Raw<^[data]>;
+# import label "malloc": proc c_alloc as (u064 n) Raw<^void> !(.nullcheck);
 
 ^void m = c_alloc(64);       # -- checked: aborts if null
 
@@ -492,7 +492,7 @@ in embedded programming, where hardware lives at fixed addresses.
 
 ## Pointer arithmetic
 
-`ptr_offset` always gives a **pointer**. On a pointer, it moves it. It counts
+`ptr_offset` takes a **pointer** and gives a pointer: it moves it. It counts
 in elements of the type pointed at, as C does. A template argument counts
 in elements of another type instead; `d008` counts in bytes. On a `^void`,
 which has no element size, give one.
@@ -503,12 +503,14 @@ which has no element size, give one.
 ^[sint] pi3 = ptr_offset<d008>(pi, 4);     # -- four bytes further
 ```
 
-On an array or a struct, `ptr_offset` gives a pointer **into** it. Cast that
-pointer to read the data from a different start:
+To point **into** an array or a struct, take its pointer with `ptrof`
+first. Giving the array or struct itself is a compile error. Cast the
+result to read the data from a different start:
 
 ```hen
 [data] s = "Hello World";
-^[data] w = ptr_offset(s, 6);    # -- points at "World"
+^[data] w = ptr_offset(ptrof(s), 6);    # -- points at "World"
+^[data] v = ptr_offset(s, 6);           # -- compile error: s is not a pointer
 ```
 
 To read one element, index the array: `s[1]`.
@@ -522,10 +524,10 @@ keeps the length that is left:
 
 ```hen
 [5 sint] a;
-^[2 sint] r = ptr_offset(a, 3);    # -- two elements left
-^sint q = ptr_offset(a, 7);        # -- compile error: past the end
-^sint w = @(.wrpi) ptr_offset(a, 7);     # -- wraps to element 2
-^sint z = @(.wrpi) ptr_offset(a, -1);    # -- the last element
+^[2 sint] r = ptr_offset(ptrof(a), 3);    # -- two elements left
+^sint q = ptr_offset(ptrof(a), 7);        # -- compile error: past the end
+^sint w = @(.wrpi) ptr_offset(ptrof(a), 7);     # -- wraps to element 2
+^sint z = @(.wrpi) ptr_offset(ptrof(a), -1);    # -- the last element
 ```
 
 The wrap is worked out while compiling when the offset is known, and
@@ -543,9 +545,9 @@ same way, unless the result is a `^[d008]`,
 since bytes can sit anywhere:
 
 ```hen
-^[sint] m = ptr_offset<d008>(a, 3);     # -- compile error: 3 bytes in, misaligned
-^[d008] b = ptr_offset<d008>(a, 3);     # -- fine: bytes
-^[sint] n = ptr_offset<d008>(a, 8);     # -- fine: one sint further
+^[sint] m = ptr_offset<d008>(ptrof(a), 3);     # -- compile error: 3 bytes in, misaligned
+^[d008] b = ptr_offset<d008>(ptrof(a), 3);     # -- fine: bytes
+^[sint] n = ptr_offset<d008>(ptrof(a), 8);     # -- fine: one sint further
 ```
 
 A pointer to a member of a [packed](struct.md#packing-and-alignment)
@@ -610,27 +612,28 @@ back would give a writable pointer, or a second owner.
 ## Owning memory
 
 A pointer that owns heap memory is a [resource](resources.md): `%^sint`
-instead of `^sint`. Assigning it moves it, borrowing or sharing it lends it, and it
-must be released. See [Resources and Ownership](resources.md).
+instead of `^sint`. Assigning it moves it, sharing it lets others use it,
+and it must be released. See [Resources and Ownership](resources.md).
 
 A pointer that would lose what the compiler knows about it, such as
 read-only data becoming writable, is stopped. See
 [Losing information](memory_safety.md#losing-information).
 
-## The high-level equivalent
+## The high-level and the C layout
 
-A `^sint` is just an address. Everything the compiler knows about it exists
-only while compiling. [`Pointer`](high_level_types.md#pointer) keeps that
-information in the running program: the kind of memory, the size and the
-unit size.
+A `^sint` is [high-level](high_level_types.md): where the compiler cannot
+prove something about it, such as the length of what it points at, its
+hidden cell keeps that while running. `Pointer<sint>` is its long form.
+`Raw<^sint>` is a plain C address, with no cell, still tracked while
+compiling.
 
 ```hen
-Pointer<sint> x;
-Pointer<Array<sint>> y;
+^sint x;               # -- the same as Pointer<sint>
+Raw<^sint> y;          # -- exactly a C pointer
 ```
 
 :::{seealso}
-- [High-Level Types](high_level_types.md) for `Pointer`, `Array` and `Var`.
+- [High-Level Types](high_level_types.md) for the hidden cell, `Raw` and `Var`.
 - [Resources and Ownership](resources.md) for pointers that own memory.
 - [Static Arrays](array.md)
 - [Attributes](attribute.md) for `.direct`.

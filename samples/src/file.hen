@@ -1,7 +1,7 @@
 # import module "io" as io;
 
-# import label "os_open": proc os_open as (@(.ro) ^[data] path) s032;
-# import label "os_write": proc os_write as (s032 fd, @(.ro) ^[data] text) s032;
+# import label "os_open": proc os_open as (@(.ro) Raw<^[data]> path) s032;
+# import label "os_write": proc os_write as (s032 fd, @(.ro) Raw<^[data]> text) s032;
 # import label "os_close": proc os_close as (s032 fd) s032;
 
 # -- ! Opens a file for writing. The caller owns it.
@@ -12,7 +12,7 @@ proc fopen as (@(.ro) ^[data] path) @(.rel_proc=fclose) %s032 &Error {
 }
 
 # -- ! Writes text. Shares the file, since writing changes it.
-proc fwrite as (@(.share) %s032 f, @(.ro) ^[data] text) &Error {
+proc fwrite as (@(.share_rw) %s032 f, @(.ro) ^[data] text) &Error {
     if os_write(f, text) < 0 then return Error{-1};
 }
 
@@ -28,12 +28,12 @@ proc save as (@(.ro) ^[data] path, @(.ro) ^[data] header,
               @(.ro) ^[data] body) &Error {
     %s032 f = fopen(path) try(Error e) { return e; };
 
-    fwrite(rsrc_share(f), header) try(Error e) {
+    fwrite(rsrc_share_rw(f), header) try(Error e) {
         fclose(f) try(Error ignored) { }    # -- ignoring it is written out
         return e;
     };
 
-    fwrite(rsrc_share(f), body) try(Error e) {
+    fwrite(rsrc_share_rw(f), body) try(Error e) {
         fclose(f) try(Error ignored) { }
         return e;
     };

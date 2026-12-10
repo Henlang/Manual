@@ -1,47 +1,142 @@
 # High-Level Types
 
-Hen has **equivalent types**: two types for the same thing, one low-level
-and one high-level.
+Pointers, resources, and the containers that hold them are **high-level by
+default**: what the compiler knows about them can travel with the value
+into the running program, so safety is checked there too where the
+compiler could not prove it. `Raw<T>` gives the same type in the plain
+layout C uses.
 
-| Low-level type | High-level type | Is |
-|----------------|-----------------|----|
-| `[sint]`       | `Array<sint>`   | an [array](array.md) |
-| `^sint`        | `Pointer<sint>` | a [pointer](pointer.md) |
-| `%sint`        | `Resource<sint>` | a [resource](resources.md) |
-| `sint`, `real` | `Number<sint>`, `Number<real>` | a number, checked for [overflow](operator.md#integer-overflow) in every build; an integer can wrap with `.wrpv` |
+Numbers, booleans, `data`, and structs and arrays made only of them, are
+plain: exactly their bytes, as in C.
 
-## Why two types
+| Written | Long form | C layout |
+|---------|-----------|----------|
+| `^sint` | `Pointer<sint>` | `Raw<^sint>` |
+| `%sint` | `Resource<sint>` | `Raw<%sint>` |
+| `^[? sint]` | `Pointer<Array<sint>>` | `Raw<^[? sint]>` |
+| `sint` | `Number<sint>`, to check [overflow](operator.md#integer-overflow) in every build | `sint` is already plain |
 
-### Low-level types: what you see is what you get
+The long forms say the same as the short ones. They will also take
+settings of their own, which are still being worked out.
 
-A low-level type is exactly what it says. `[10 sint]` is
-`10 * sizeof(sint)` bytes and nothing else, the same as in C.
+## The hidden cell
 
-While compiling, the compiler tracks extra information about it wherever it
-can: the length, the element type, whether it can be written, and so on. It
-uses that information to report an error when you do something unsafe. This
-is memory safety checked at compile time.
+A high-level value has a **hidden cell**: a small piece of memory beside
+it, managed by the compiler. It keeps what the compiler could not prove
+while compiling:
 
-But that information lives **inside the compiler**. It is not stored in the
-program. Once the program is compiled, the compiler is no longer there to
-help.
+- whether a [resource](resources.md) is held, has moved, or was released;
+- the length of an array that a pointer points at;
+- what a [share](resources.md#sharing) is a share of, and whether it may
+  write.
 
-### High-level types: the information travels with the value
+```hen
+%sint x = rsrc_acquire(20);    # -- x has a cell: held
+%sint y = x;                   # -- x's cell: moved
+```
 
-A high-level type keeps that same information **in the compiled program**,
-next to the value. Nothing is lost when the value leaves the code the
-compiler could see, and safety is checked dynamically, at runtime, as well.
+A share refers to its owner's cell, so it sees a move or a release at
+once, and a failed check [aborts](error_handling.md#aborts) with a message
+saying what was used, and where it was released.
 
-High-level types are built in. They behave like
-[structs](struct.md).
+The cell follows a few rules:
 
-Not every high-level type has a low-level equivalent:
+- **It lives where the owner lives**: on the stack for a local, or inside
+  the heap memory that holds the owner. It does not move when the owner
+  moves on; it records the move instead.
+- **It is small**: at most 8 bytes beside the value, 16 where really
+  needed, with room kept for later use. The compiler sizes it for the
+  target.
+- **It costs nothing where it is not needed.** Inside a module, the
+  compiler removes every cell, and every check, that it can prove is not
+  needed. In most code, that is all of them.
+
+What the cell holds, and how, is not part of the language. Only what it
+does is.
+
+An [array](array.md) of plain values, `[10 sint]`, needs no cell: its
+length is part of its type. A pointer to an array of unknown length,
+`^[? sint]`, keeps the length in its cell, and every index through it is
+checked.
+
+## The return context
+
+A procedure has one more hidden parameter: its **return context**. The
+caller reserves room for what the procedure returns, cells included, and
+passes it in. A result made inside the procedure is built straight into
+the caller's room.
+
+This is how a procedure returns a resource, or a
+[share](resources.md#what-a-result-depends-on), without it outliving the
+scope it was made in.
+
+C compilers do the same for a returned struct. Like the cell, the return
+context is removed wherever the compiler can do without it.
+
+## Raw: the C layout
+
+`Raw<T>` is `T` with no hidden cell: exactly the bytes C would have.
+
+```hen
+Raw<^void> p;           # -- a plain C pointer
+Raw<%^void> q;          # -- a plain C pointer, and still a resource
+Raw<%sint> fd;          # -- a plain number, and still a resource
+```
+
+The compiler **still tracks** a `Raw` value while compiling, as it does
+any other. It only has nothing to check while running. So anything the
+compiler cannot prove about a `Raw` value is a compile error, where the
+high-level type would have been checked while running:
+
+```hen
+Raw<%sint> x = sopen();
+if ready then sclose(x);    # -- compile error: x is uncertain, and Raw has no cell
+```
+
+`Raw{...}` converts a value to its C layout. The tracking goes on:
+
+```hen
+Raw<%^void> r = Raw{foo()};    # -- still a resource, still to be released
+```
+
+### Where Raw is required
+
+`Raw` is written where the layout is a contract with code outside Hen:
+
+| Where | Example |
+|-------|---------|
+| an exported signature | `proc bar as () Raw<%^void>` |
+| a struct whose layout is fixed: exported, used by C, or `.pack` | `Raw<^Node> next;` |
+| a [foreign procedure](resources.md#foreign-procedures)'s signature | `# import label "free": proc c_free as (Raw<%^void> p);` |
+
+A high-level type in any of them is a compile error. To export a
+procedure written with high-level types, wrap it in one written with
+`Raw`:
+
+```hen
+proc foo as () %^void { ... }
+
+proc bar as () Raw<%^void> {
+    return Raw{foo()};
+}
+
+# export label bar;
+```
+
+An exported signature is generated exactly as written. Inside the module,
+the compiler is free to drop cells and return contexts from every other
+call.
+
+## Other high-level types
+
+Some high-level types have no C form:
 
 | Type | Is |
 |------|----|
 | `ArrayView` | a view into an array: `pos` and `len` |
 | `Allocator` | a memory allocator; see [Allocators](allocator.md) |
 | `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
+| `ResourceHandle<T>` | which resource, to compare; see [Handles](resources.md#handles) |
 
 ```hen
 [data] s = "Hello World";
@@ -50,81 +145,6 @@ ArrayView v = s;    # -- auto conversion: a view of the whole array
 
 A [coroutine](procedure.md#coroutines) is a high-level procedure.
 
-## Pointer
-
-`Pointer<T>` is a pointer that keeps its **pointer information** in the
-running program: the kind of memory it points at, the size, and the unit
-size. Reading past the end, or writing read-only memory, is then caught
-while the program runs, even in code the compiler never saw.
-
-```hen
-^[data] py = @(.direct) ptrof("Hello World!");
-
-Pointer<Array<data>> pz = py;
-Var pz2 = py;    # -- the same: Var always gives the high-level type
-```
-
-`Pointer` does not record ownership. That is the job of
-[`Resource`](resources.md#runtime-state-resource), and the two combine:
-`Resource<Pointer<sint>>` is a pointer with both.
-
-### Giving an array its length
-
-When the length is only known while the program runs, give it to `Array`
-in brackets, after the type:
-
-```hen
-u064 n = count_items();
-Pointer<Array<sint>(n)> list = @(.trust) cast(mem.alloc(n * sizeof(sint)));
-```
-
-`Array` takes the value of `n` when `list` is made. Changing `n` afterwards
-does not change the length; [growing it](resources.md#growing-a-resource)
-does. When the compiler can count the length itself, as from a static
-array, the brackets are left out: `Pointer<Array<data>> pz = py;`.
-
-## Using them together
-
-Use the low-level type inside your code, where the compiler guarantees
-safety during compilation. Use the high-level type where the value is
-exported.
-
-The two are **automatically interchangeable**. The compiler builds the code
-that fills in the high-level type for you.
-
-```hen
-[sint] x = {5};
-
-proc get as () Array<sint> {
-    return x;    # -- auto conversion by the compiler
-}
-```
-
-:::{warning}
-You are allowed to export a low-level type such as `[10 sint] x;` directly.
-Then you are on your own: keeping its use correct is your responsibility,
-like C.
-:::
-
-:::{tip}
-A simple rule: low-level types inside a module, high-level types at its
-edge.
-:::
-
-### When to write a high-level type
-
-The compiler casts a variable up by itself where its state is
-[uncertain](cast.md#uncertain-blocks), for as long as the procedure needs,
-and a struct member in the struct's body. A high-level type is written
-where the type is a contract the compiler cannot change:
-
-| Where | Example |
-|-------|---------|
-| a struct whose layout is fixed: exported, used by a foreign procedure, or `.pack` | `Resource<^Node> next;` |
-| parameters and return values | `proc keep as (Resource<sint> h)` |
-| module variables | `Resource<sint> log_file;` |
-| checks you want, not state | `Number<u032> total;` |
-
 ## var and Var
 
 Both infer the type from the value. They differ in which kind of type they
@@ -132,47 +152,34 @@ give.
 
 | Keyword | Gives |
 |---------|-------|
-| `var`   | the exact type of the value, low-level or high-level |
-| `Var`   | always the high-level type |
+| `var`   | the exact type of the value |
+| `Var`   | the high-level type: `Number` for a number |
 
 ```hen
 var x = 100;          # -- the exact type of 100
-
-^[data] py = @(.direct) ptrof("Hello World!");
-Var pz = py;        # -- Pointer<Array<data>>, with runtime guards
+Var y = 100;          # -- a Number: overflow checked in every build
 ```
-
-## The cost
-
-High-level types cost extra CPU time and memory: the tracking information
-has to be stored and checked.
-
-:::{note}
-Using a high-level type does not always mean paying that cost. Under the
-hood the compiler may keep using the low-level type and convert only when it
-decides it is necessary, for example when the value is exported.
-:::
 
 ## Choosing
 
-| | Low-level type | High-level type |
-|-|----------------|-----------------|
-| Size | exactly the data | the data plus tracking information |
-| Safety checked | at compile time | at compile time and at runtime |
-| Speed | as fast as the data | extra checks |
-| Safe to export | no, you maintain it | yes |
-| Best for | code inside a module | labels a module exports |
+| | High-level (default) | `Raw` |
+|-|----------------------|-------|
+| Size | the value, plus a cell where needed | exactly the value |
+| Checked while compiling | yes | yes |
+| Checked while running | where the compiler could not prove it | never: unprovable is a compile error |
+| Best for | everything inside Hen | exports, foreign procedures, fixed layouts |
 
 :::{seealso}
+- [Resources and Ownership](resources.md)
+- [Pointers](pointer.md)
 - [Static Arrays](array.md#exporting-an-array)
-- [Pointers](pointer.md#the-high-level-equivalent)
 - [Variables](variable.md#type-inference)
-- [Modules](module.md)
+- [Working with C](foreign.md)
 :::
 
 :::{admonition} To be written
 :class: todo
 
-- What each high-level type stores.
+- The settings the long forms take.
 - The full list of high-level types.
 :::

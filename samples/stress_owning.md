@@ -1,7 +1,7 @@
 # Stress Test: Owning Resources
 
 One resource in one variable: moves, releases, loops, errors, casts and
-templates. Lending is on the [next page](stress_lending.md). Rules:
+templates. Sharing is on the [next page](stress_lending.md). Rules:
 [Resources and Ownership](../resources.md). Verdicts:
 [Stress Test](stress.md).
 
@@ -43,8 +43,8 @@ if rsrc_active(a) then sclose(a);
 if rsrc_active(b) then sclose(b);
 ```
 
-An uncertain block: the compiler casts up to `Resource` by itself, and
-back once certain ([Uncertain blocks](../cast.md#uncertain-blocks)).
+Each keeps its state in its hidden cell until it is certain again
+([Moves on only some paths](../resources.md#moves-on-only-some-paths)).
 
 ### F9: two closing brackets
 
@@ -52,7 +52,7 @@ back once certain ([Uncertain blocks](../cast.md#uncertain-blocks)).
 shifts are `asm.shl` and `asm.shr`. So `>>` is always two brackets.
 
 Checked, fine: `%` is not an operator (remainder is in `math`), so `%sint`
-cannot be misread; `rsrc_share` and `rsrc_share_releasable` are separate
+cannot be misread; `rsrc_share_rw` and `rsrc_share_rw_releasable` are separate
 words.
 
 ### F10: cast out of tracking
@@ -62,7 +62,7 @@ words.
 sint n = cast(h);     # -- compile error: a resource never casts to a plain number
 ```
 
-The ways to a plain number are `rsrc_borrow`, `rsrc_share`,
+The ways to a plain number are a share passed to a foreign procedure,
 `rsrc_release` and `rsrc_leak`.
 
 ### F11: Odin's defer
@@ -98,7 +98,7 @@ twice<%sint>(h);    # -- compile error, inside the template: x moved twice
 ```
 
 Holds as it is: the error inside the template is clear. A template can
-also say up front what it accepts, `<T is not Resource>`, and the error is
+also say up front what it accepts, `<@(.base) type T>`, and the error is
 then at the call ([Limiting a placeholder](../template.md#limiting-a-placeholder)).
 
 ## Also checked

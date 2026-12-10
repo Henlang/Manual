@@ -23,10 +23,10 @@ None.
 
 ```hen
 [5 sint] a;
-^sint q = ptr_offset(a, 7);                 # -- compile error: past the end
-^sint w = @(.wrpi) ptr_offset(a, -1);       # -- the last element, as in Python
-^[sint] r = ptr_offset<d008>(a, 3);         # -- compile error: misaligned
-^[d008] b = ptr_offset<d008>(a, 3);         # -- fine: bytes
+^sint q = ptr_offset(ptrof(a), 7);                 # -- compile error: past the end
+^sint w = @(.wrpi) ptr_offset(ptrof(a), -1);       # -- the last element, as in Python
+^[sint] r = ptr_offset<d008>(ptrof(a), 3);         # -- compile error: misaligned
+^[d008] b = ptr_offset<d008>(ptrof(a), 3);         # -- fine: bytes
 ```
 
 An offset known only while running aborts instead
@@ -36,7 +36,7 @@ An offset known only while running aborts instead
 
 ```hen
 %^void p = mem.alloc(64);
-^void q = c_realloc(rsrc_share_releasable(p), 128);
+^void q = c_realloc(rsrc_share_rw_releasable(p), 128);
 
 if q == 0 {               # -- 0 is null
     rsrc_acquire(p);      # -- failed: the old block is still ours

@@ -168,6 +168,11 @@ passed. Use [`.ro`](#constant-and-read-only-parameters) to stop it:
 proc show_book as (@(.ro) ^Book b) {}
 ```
 
+A struct or array that holds a [resource](resources.md) is never copied:
+without an attribute it moves, and with `.share_rw` or `.share_ro` it is
+[shared](resources.md#how-a-share-is-passed), which passes a pointer
+under the hood.
+
 ### Unnamed parameters
 
 A parameter can be given as a type only, without a name.
@@ -212,7 +217,7 @@ Parameters count from `1`. The return value is `0`.
 can use it: a **parameter context variable**. It lives for the call only.
 
 ```hen
-move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);
+move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);
 ```
 
 - **It must be used** by another argument. One that is never used is a
@@ -225,7 +230,7 @@ move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);
   error.
 
 ```hen
-move_bytes(rsrc_borrow(s), !: s = rsrc_share(buf), n);    # -- fine: s is worked out first
+move_bytes(rsrc_share_ro(s), !: s = rsrc_share_rw(buf), n);    # -- fine: s is worked out first
 pair(!: a = make(b), !: b = make(a));                     # -- compile error: a and b depend on each other
 ```
 
@@ -559,7 +564,7 @@ Inside the procedure it can be read as in C:
 ```hen
 proc foo as (varg v) {
     sizeof(v);
-    ^sint p = @(.trust) cast(ptr_offset<d008>(v, 0));
+    ^sint p = @(.trust) cast(ptr_offset<d008>(ptrof(v), 0));
     sint x = p^;
 }
 ```

@@ -151,23 +151,69 @@ and anything inside an `@(.noreturn)` procedure.
 
 ### The code instruction
 
-**Status:** Waiting for your redesign. Settled so far: the code is always
-a code string, one line between single backticks, several between three.
+**Status:** Redesigned. `# code s;` inserts a code string, a `cdstr`;
+`# run if` and `# run which` choose which `# code` runs. Recommended with
+it:
 
-- **Under discussion:** what `# code` is: logic run while compiling that
-  resolves to a code string, which is then inserted; whether `set` is used
-  inside it; and whether it merges with `# run`. Recommended: worked out
-  while compiling, the code string inserted, no `set`, kept apart from
-  `# run`.
-- **Which pass.** Generated code can declare names that later code and
-  `x is _` tests depend on. Recommended: resolved top to bottom, while
-  names are resolved, so `x is _` sees only what is above it.
-- **Checking the dropped code.** Recommended: parse every branch, type
-  check only the chosen one, since platform code often names things that
-  do not exist here.
-- **Partial code.** A code string such as `` `+` `` cannot be checked
-  alone. Recommended: whole tokens only, so a code string never opens a
+- **`# code`, not `# insert`.** `insert` reads too close to `# import`.
+- **The `if` disappears.** A `# run if` is resolved while compiling and
+  leaves only the `# code` of the branch taken, so what it inserts is
+  visible afterwards.
+- **Part of an expression.** Chosen by a procedure that gives a `cdstr`,
+  run while compiling: `cdstr op = # run pick_op(PLUS);`.
+- **`cdstr` exists only while compiling.** A procedure that gives one can
+  only be run while compiling.
+- **Which pass.** Resolved top to bottom, while names are resolved, so
+  `x is _` sees only what is above it.
+- **Checking the dropped code.** Parse every branch, type check only the
+  chosen one, since platform code often names things that do not exist
+  here.
+- **Partial code.** Whole tokens only, so a code string never opens a
   block or a string it does not close.
+- **Open:** whether `# run` works on loops too, inserting code once per
+  pass.
+
+### Object automations
+
+**Status:** New: `# macro object`, `# .state` with `.init` and `.quit`,
+`# .public`, `b.foo()` with an `rw` share of `b`. An object is a
+resource. Recommended with it:
+
+- **Pairing.** One `.init` and its `.quit` per `# .state` block; a
+  `.quit` takes no parameters; the `.init`s differ in their parameters.
+- **Another object as a parameter.** Moved, as any resource, unless
+  marked `@(.share_rw)` or `@(.share_ro)`.
+- **No `# .state`.** The compiler writes an `.init ()` that zeroes every
+  field and an empty `.quit ()`; with resource fields, a `.quit` must be
+  written.
+- **Open:** a field public for reading only; returning an object from a
+  procedure; whether `# macro allocator` becomes a kind of object.
+
+### Tests and asserts
+
+**Status:** New: `# test "name" { }`, built as a separate unit, `op.test`
+from `op.hen`; `assert(cond)` or `assert(cond, "message")`, a compile
+error when it is proved reached and failing, a runtime check otherwise,
+kept in release builds. Open: how tests are run and reported; a way to
+leave `assert` out of a release build.
+
+### Template limits
+
+**Status:** New: `<@(.base) type T>`, `<@(.array) type T>`,
+`<@(.res) type T>`, `<@(.sint) type T>`, `<@(.uint) type T>`; combined,
+a type of any of them is accepted. They replace the groups. Added:
+`.ptr`, `.real`, `.num`, `.bool`, `.data`, `.plain`, `.container`,
+`.struct`, `.union`, `.enum`, `.macro_obj`, `.proc`, `.raw`.
+Recommended: `.container` does not take in `.macro_obj`, since an
+object's fields are private. Open: whether the list is complete.
+
+### How a share is passed
+
+**Status:** Settled: a share is a pointer to a wrapper that leads to the
+owner, for every resource, `%sint` included; never a copy. An `ro` share
+of a small resource may be passed by value as an optimization. A
+container share has three spellings: `A a`, `^A a^` (the same, written
+out, not reported), and `^A a`. Stress tests F88 and F89.
 
 ### Compiler instructions end with a semicolon
 
@@ -365,6 +411,11 @@ its allocator, so freeing it with another is a compile error.
 Found by the [stress test](samples/stress.md), which has the code for
 each. Item numbers are the finding numbers plus 31.
 
+These items were settled under the earlier model, with borrows, one
+writer and the automatic cast. All still hold under the
+[memory model](#the-memory-model); the stress pages give the current
+reasoning, and [Changes](#changes) maps the old words to the new.
+
 #### Pointers
 
 32. **Settled (F1).** `ptr_offset` past the end, or misaligned, is a
@@ -399,9 +450,8 @@ each. Item numbers are the finding numbers plus 31.
 43. **Settled (F12).** `.auto_rel` takes only a `.rel_proc` that cannot
     return an error; a release that can fail is called by hand.
 44. **Settled (F13).** Holds as it is. Template limits came out of it:
-    `<T is {sint, real}>`, `<T is not Resource>`, groups such as
-    `Integer`, and
-    `type Numeric as ___hen_builtin_type_type_grouping { ... };`.
+    `<T is {sint, real}>`, `<T is not sint>`, and kinds such as
+    `<@(.base) type T>`.
 
 #### Lending
 
@@ -521,23 +571,23 @@ each. Item numbers are the finding numbers plus 31.
 Code people write, in Hen: [Showcase](samples/showcase.md). Item numbers
 are the finding numbers plus 31.
 
-89. **Settled (F58).** A growable vector holds: only a share replaces the
-    block, and a borrow into it blocks the share.
+89. **Settled (F58).** A growable vector holds: other shares follow the
+    new block; growing inside a `for` over it is a compile error.
 90. **Settled (F59).** A ring buffer holds with `.wrpi`.
-91. **Settled (F60).** A hash map of resources holds, with `Resource`
-    slots.
-92. **A cursor deep in a list (F61).** Should a share pass a share of its
-    own member down a call, dead until it returns, as Rust's reborrow?
-93. **A doubly linked list (F62).** Unlinking from the middle walks from
-    the head, since nothing is reached through a handle. Fine, or does it
-    need more?
-94. **An intrusive list (F63).** No safe form; only by leaving the rules.
-    Needed in pure Hen?
-95. **An arena (F64).** Pieces are borrows, and the arena stays lent.
-    Split a share into parts that do not overlap?
-96. **An interface with a `^void` self (F65).** Erasing a resource's type
-    loses the lending rules. Needed, and in what form?
-97. **Lending on a procedure pointer type (F66).** Proposed: written in
+91. **Settled (F60).** A hash map of resources holds: each slot's cell
+    keeps its state.
+92. **Settled (F61).** A cursor deep in a list: an `rw` share passes an
+    `rw` share of its member down.
+93. **Settled (F62).** A doubly linked list: `prev` is a share of the
+    node that owns it; unlinking is O(1). Open: the word that clears a
+    stored share, written `rsrc_share_end` there.
+94. **Settled (F63).** An intrusive list needs no `container_of`: a
+    `Link<T>` points at the next item, not its link, through shares from
+    the common owner.
+95. **Settled (F64).** An arena hands out `rw` sections of its block.
+96. **An interface with a `^void` self (F65).** A share can be stored in
+    the struct, but `^void` erases its type. Needed, and in what form?
+97. **Shares on a procedure pointer type (F66).** Proposed: written in
     the type, as for a foreign procedure.
 98. **Settled (F67).** A sort with a callback holds, with a template.
 99. **Settled (F68).** A tagged union is branched on with `is`, `if` and
@@ -560,7 +610,8 @@ are the finding numbers plus 31.
 108. **Bit tricks (F77).** Bitwise symbols; and whether `asm.shr` keeps
     the sign.
 109. **Flags in a resource pointer (F78).** Proposed: `@(.tag_bits=n)`,
-    with the compiler doing the masking.
+    with the compiler doing the masking, or keeping the flag in the
+    hidden cell.
 110. **Settled (F79).** Duff's device is not needed: no fall-through, and
     the compiler unrolls.
 111. **String literals as arguments (F80).** Proposed: a literal passed to
@@ -571,9 +622,9 @@ are the finding numbers plus 31.
 113. **Distinct types (F82).** `type X as Y` is a new name. Proposed:
     `@(.distinct)`, mixed only through a cast.
 114. **A scoped temporary allocator (F83).** C3's `@pool`. Open with
-    attaching a variable to an allocator, and F64.
+    attaching a variable to an allocator.
 115. **A `for` over resources (F84).** Proposed: each element moved by
-    default; `@(.borrow)` or `@(.share)` on the variable to lend.
+    default; `@(.share_ro)` or `@(.share_rw)` on the variable to share.
 116. **Settled (F85).** C3's bit structs are Hen's bit fields.
 117. **Settled (F86).** C3's `?? 0` is `try 0`.
 118. **Settled (F87).** A swap macro is the destructure swap.
@@ -602,6 +653,34 @@ are the finding numbers plus 31.
 125. **Exporting a coroutine.** Allowed, with its state hidden in a
     generated struct, or a compile error?
 
+### The memory model
+
+The high-level model: hidden cells, `Raw`, many shares in one thread.
+See [Resources and Ownership](resources.md) and
+[High-Level Types](high_level_types.md). Rough; still being refined.
+
+126. **What "could change" means for `@(.snap)`.** A copy made through a
+    share, then an alias written or passed to a procedure that may write
+    it, is a compile error. How far does the compiler look: only direct
+    writes, or every call that takes an `rw` share?
+127. **When the owner is free again.** After the last use of its shares,
+    or at the end of their scope?
+128. **The cell on small targets.** At most 8 bytes, 16 if needed. On a
+    16-bit target, keep the 64-bit cell for sameness, or size it down?
+129. **Clearing a stored share.** A child must let go of its parent's
+    share before it moves out. Spelling: `rsrc_share_end(x)`?
+130. **Threads.** Not designed. The sketch: `rsrc_share_rw_thread`,
+    `rsrc_share_ro_thread`, `rsrc_share_end`, and `@(.thread)`
+    procedures. Suggested rules: the owner fully frozen while an `rw`
+    thread share lives; `ro` thread shares counted; the thread ends its
+    own share, and the owner waits; the scope cannot end while a thread
+    share lives; no move or release meanwhile; code a thread can reach
+    may not touch module resources.
+131. **Handles.** Kept compare-only, now that side-by-side shares do the
+    linking. Still needed for anything else?
+132. **Unions holding resources (F69).** Still a compile error; does the
+    hidden cell make a tagged union with resources simpler?
+
 ## Changes
 
 Earlier spellings, kept here so the manual pages can describe only the
@@ -617,6 +696,18 @@ current language.
 | `!` for `not` | `not` only (final); `!` is free, and only `!=` uses it |
 | `rsrc` type, `.rsrcprof`, `.track`, `.rsrc(...)`, `.free` | `%T`, `Resource<T>`, `.rel_proc`, `.auto_rel` |
 | the mandatory resource layer, `Raw` | nothing is added unless written: `Resource<T>` |
+| low-level by default; `Resource<T>` for state while running | high-level by default: a hidden cell where needed; `Raw<T>` for the C layout |
+| `Resource<T>` as its own type, the automatic cast up for uncertain blocks | `%T` keeps its state in the hidden cell; `Resource<T>` is its long form |
+| `rsrc_borrow`, `@(.borrow)` | `rsrc_share_ro`, `@(.share_ro)` |
+| `rsrc_share`, `@(.share)` | `rsrc_share_rw`, `@(.share_rw)` |
+| `rsrc_share_releasable` | `rsrc_share_rw_releasable` |
+| `@(.ro_share)`, `@(.rw_share)`, `.rsrc(.rw_share)` | `@(.share_ro)`, `@(.share_rw)`, `.rsrc(.share_rw)` |
+| `rsrc_ro_share`, `rsrc_rw_share`, `rsrc_rw_share_releasable` | `rsrc_share_ro`, `rsrc_share_rw`, `rsrc_share_rw_releasable` |
+| many readers or one writer | in one thread, any number of `rw` and `ro` shares: aliases; stale copies are compile errors, `@(.snap)` to keep one |
+| write access one level down from the owner | an `rw` share makes `rw` shares, at any depth |
+| uncertain at the end of a procedure: write `Resource` | certain at the end of its scope; on `Raw`, uncertain is a compile error |
+| a runtime index into an array of resources: compile error | checked through each element's cell; on `Raw`, a compile error |
+| a share cannot be stored in a struct | stored in data below its owner; never above it |
 | `# resource x released;` | `rsrc_release(x);` |
 | `@(.leak)`, `# .leak` | `rsrc_leak(x);` |
 | `.take`, `.maybe_rel`; passing lends by default | passing moves by default |
@@ -639,8 +730,11 @@ current language.
 | only owners are returned | a borrow or share made from a parameter can be returned or yielded, tied with `!(.from)` |
 | `<T as not Resource>` | `<T is not Resource>`, and `is` for every template limit |
 | `macro foo();` | `# run foo();` |
-| `macro if`, `# run if`, `# import if` | `# code` |
-| `# code c { ... }`, `# code c then ...` | `` # code c `...`; `` |
+| `macro if`, `# import if` | `# run if`, with `# code` inside |
+| `# code c { ... }`, `# code c then ...`, `` # code c `...`; ``, `` # code if c `...` else `...`; ``, `# code which` | `` # run if c { # code `...`; } `` |
+| `codestring` | `cdstr` |
+| groups: `Integer`, `Resource`, `Pointer`, `Array`, `Number`, `___hen_builtin_type_type_grouping` | kinds: `<@(.sint, .uint) type T>`, `<@(.res) type T>`, ... |
+| `test "name" { }` | `# test "name" { }` |
 | `# include` | `# import` |
 | `# import file data` | `# import binary` |
 | `# redefine` | `--redefine` on the command line, type defaults only |
@@ -649,6 +743,7 @@ current language.
 | `__varg` | `varg` |
 | automatic dereference by default, `p:`, `ptrval`, `:=`, `:as` | `p^`; automatic only when declared `^sint p^` |
 | `offset` | `ptr_offset`, always a pointer, counting in elements |
+| `ptr_offset(a, n)` on an array or struct | `ptr_offset(ptrof(a), n)`: the first argument is always a pointer |
 | `.type="bitcasting"`, `.from="data"` | `@(.bits)`, `.interm=d032` |
 | struct mapping without an attribute | `@(.map) cast` |
 | `# automation`, "Automations", "interface" | `# macro object`, "Macro Automations", "interface automation" |
@@ -662,7 +757,8 @@ current language.
 | allocators inheriting a built-in allocator | `# macro allocator` (work in progress) |
 | `Object`, `ObjectPtr` | `Anything` |
 | parameter automation | scrapped |
-| `# macro object`, `# .init`, `# .quit`, `# .method`, `# .field`, `self` | scrapped: structs and procedures; `.auto_rel` and `defer` for cleanup; privacy by module |
+| `# macro object`, `# .init`, `# .quit`, `# .method`, `# .field`, `self` | scrapped, then back as `# macro object` with `# .state`, `.init`, `.quit` and `# .public`; no `self` |
+| `# macro interface` (2026-12-09 draft), `# .field`, `# .method` | `# macro object`, `# .public` |
 | `# macro interface` | scrapped: a [table of procedures](procedure.md#tables-of-procedures) |
 | `Anything`, type ids, `--project` | scrapped: [tagged unions](union.md#tagged-by-default) |
 | "Macro Automations" page | Procedure Automations |

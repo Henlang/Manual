@@ -1,6 +1,6 @@
 # Stress Test: Edge Cases
 
-Where the newer rules meet each other: null marks, uncertain blocks,
+Where the newer rules meet each other: null marks, uncertain states,
 coroutines, the destructure swap, contexts and parameter context
 variables. Verdicts: [Stress Test](stress.md).
 
@@ -15,8 +15,8 @@ None.
 | F33 | assigning a marked pointer again drops the mark | **Holds** |
 | F34 | a copy of a marked pointer carries the mark | **Holds** |
 | F35 | a member can be marked, until it is written | **Holds** |
-| F36 | a share or a borrow held across a `yield`: fine when the coroutine's state lives no higher than the owner | **Holds** |
-| F37 | lending an uncertain resource: checked while running, or settled by hand | **Holds** |
+| F36 | a share held across a `yield`: fine when the coroutine's state lives no higher than the owner | **Holds** |
+| F37 | sharing an uncertain resource: checked through its cell, or settled by hand | **Holds** |
 | F38 | uncertainty is settled before returning an error | **Holds** |
 | F39 | a place named twice in a swap: compile error, or abort | **Holds** |
 | F40 | a swap that is not a reordering: a warning for values; for resources, compile error or abort | **Holds** |
@@ -24,9 +24,9 @@ None.
 | F42 | a parameter context variable in a call with one parameter is a compile error | **Holds** |
 | F43 | parameter context variables in any order; a cycle is a compile error | **Holds** |
 | F44 | `!(.from)` through two calls | **Holds** |
-| F45 | `.mem_alias` with a borrow from `ptr_offset` | **Holds** |
+| F45 | `.mem_alias` with a share from `ptr_offset` | **Holds** |
 | F46 | a result from one of two parameters: `!(.from={a, b})` | **Holds** |
-| F47 | an uncertain struct member is cast up in the struct's body | **Holds** |
+| F47 | an uncertain struct member is kept in its cell; in a `Raw` layout, a compile error | **Holds** |
 | F48 | a coroutine's state is a container | **Holds** |
 | F49 | a mark that contradicts what the compiler knows is a compile error | **Holds** |
 | F50 | `.wrpi` on a length of zero: compile error, or abort | **Holds** |
@@ -34,9 +34,11 @@ None.
 | F52 | a parameter context variable named like a visible variable | **Holds** |
 | F53 | one parameter context variable moved into two arguments | **Holds** |
 | F54 | `defer` on a resource that becomes uncertain | **Holds** |
-| F55 | a returned share used alongside the share it came from | **Holds** |
+| F55 | a returned share used alongside the share it came from: aliases | **Holds** |
 | F56 | `.from` on procedures that call each other | **Holds** |
 | F57 | a destructure swap of pointers that differ in `.ro` | **Holds** |
+| F88 | a container passed as a share: the caller sees the change, in any of the three spellings | **Holds** |
+| F89 | a `%sint` replaced through an `rw` share: replaced in the caller | **Holds** |
 
 ### F33: a mark, then a new value
 
@@ -79,7 +81,7 @@ written.
 ### F36: a share across a yield
 
 ```hen
-proc walk as coroutine (@(.share) %^[? sint] list) sint {
+proc walk as coroutine (@(.share_rw) %^[? sint] list) sint {
     loop ready {
         yield list^[0];   # -- the frame keeps list across the yield
     }
@@ -87,21 +89,21 @@ proc walk as coroutine (@(.share) %^[? sint] list) sint {
 ```
 
 **Holds** under the scope rule: the coroutine's state lives where its name
-is declared. Declared in the owner's scope or below, the owner stays lent
+is declared. Declared in the owner's scope or below, the owner stays shared
 until that state ends. Declared at module level, the state is global, and
 holding a share there is a compile error
 ([What a result depends on](../resources.md#what-a-result-depends-on)).
 
-### F37: lending an uncertain resource
+### F37: sharing an uncertain resource
 
 ```hen
 %sint x = sopen();
-if ready then sclose(x);       # -- uncertain: a Resource from here
-show(rsrc_borrow(x));          # -- x may be released
+if ready then sclose(x);       # -- uncertain: the cell keeps the state
+show(rsrc_share_ro(x));        # -- x may be released
 ```
 
-The automatic cast applies: `x` is a `Resource` there, and the lend is
-checked while running. To avoid the check, settle it by hand first, with
+The share is checked through `x`'s cell while running, and aborts if `x`
+was released. To avoid the check, settle it by hand first, with
 `rsrc_active`
 ([Moves on only some paths](../resources.md#moves-on-only-some-paths)).
 
@@ -116,8 +118,9 @@ proc work as () &Error {
 }
 ```
 
-Every way out needs a certain state, and casting up is no answer at a
-way out. Settle it before returning the error:
+Every way out needs a certain state: the cell can keep it while the
+procedure runs, but not past its end. Settle it before returning the
+error:
 
 ```hen
     step() try(Error e) {
@@ -168,9 +171,10 @@ Session s = {{sopen(), 0}, 7};
 if ready then sclose(s.conn.fd);    # -- s.conn.fd uncertain
 ```
 
-As in [F30](stress_data_structures.md#f30-a-vector): the member is cast up
-in the struct's body, `(Resource)<sint>`. A struct whose layout is fixed
-must have it written ([Uncertain blocks](../cast.md#uncertain-blocks)).
+As in [F30](stress_data_structures.md#f30-a-vector): the member keeps its
+state in its cell. A struct whose layout is fixed is written with `Raw`,
+which has no cell, so there it is a compile error
+([Raw: the C layout](../high_level_types.md#raw-the-c-layout)).
 
 ### F48: a coroutine state ends holding a resource
 
@@ -178,7 +182,7 @@ must have it written ([Uncertain blocks](../cast.md#uncertain-blocks)).
 proc demo as () {
     proc lines as coroutine () sint {
         %sint f = sopen();
-        loop ready { yield read(rsrc_borrow(f)); }
+        loop ready { yield read(rsrc_share_ro(f)); }
         sclose(f);
         return 0;
     }
@@ -223,10 +227,10 @@ zero while running.
 ### F41 to F43: parameter context variables
 
 ```hen
-move_bytes(!: s = rsrc_share(buf), rsrc_borrow(s), n);    # -- fine
-move_bytes(!: s = rsrc_share(buf), rsrc_borrow(buf), n);  # -- compile error: s is never used (F41)
-close_one(!: s = rsrc_share(buf));                        # -- compile error: one parameter (F42)
-move_bytes(rsrc_borrow(s), !: s = rsrc_share(buf), n);    # -- fine: s is worked out first (F43)
+move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(s), n);    # -- fine
+move_bytes(!: s = rsrc_share_rw(buf), rsrc_share_ro(buf), n);  # -- compile error: s is never used (F41)
+close_one(!: s = rsrc_share_rw(buf));                        # -- compile error: one parameter (F42)
+move_bytes(rsrc_share_ro(s), !: s = rsrc_share_rw(buf), n);    # -- fine: s is worked out first (F43)
 pair(!: a = make(b), !: b = make(a));                     # -- compile error: a cycle (F43)
 ```
 
@@ -248,16 +252,16 @@ The dependency passes through each call.
 ### F45: `.mem_alias` with an offset
 
 ```hen
-move_bytes(!: s = rsrc_share(buf), ptr_offset(s, 4), n);    # -- fine: ptr_offset of a share is a borrow
+move_bytes(!: s = rsrc_share_rw(buf), ptr_offset(s, 4), n);    # -- fine: move_bytes allows the overlap
 ```
 
 ### F51 to F53: resources in parameter context variables
 
 ```hen
-show(!: h = sopen(), rsrc_borrow(h));     # -- compile error: h is still held when the call ends (F51)
+show(!: h = sopen(), rsrc_share_ro(h));     # -- compile error: h is still held when the call ends (F51)
 
 %sint h;
-send(!: h = sopen(), rsrc_borrow(h));     # -- compile error: h is already visible (F52)
+send(!: h = sopen(), rsrc_share_ro(h));     # -- compile error: h is already visible (F52)
 
 both(!: h = sopen(), h, h);               # -- compile error: h moved twice (F53)
 ```
@@ -280,19 +284,21 @@ A `defer` is checked as if written at each exit, where `x` is uncertain.
 ### F55: a returned share
 
 ```hen
-proc first_mut as (@(.share) %^[? sint] list) @(.share) %^sint { return ptr_offset(list, 0); }
-# -- compile error: ptr_offset of a share is a borrow, not a share
+proc first_mut as (@(.share_rw) %^[? sint] list) @(.share_rw) %^sint { return ptr_offset(list, 0); }
+# -- fine: ptr_offset of an rw share is an rw share
 
-proc whole as (@(.share) %^[? sint] list) @(.share) %^[? sint] { return list; }
+proc whole as (@(.share_rw) %^[? sint] list) @(.share_rw) %^[? sint] { return list; }
 
-%^[? sint] s = rsrc_share(l);
+%^[? sint] s = rsrc_share_rw(l);
 %^[? sint] t = whole(s);
-s^[0] = 1;                                # -- compile error: s is passed on while t is used
+s^[0] = 1;                                # -- fine: s and t are aliases
 t^[0] = 2;
+sint v = s^[0];                           # -- 2: what t wrote
 ```
 
-The share passed in is dead until the result made from it is no longer
-used: still one writer.
+In one thread, `s` and `t` are two names for the same memory. What the
+compiler checks is a copy that one of them may have made stale
+([Shares are aliases](../resources.md#shares-are-aliases)).
 
 ### F56: procedures that call each other
 
@@ -314,3 +320,43 @@ If the compiler can work the dependency out through both, it fills in
 
 Each place must have the type of the value it gets, and nothing removes
 `.ro`.
+
+### F88: a container passed as a share
+
+```hen
+type Conn as struct { %sint fd; u032 sent; };
+
+proc send_a as (@(.share_rw) Conn c)    { c.sent += 1; }
+proc send_b as (@(.share_rw) ^Conn c^)  { c.sent += 1; }    # -- the same as send_a, written out
+proc send_c as (@(.share_rw) ^Conn c)   { c^.sent += 1; }
+
+Conn x = {sopen(), 0};
+send_a(rsrc_share_rw(x));
+send_b(ptrof(x));
+send_c(ptrof(x));
+u032 n = x.sent;                          # -- 3: every call changed x itself
+proc keep as (Conn c) {}
+keep(x);                                  # -- x moved: a resource is never copied
+```
+
+A share is passed as a pointer to a wrapper that leads to the owner, so
+nothing is copied, and every write lands in `x`
+([How a share is passed](../resources.md#how-a-share-is-passed)).
+
+### F89: replacing a base resource through a share
+
+```hen
+proc reopen as (@(.share_rw) %sint port) {
+    sclose(port);
+    port = sopen();                       # -- the caller's variable gets the new one
+}
+
+%sint p = sopen();
+reopen(rsrc_share_rw(p));
+sclose(p);                                # -- fine: closes the new one
+```
+
+A `%sint` follows the same rule as a container. Passed by value, the new
+handle would be lost and `p` would still hold the closed one. An `ro`
+share of a `%sint` may be passed by value, since nothing can change
+through it.

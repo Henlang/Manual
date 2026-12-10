@@ -144,51 +144,20 @@ u064 n = cast(p);                 # -- the address as a number: safe
 ^sint q = @(.trust) cast(n);      # -- and back: you vouch for it
 ```
 
-## Uncertain blocks
+## To the C layout: Raw
 
-Where the compiler cannot work out the state of a variable, because it
-depends on a path the program takes, it casts the variable up to its
-[high-level type](high_level_types.md) by itself: a resource to a
-`Resource`, a pointer to a `Pointer`. The state is then kept while the
-program runs, until it is certain again. By default that is the end of
-the scope where the uncertainty is. If needed, the cast lasts on through
-the scopes that follow, as far as the end of the procedure. It is cast
-back down there, and at every way out before it. A state still uncertain
-at the end of the procedure is a compile error: write the high-level type. `break`, `continue`,
-`goto`, `return` and returning an error. The cost is paid only in
-between.
+`Raw{x}` converts a high-level value to its
+[C layout](high_level_types.md#raw-the-c-layout), with no hidden cell. It
+is not a way out of tracking: a resource stays a resource, and the
+compiler goes on checking it while compiling.
 
 ```hen
-%sint x = sopen();
-
-() {
-    if ready then sclose(x);                   # -- a Resource<sint> from here
-    if not rsrc_active(x) then x = sopen();
-}                                              # -- held on every path: back to %sint
+Raw<%^void> r = Raw{mem.alloc(64)};    # -- a plain pointer, still to be released
 ```
 
-```hen
-%sint y = sopen();
-
-() { if ready then sclose(y); }                # -- uncertain at the end: stays a Resource
-() { if rsrc_active(y) then sclose(y); }       # -- certain here: back to %sint
-```
-
-The state must be certain when it is cast back. Where it is not, or where
-a low-level type is needed while it is still uncertain, such as passing it
-to a procedure that takes a `%sint`, it is a compile error. Cast it into a
-variable of its own, which keeps its state wherever it goes:
-`Resource<sint> kept = x;`. See
-[Moves on only some paths](resources.md#moves-on-only-some-paths).
-
-Nothing is written for this: Hen has no way to cast a variable up in
-place by hand.
-
-A struct member is cast up the same way, in the struct's body, when a
-procedure needs it: `typeof` shows `(Resource)<sint>`, and every variable
-of that type has it. A high-level type is written where the compiler
-cannot choose it: [a fixed layout, parameters, return values and module
-variables](high_level_types.md#when-to-write-a-high-level-type).
+A value whose state is still [uncertain](resources.md#moves-on-only-some-paths)
+cannot become `Raw`, since only the cell knew its state: that is a compile
+error until the state is settled.
 
 ## What cast does not do
 
@@ -196,8 +165,8 @@ variables](high_level_types.md#when-to-write-a-high-level-type).
   way to do it. See [Memory Safety](memory_safety.md#losses-that-are-never-allowed).
 - **A resource is never copied.** A cast of a resource moves it, and a
   cast that would drop a member holding a resource is a compile error. A
-  plain number comes out of a resource only through `rsrc_borrow`,
-  `rsrc_share`, `rsrc_release` or `rsrc_leak`.
+  plain number comes out of a resource only through a share passed to a
+  foreign procedure, `rsrc_release` or `rsrc_leak`.
 
 :::{seealso}
 - [Structs](struct.md#inheriting-a-struct) for `# inherit`.

@@ -22,19 +22,6 @@ A(5);    # -- the compiler picks T from 5
 Open: whether a template should infer `T` from its arguments anyway, with
 `InferType` not needed.
 
-## A code string type
-
-Code that is generated but not run is a code string, written in
-backticks. Giving it a type lets procedures take and return it.
-
-```hen
-proc pick as @(.pure) () codestring {
-    return `rsrc_borrow(a)`;
-}
-```
-
-Open: the name: `codestring`, `codestr`, `cdstr` or `srcstr`.
-
 ## Asking about types and attributes
 
 | Command | Gives |
@@ -44,7 +31,7 @@ Open: the name: `codestring`, `codestr`, `cdstr` or `srcstr`.
 | `attrof` | the attributes of a variable or value |
 
 ```hen
-proc pick as @(.pure) <T has.type(`%` or `Resource`)> (T a) codestring {
+proc pick as @(.pure) <T has.type(`%` or `Resource`)> (T a) cdstr {
     if a has.attr(`.borrow`) then return `a`;
     return `rsrc_borrow(a)`;
 }
@@ -52,29 +39,7 @@ proc pick as @(.pure) <T has.type(`%` or `Resource`)> (T a) codestring {
 memberof(attrof(x), `.borrow`);    # -- whether x is marked .borrow
 ```
 
-## Built-in tests
-
-Tests written next to the code, as Zig's `test`, run by the compiler on
-request and left out of the program.
-
-```hen
-proc add as (sint a, sint b) sint { return a + b; }
-
-test "add" {
-    assert(add(2, 3) == 5);
-}
-```
-
-Open: the keyword, how a test is run and reported, and whether a failed
-test is an error or an abort.
-
 ## Parameter and return context
 
 `!( )` is now in the book as a [context](../attribute.md#context), with
 `.from` and `.nullcheck`. Open: what else goes in it.
-
-## Redesigning `# code`
-
-[`# code`](../compiler_instructions.md#code) is waiting for a redesign;
-what is settled and what is open is in
-[Design Notes](../design_notes.md#the-code-instruction).

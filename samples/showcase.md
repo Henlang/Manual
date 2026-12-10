@@ -12,7 +12,7 @@ Hen need something new. The findings carry on the
 
 | # | Page | Covers | Findings | Open |
 |---|------|--------|----------|------|
-| 1 | [Data Structures](showcase_data.md) | vectors, ring buffers, hash maps, linked lists, arenas, temporary allocators, loops over resources | F58–F64, F83–F84 | 6 |
+| 1 | [Data Structures](showcase_data.md) | vectors, ring buffers, hash maps, linked lists, arenas, temporary allocators, loops over resources | F58–F64, F83–F84 | 2 |
 | 2 | [Patterns and Architecture](showcase_patterns.md) | interfaces, callbacks, tagged unions, state machines, cleanup, guards, generators, contracts, distinct types | F65–F74, F81–F82, F86–F87 | 7 |
 | 3 | [Low Level](showcase_low_level.md) | registers, network headers, bit tricks, tagged pointers, bit structs | F75–F80, F85 | 3 |
 
@@ -20,12 +20,8 @@ Hen need something new. The findings carry on the
 
 | # | Finding | Kind |
 |---|---------|------|
-| [F61](showcase_data.md#f61-a-cursor-deep-in-a-list) | a share passing a share of its member down a call | design |
-| [F62](showcase_data.md#f62-a-doubly-linked-list) | unlinking from the middle of a doubly linked list | style |
-| [F63](showcase_data.md#f63-an-intrusive-list) | a safe intrusive list | design |
-| [F64](showcase_data.md#f64-an-arena) | splitting a share into parts that do not overlap | design |
-| [F65](showcase_patterns.md#f65-an-interface) | a type-erased `self` that keeps the lending rules | design |
-| [F66](showcase_patterns.md#f66-procedure-pointers-with-lending) | lending on a procedure pointer type | quick |
+| [F65](showcase_patterns.md#f65-an-interface) | a type-erased `self` that keeps its type | design |
+| [F66](showcase_patterns.md#f66-procedure-pointers-with-shares) | shares on a procedure pointer type | quick |
 | [F69](showcase_patterns.md#f69-an-expression-tree) | resources in a tagged union | design |
 | [F70](showcase_patterns.md#f70-a-state-machine) | every enum value, or union member, in a `which` | quick |
 | [F72](showcase_patterns.md#f72-undoing-on-error-only) | a `defer` that runs only on an error | style |

@@ -10,19 +10,15 @@ The Hen code assumes:
 # import module "memory" as mem;
 # import module "math" as math;
 # import label "print_int": proc print_int as (sint n);
-# import label "copy_bytes": proc copy_bytes as (@(.share) ^void dst, @(.ro) ^void src, u064 n);
+# import label "copy_bytes": proc copy_bytes as (@(.share_rw) Raw<^void> dst, @(.ro) Raw<^void> src, u064 n);
 ```
 
 ## Open
 
 | # | Finding | Verdict |
 |---|---------|---------|
-| F61 | a cursor that walks a list to change a node deep inside | **Gap** |
-| F62 | a doubly linked list: unlinking from the middle | **Fluency** |
-| F63 | an intrusive list, with `container_of` | **Missing** |
-| F64 | an arena that hands out writable pieces | **Gap** |
 | F83 | a scoped temporary allocator | **Gap** |
-| F84 | a `for` over resources, by borrow or by share | **Gap** |
+| F84 | a `for` over resources: moved, or shared | **Gap** |
 
 ## Settled
 
@@ -31,6 +27,10 @@ The Hen code assumes:
 | F58 | a growable vector, and changing it while looking into it | **Holds** |
 | F59 | a ring buffer | **Holds** |
 | F60 | a hash map whose values are resources | **Holds** |
+| F61 | a cursor that walks a list to change a node deep inside | **Holds** |
+| F62 | a doubly linked list: unlinking from the middle | **Holds** |
+| F63 | an intrusive list: the link points at the item, no `container_of` | **Holds** |
+| F64 | an arena that hands out writable pieces | **Holds** |
 
 ## F58: a growable vector
 
@@ -63,11 +63,11 @@ type IntVec as struct {
     u064 cap;
 };
 
-proc vec_push as (@(.share) IntVec v, sint x) {
+proc vec_push as (@(.share_rw) IntVec v, sint x) {
     if v.len == v.cap {
         v.cap *= 2;
         %^[? sint] bigger = @(.trust) cast(mem.alloc(v.cap * sizeof(sint)));
-        copy_bytes(rsrc_share(bigger), rsrc_borrow(v.items), v.len * sizeof(sint));
+        copy_bytes(rsrc_share_rw(bigger), rsrc_share_ro(v.items), v.len * sizeof(sint));
         mem.free(v.items);           # -- a share may replace the block...
         v.items = bigger;            # -- ...if it puts one back
     }
@@ -75,16 +75,23 @@ proc vec_push as (@(.share) IntVec v, sint x) {
     v.len++;
 }
 
-%^[? sint] view = rsrc_borrow(v.items);    # -- v is partly lent
-vec_push(rsrc_share(v), 1);                # -- compile error: v is partly lent
+%^[? sint] view = rsrc_share_ro(v.items);    # -- an ro share of the block
+vec_push(rsrc_share_rw(v), 1);               # -- fine: view follows the new block
 print_int(view^[0]);
+
+for v.items^ -> sint x {
+    if x == 0 then vec_push(rsrc_share_rw(v), 1);    # -- compile error: v.items changes shape under the loop
+}
 ```
 :::
 
 ::::
 
-**Holds.** Only a share can replace the block, and no borrow exists
-meanwhile.
+**Holds.** Growing while others look is allowed: every share reaches the
+block through its owner, so it sees the new one
+([Growing a resource](../resources.md#growing-a-resource)). The C++ bug,
+growing inside a `for` over the vector, is a compile error
+([Changing what a loop walks over](../resources.md#changing-what-a-loop-walks-over)).
 
 ## F59: a ring buffer
 
@@ -153,10 +160,10 @@ void map_put(ConnMap *m, uint64_t key, int fd) {
 ```hen
 type ConnMap as struct {
     [64 u064] keys;                 # -- 0: an empty slot
-    [64 Resource<sint>] conns;      # -- each slot keeps its state while running
+    [64 %sint] conns;               # -- each slot keeps its state in its cell
 };
 
-proc map_put as (@(.share) ConnMap m, u064 key, %sint conn) {
+proc map_put as (@(.share_rw) ConnMap m, u064 key, %sint conn) {
     for 0..<64 -> u064 n {
         u064 i = math.modulus(key + n, 64);
         if m.keys[i] == 0 {
@@ -172,8 +179,8 @@ proc map_put as (@(.share) ConnMap m, u064 key, %sint conn) {
 
 ::::
 
-**Holds.** Which slots are full is known only while running, so the state
-is part of the type, as for a vector
+**Holds.** Which slots are full is known only while running, so each
+slot's cell keeps it, as for a vector
 ([F30](stress_data_structures.md#f30-a-vector)).
 
 ## F61: a cursor deep in a list
@@ -206,34 +213,18 @@ fn push_back(mut cur: &mut Option<Box<Node>>, n: Box<Node>) {
 
 :::{tab-item} Hen
 ```hen
-proc push_back as (@(.share) Resource<^Node> head, Resource<^Node> n) {
-    ^Resource<^Node> cur = ptrof(head);    # -- ptrof of a share: a borrow, read-only
-    loop rsrc_active(cur^) {
-        cur = ptrof(cur^^.next);           # -- compile error: a ptrof cannot be re-assigned
-    }
-    cur^ = n;                              # -- compile error: a borrow cannot write
-}
-
-proc push_back2 as (@(.share) Resource<^Node> link, Resource<^Node> n) {
+proc push_back as (@(.share_rw) %^Node link, %^Node n) {
     if not rsrc_active(link) { link = n; return; }
-    push_back2(rsrc_share(link^.next), n); # -- compile error: a share cannot share
-}
-
-# -- what works: move the rest out, so it is an owner again, and put it back
-proc append as (Resource<^Node> list, Resource<^Node> n) Resource<^Node> {
-    if not rsrc_active(list) then return n;
-    list^.next = append(list^.next, n);
-    return list;
+    push_back(rsrc_share_rw(link^.next), n);    # -- an rw share of a member, passed down
 }
 ```
 :::
 
 ::::
 
-**Gap.** Should a share be able to pass a share of its own member down a
-call, dead until the call returns, exactly as
-[passing a share](../resources.md#lending-from-a-share) works? That is
-Rust's reborrow, and it would make the second form work.
+**Holds.** An `rw` share can make an `rw` share of a member and pass it
+down, at any depth: Rust's reborrow, with no lifetime written
+([Sharing from a share](../resources.md#sharing-from-a-share)).
 
 ## F62: a doubly linked list
 
@@ -265,22 +256,35 @@ struct Node {
 ```hen
 type DNode as struct {
     sint value;
-    Resource<^DNode> next;          # -- owns the next node
-    ResourceHandle<^DNode> prev;    # -- names the previous one
+    %^DNode next;                      # -- owns the next node
+    @(.share_rw) %^DNode prev;         # -- the node that owns this one
 };
 
-rsrc_share(n^.prev);                # -- compile error: nothing is reached through a handle
+proc unlink_after as (@(.share_rw) %^DNode a) {    # -- removes the node after a
+    rsrc_share_end(a^.next^.prev);                # -- proposed: b lets go of a
+    %^DNode b = a^.next;                          # -- b moves out of a
+    if rsrc_active(b^.next) {
+        rsrc_share_end(b^.next^.prev);            # -- c lets go of b
+    }
+    %^DNode c = b^.next;                          # -- c moves out of b
+    if rsrc_active(c) {
+        c^.prev = rsrc_share_rw(a);               # -- c now hangs from a
+    }
+    a^.next = c;                                  # -- c moves into a
+    mem.free(b);
+}
 ```
 :::
 
 ::::
 
-In Hen the previous node is not reached through its handle, so unlinking
-walks from the head, comparing handles: O(n) where C is O(1).
-
-**Fluency.** It is safe, and slow for this one job. Rust programs mostly
-give up too, with indexes into a `Vec`. Hen can do the same: nodes in one
-array, `prev` and `next` as plain indexes.
+**Holds.** `prev` points up the ownership chain, which a share may do
+([Where a share can go](../resources.md#where-a-share-can-go)). A node
+may not leave its owner while it holds a share of it, so each lets go
+first. Unlinking is O(1), as in C, and every step is checked: a node
+never ends up held by two owners, and a `prev` never outlives the node it
+names. Still open: the word that clears a stored share, written here as
+`rsrc_share_end`.
 
 ## F63: an intrusive list
 
@@ -302,21 +306,31 @@ struct task *t = container_of(l, struct task, link);
 
 :::{tab-item} Hen
 ```hen
-type Link as struct { ^Link next; ^Link prev; };
-type Task as struct { sint pid; Link link; };
+type Link as <type T> struct {
+    @(.share_rw) ^T next;    # -- the next item itself, not its link
+    @(.share_rw) ^T prev;
+};
+type Task as struct { sint pid; Link<Task> link; };
 
-^Task t = @(.trust) cast(ptr_offset<d008>(l, -offsetof(Task.link)));
+%^[? Task] tasks = @(.trust) cast(mem.alloc(3 * sizeof(Task)));    # -- the common owner
+
+tasks^[0].link.next = ptrof(tasks^[1]);    # -- an rw share made from tasks
+tasks^[1].link.prev = ptrof(tasks^[0]);
+
+^Task t = tasks^[0].link.next;             # -- already the task: no container_of
+print_int(t^.pid);
 ```
 :::
 
 ::::
 
-The arithmetic is fine with `.trust`. The links are not: they are plain
-pointers between items owned elsewhere, which only
-[leaving the rules](../resources.md#leaving-the-rules) can make.
-
-**Missing.** Hen has no safe intrusive list. Fine for code that talks to a
-kernel; is it needed in pure Hen?
+**Holds.** In C the link points at the next *link*, so the code must step
+back to the item around it. In Hen the link is a template, and points at
+the next *item*: `container_of` is not needed. The link still lives
+inside the item, and one `Link<T>` serves every item type. The links are
+shares made from the common owner, here the block of tasks
+([Links between things side by side](../resources.md#links-between-things-side-by-side)),
+so each one is checked.
 
 ## F64: an arena
 
@@ -341,27 +355,24 @@ x[0] = 1;
 ```hen
 type Arena as struct { %^[? u008] block; u064 used; };
 
-proc arena_alloc as (@(.share) Arena a, u064 n) ^[? u008] {
-    ^[? u008] p = ptr_offset(a.block, a.used);    # -- of a share: a borrow
+proc arena_alloc as (@(.share_rw) Arena a, u064 n) ^[? u008] {
+    ^[? u008] p = ptr_offset(a.block, a.used);    # -- an rw share: a is rw
     a.used += n;
     return p;                                     # -- !(.from=a), filled in
 }
 
-^[? u008] x = arena_alloc(rsrc_share(arena), 16);
-^[? u008] y = arena_alloc(rsrc_share(arena), 16);    # -- compile error: arena is passed on while x is used
-x^[0] = 1;                                           # -- compile error: x is a borrow
+^[? u008] x = arena_alloc(rsrc_share_rw(arena), 16);
+^[? u008] y = arena_alloc(rsrc_share_rw(arena), 16);    # -- fine: shares are aliases
+x^[0] = 1;                                              # -- fine: x is an rw share
 ```
 :::
 
 ::::
 
-Each piece is read-only, and the arena stays lent while any piece lives.
-The built-in [`HeapArenaAllocator`](../allocator.md) does the job, but a
-user-written arena cannot.
-
-**Gap.** Rust's answer is `split_at_mut`: one share split into two that do
-not overlap. Should Hen let a share hand out shares of parts it can prove
-are apart, as the compiler already follows members one by one?
+**Holds.** Each piece is an `rw` section of the block, and lives no
+longer than the arena. The pieces do not overlap, but nothing depends on
+it: in one thread, two shares of the same memory are allowed. Rust needs
+`split_at_mut` for this.
 
 ## F83: a scoped temporary allocator
 
@@ -400,9 +411,9 @@ free_all(context.temp_allocator)
 
 ::::
 
-**Gap.** Two things are open: how a variable is
-[attached to an allocator](../design_notes.md#allocators), and whether the
-pieces an arena hands out can be written to (F64).
+**Gap.** One thing is open: how a variable is
+[attached to an allocator](../design_notes.md#allocators). The pieces can
+be written to (F64).
 
 ## F84: a loop over resources
 
@@ -424,18 +435,19 @@ for c in conns.drain(..) { c.close(); }   // moved out
 :::{tab-item} Hen
 ```hen
 [8 %sint] conns;
-for conns -> %sint c { sclose(c); }                # -- moved out? today it does not say
+for conns -> %sint c { sclose(c); }                    # -- moved out? today it does not say
 
-for conns -> @(.borrow) %sint c { show(c); }       # -- proposed: lent
-for conns -> %sint c { sclose(c); }                # -- proposed: moved, each released once
+for conns -> @(.share_ro) %sint c { show(c); }         # -- proposed: shared to read
+for conns -> @(.share_rw) %sint c { fill(c); }         # -- proposed: shared to change
+for conns -> %sint c { sclose(c); }                    # -- proposed: moved, each released once
 ```
 :::
 
 ::::
 
 For plain values, `for a -> sint x` gives each element. For resources it
-does not say whether each is moved, borrowed or shared.
+does not say whether each is moved or shared.
 
 **Gap.** Proposed: moved by default, which empties the array as the `for`
-rule already allows; `@(.borrow)` or `@(.share)` on the variable to lend
-each instead.
+rule already allows; `@(.share_ro)` or `@(.share_rw)` on the variable to
+share each instead.

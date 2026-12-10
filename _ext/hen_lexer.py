@@ -26,21 +26,21 @@ from pygments.token import (
 __all__ = ['HenLexer']
 
 # Control flow and block structure.
-KEYWORDS = ('if', 'then', 'else', 'struct', 'union', '___hen_builtin_type_type_grouping', 'enum', 'proc', 'return',
+KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
             'coroutine', 'yield', 'defer', 'try', 'which', 'when', 'set',
-            'for', 'loop', 'break', 'continue', 'label', 'goto')
+            'for', 'loop', 'break', 'continue', 'label', 'goto', 'assert')
 
 # Keywords that introduce a name.
 DECLARATION_KEYWORDS = ('type', 'var', 'Var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_borrow', 'rsrc_share_releasable', 'rsrc_share', 'rsrc_handle', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'rsrc_share_rw_releasable', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_handle', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
                   'ptr_offset', 'ptr_notnull', 'ptr_isnull')
 
 CONSTANTS = ('true', 'false')
 
-SPECIAL_TYPES = ('void', 'varg')
+SPECIAL_TYPES = ('void', 'varg', 'cdstr')
 
 # Built-in modules: always there, no import needed. Coloured as built-ins,
 # and the procedure after the dot as a procedure, so that asm.and does not
@@ -53,11 +53,11 @@ TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
 HIGH_LEVEL_TYPES = ('Array', 'Pointer', 'Allocator', 'ArrayView', 'Error',
-                    'ResourceHandle', 'Resource', 'Number')
+                    'ResourceHandle', 'Resource', 'Number', 'Raw')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
-                        'set', 'procedure', 'allocator')
+                        'set', 'procedure', 'object', 'allocator', 'off', 'begin', 'end')
 
 # s032, u008, b001, r064, d128 ... one letter + a three digit bit width.
 PRIMITIVE_TYPE = r'\b[subrd]\d{3}\b'

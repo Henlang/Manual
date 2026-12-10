@@ -38,11 +38,11 @@ Every procedure in the list must have a different signature. Otherwise the
 compiler could not tell which one a call means, and it reports an error.
 :::
 
-`.borrow` and `.share` do not make a signature different: both take a
-`%sint`.
+`.share_rw` and `.share_ro` do not make a signature different: both take
+a `%sint`.
 
 ```hen
-proc look as (@(.borrow) %sint h) {}
+proc look as (@(.share_ro) %sint h) {}
 proc take as (%sint h) {}
 # macro procedure use { look, take };    # -- compile error: the same signature
 ```
@@ -52,12 +52,12 @@ automation, every procedure name means exactly one procedure.
 
 ## No objects
 
-Hen has no classes, methods or interfaces. Data is a
+Hen has no classes, no inheritance and no interfaces. Data is a
 [struct](struct.md), and procedures act on it:
 
 | To | Use |
 |----|-----|
-| tie data to the procedures that act on it | a struct, and procedures that take a pointer to it |
+| tie data to the procedures that act on it | a struct, and procedures that take a pointer to it; or an [object automation](object.md) |
 | keep data private | a [module](module.md#exporting-labels): what is not exported is private |
 | release what the data holds | [`.auto_rel`](resources.md#every-resource-must-be-released) or [`defer`](procedure.md#defer) |
 | call the same procedures on different data | a [table of procedures](procedure.md#tables-of-procedures) |
@@ -79,5 +79,6 @@ you asked for it.
 :::{seealso}
 - [Procedures](procedure.md)
 - [Compiler Instructions](compiler_instructions.md#macro)
+- [Object Automations](object.md) for `# macro object`.
 - [Allocators](allocator.md) for `# macro allocator`.
 :::

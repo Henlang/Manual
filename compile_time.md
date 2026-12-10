@@ -9,8 +9,9 @@ costs nothing in the finished program.
 | Ask about a type or a value | [`sizeof`, `typeof`, `alignof`, `countof`, `offsetof`](#asking-about-types) |
 | Test what a name is | [`is`](#testing-names-is) |
 | Run a procedure | [`# run`](#running-a-procedure-run) |
-| Choose which code is compiled | [`# code`](#generating-code-code) |
+| Choose which code is compiled | [`# run if` and `# code`](#generating-code-code) |
 | Give several procedures one name | [Procedure Automations](automation.md) |
+| Test code, and check it with `assert` | [Tests and Asserts](testing.md) |
 
 ## Asking about types
 
@@ -144,104 +145,113 @@ The procedure must be one the compiler can resolve completely.
 `# run` is a demand. Without it, the compiler may still run a simple
 procedure while compiling, on its own.
 
+In front of an `if` or a `which`, `# run` runs it while compiling, to
+choose which code goes into the program: see
+[Generating code](#generating-code-code).
+
 ## Generating code: code
 
-`# code` **optionally generates code**. When its condition is true while
-compiling, the code becomes part of the program. When it is false, the code
-is dropped, as if it had never been written.
-
-The code to generate is always a [code string](literal.md#code-strings),
-between backticks. That makes it plain which code is generated rather than
-run. Code over several lines goes between three backticks, as a block
-string goes between three quotes.
-
-```text
-# code <condition> `<code>`;
-```
+`# code` **inserts code** into the program, where it is written. The code
+is a [code string](literal.md#code-strings), a `cdstr`: written between
+backticks, or held in a `cdstr` known while compiling.
 
 ```hen
-# code true `return 20;`;
-# code true `yield 5;`;
-# code foo() `# print "hello";`;
+# code `sint x = 40;`;
+
+cdstr s = `x += 2;`;
+# code s;
+```
+
+On its own, `# code` always inserts. To choose which code goes in, run an
+`if` or a `which` while compiling, and put `# code` inside it.
+
+### Choosing code: run if
+
+`# run` in front of an `if` runs the `if` while compiling. Only the branch
+taken is part of the program; the other is dropped, as if it had never
+been written:
+
+```hen
+# run if x is _ {
+    # code `x = 5;`;
+} else {
+    # code `sint x;`;
+}
 ```
 
 The condition must be something the compiler can resolve completely: a
 constant, a [feature enum](platform.md#feature-enums), an
 [`is` test](#testing-names-is), or a procedure it can run.
 
-`# code` can go **anywhere**: among statements, at the top of a module, or
-in the middle of an expression.
-
-### Choosing between two codes: if
-
-With `if`, an `else` gives the code for when the condition is false:
+`# run if` does not branch while the program runs. The compiler resolves
+it, and the `if` **disappears**, braces and all. What is left is the
+`# code` of the branch taken, and its code is inserted where the
+`# run if` stood. So anything the chosen code declares is still visible
+afterwards, unlike in a regular [`if` block](control_flow.md#scope). The
+example above, with `x` not yet declared, leaves only:
 
 ```hen
-# code if x is _ `x = 5;` else `sint x;`;
+sint x;
 ```
 
-`# code if` does not branch while the program runs. It selects source code.
-So **a code string has no scope**: anything the chosen code declares is
-still visible afterwards, unlike in a regular
-[`if` block](control_flow.md#scope).
-
 Tests combine with `and` and `not`, and generated code mixes freely with
-regular code:
+regular code. Other compiler instructions work inside a branch too:
 
 ```hen
 sint a = 1;
 sint b = 2;
 sint c = 3;
 
-# code
-if y is _
-`    a = b * y + c;`
-else
-`    sint y = 0;`
-;
+# run if y is _ {
+    # code `a = b * y + c;`;
+} else {
+    # code `sint y = 0;`;
+}
 
 y += a;    # -- the y declared above
 
-# code
-if b is _ and z is not _
-`    sint z = a * b * c * y;`
-else
-`    # error "unable to define z";`
-;
+# run if b is _ and z is not _ {
+    # code `sint z = a * b * c * y;`;
+} else {
+    # error "unable to define z";
+}
 ```
 
 Several lines of code go in a block code string:
 
 ````hen
-# code if HAS_LOG ```
-    sint level = 2;
-    log_start(level);
-```;
+# run if HAS_LOG {
+    # code ```
+        sint level = 2;
+        log_start(level);
+    ```;
+}
 ````
 
-### Choosing by value: which
+### Choosing by value: run which
 
-`which` works too, with the same `when` and `else` as a regular
-[`which`](control_flow.md#which-and-when). Each choice is the code string to
-generate:
+`which` works the same way, with the same `when` and `else` as a regular
+[`which`](control_flow.md#which-and-when):
 
 ```hen
-sint x = # code which VAL
-    when true `0`
-    else `1`;
+# run which MODE
+    when FAST { # code `sint level = 0;`; }
+    else      { # code `sint level = 2;`; }
 ```
-
-If `VAL` is `true` while compiling, only `0` is generated, and `x` is `0`.
-Nothing is left to decide while the program runs.
 
 ### Part of an expression
 
-A code string can generate **part** of a statement, such as an operator:
+`# code` can insert **part** of a statement, such as an operator. To
+choose it, let a procedure give the `cdstr`, and run it while compiling:
 
 ```hen
-sint x = 5
-    # code if PLUS `+` else `-`
-    4;    # -- 5 + 4 when PLUS is true, 5 - 4 otherwise
+proc pick_op as (bool plus) cdstr {
+    if plus then return `+`;
+    return `-`;
+}
+
+cdstr op = # run pick_op(PLUS);
+sint x = 5 # code op 4;    # -- 5 + 4 when PLUS is true, 5 - 4 otherwise
 ```
 
 ### Safer than the C preprocessor
@@ -255,17 +265,16 @@ other code: its syntax, its types and its names.
 | The condition knows no types: `#if sizeof(int) == 4` does not work | the condition is a Hen expression, with types, `sizeof` and procedures |
 | Code is pasted as text, so `2 * X` with `#define X 1 + 1` gives `3` | code is parsed before it is placed, so it keeps its meaning |
 | A macro with two statements breaks an `if` without braces | a code string is parsed where it is placed, as one piece |
-| Macro names ignore scopes and collide with ordinary names | `# code` has no names of its own |
+| Macro names ignore scopes and collide with ordinary names | a `cdstr` is a variable, with a scope like any other |
 | Errors point at the expanded text, with the wrong line | errors point at the code that was written |
 | Half-written code is only noticed after expansion, if at all | every branch is parsed, even the one that is dropped |
 
 :::{admonition} Design note
 :class: design
 
-`# code` is waiting for a redesign. Also open: whether the dropped branch
-is **type** checked as well as parsed, and in which pass `# code` is
-resolved. See
-[Design Notes](design_notes.md#the-code-instruction).
+Open: whether the dropped branch is **type** checked as well as parsed,
+in which pass `# run if` is resolved, and whether `# run` works on loops
+too. See [Design Notes](design_notes.md#the-code-instruction).
 :::
 
 :::{seealso}

@@ -6,11 +6,12 @@ A quick reference to every reserved word and symbol in this manual.
 
 | Keyword | Used for | See |
 |---------|----------|-----|
-| `___hen_builtin_type_type_grouping` | declare a named group of types, for template limits | [Templates](template.md#groups-of-types) |
 | `alignof` | alignment of a type | [Compile-Time Code](compile_time.md#asking-about-types) |
 | `and`    | both conditions | [Operators](operator.md#logic) |
+| `assert` | check a condition: while compiling if it can, while running otherwise | [Tests and Asserts](testing.md#assert) |
 | `as` | bind a constant, name a module | [Variables and Constants](variable.md#constants) |
 | `break`  | leave a loop, a `when`, or a labelled block | [Loops](loop.md#break-and-continue) |
+| `cdstr` | the type of a code string | [Literals](literal.md#code-strings) |
 | `cast`   | convert a value, map a struct, or describe unknown memory | [Casting](cast.md) |
 | `continue` | go on with the next pass of a loop | [Loops](loop.md#break-and-continue) |
 | `coroutine` | procedure that keeps its state between calls | [Procedures](procedure.md#coroutines) |
@@ -30,17 +31,17 @@ A quick reference to every reserved word and symbol in this manual.
 | `proc`   | declare a procedure | [Procedures](procedure.md#naming-a-procedure) |
 | `ptr_isnull` | mark a pointer as null, on your word | [Pointers](pointer.md#null) |
 | `ptr_notnull` | mark a pointer as not null, on your word | [Pointers](pointer.md#null) |
-| `ptr_offset` | move a pointer, or point into an array or struct | [Pointers](pointer.md#pointer-arithmetic) |
+| `ptr_offset` | move a pointer; into an array or struct through `ptrof` | [Pointers](pointer.md#pointer-arithmetic) |
 | `ptrof`  | address of a variable or value | [Pointers](pointer.md) |
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `rsrc_acquire` | mark a number as a new resource | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_active` | whether a name holds a resource | [Resources](resources.md#acquiring-and-releasing) |
-| `rsrc_borrow` | lend a resource to any number of readers | [Resources](resources.md#borrowing-and-sharing) |
 | `rsrc_handle` | name a resource, to compare; nothing is read or changed through it | [Resources](resources.md#handles) |
 | `rsrc_leak` | mark a resource as never released, on purpose | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_release` | mark a resource as released, giving back its plain number | [Resources](resources.md#acquiring-and-releasing) |
-| `rsrc_share` | lend a resource to one user, who can change it | [Resources](resources.md#borrowing-and-sharing) |
-| `rsrc_share_releasable` | lend a resource to a foreign procedure that may release it | [Resources](resources.md#when-c-may-or-may-not-release-it) |
+| `rsrc_share_ro` | share a resource, to read | [Resources](resources.md#sharing) |
+| `rsrc_share_rw` | share a resource, to read and write | [Resources](resources.md#sharing) |
+| `rsrc_share_rw_releasable` | share a resource with a foreign procedure that may release it | [Resources](resources.md#when-c-may-or-may-not-release-it) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Compile-Time Code](compile_time.md#asking-about-types) |
 | `struct` | group of members | [Structs](struct.md) |
@@ -84,9 +85,10 @@ A quick reference to every reserved word and symbol in this manual.
 | `^sint`, `^void` | pointer | [Pointers](pointer.md) |
 | `IS_ENDIAN_LITTLE`, `IS_ENDIAN_BIG` | predefined: the platform's byte order | [Platforms](platform.md#predefined-values) |
 | `^^[data]` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
-| `Array<T>`, `Pointer<T>` | high-level types | [High-Level Types](high_level_types.md) |
+| `Array<T>`, `Pointer<T>` | long forms of array and pointer types | [High-Level Types](high_level_types.md) |
+| `Raw<T>` | a type in C's layout, with no hidden cell | [High-Level Types](high_level_types.md#raw-the-c-layout) |
 | `%sint`, `%^void` | resource: must be released | [Resources](resources.md#marking-a-resource-) |
-| `Resource<T>` | resource with its state at runtime | [Resources](resources.md#runtime-state-resource) |
+| `Resource<T>` | long form of `%T` | [Resources](resources.md#marking-a-resource-) |
 | `ResourceHandle<T>` | a handle: names a resource | [Resources](resources.md#handles) |
 | `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
 
@@ -100,17 +102,22 @@ A quick reference to every reserved word and symbol in this manual.
 | `# import file` | insert a source file | [Compiler Instructions](compiler_instructions.md#import-file) |
 | `# import data` | embed a string as data | [Compiler Instructions](compiler_instructions.md#import-data) |
 | `# import binary` | embed a file as data | [Compiler Instructions](compiler_instructions.md#import-binary) |
-| `# code` | generate code when a condition holds | [Compile-Time Code](compile_time.md#generating-code-code) |
+| `# code` | insert a code string | [Compile-Time Code](compile_time.md#generating-code-code) |
+| `# test` | a test, built apart from the program | [Tests and Asserts](testing.md) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
 | `# feature` | request a feature | [Platforms and Features](platform.md#features) |
+| `# interrupt off begin;`, `# interrupt off end;` | no interrupt handler runs in between | [Compiler Instructions](compiler_instructions.md#interrupt) |
 | `# print` | print while compiling | [Compiler Instructions](compiler_instructions.md#print) |
 | `# error` | stop compilation | [Compiler Instructions](compiler_instructions.md#error) |
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `# export label` | send labels out of the module, optionally under another name with `as` | [Compiler Instructions](compiler_instructions.md#export) |
-| `# run` | run code while compiling | [Compile-Time Code](compile_time.md#running-a-procedure-run) |
+| `# run` | run code while compiling; `# run if`, `# run which` choose code | [Compile-Time Code](compile_time.md#running-a-procedure-run) |
 | `# inherit` | place another struct's members inside this one | [Structs](struct.md#inheriting-a-struct) |
 | `# macro procedure` | procedure automation: one name, several procedures | [Procedure Automations](automation.md) |
+| `# macro object` | object automation: data, its procedures, and its states | [Object Automations](object.md) |
+| `# .state` | an object's `.init` and its `.quit` | [Object Automations](object.md#states-init-and-quit) |
+| `# .public` | a field or procedure of an object that outside code may use | [Object Automations](object.md#public-and-private) |
 | `# macro allocator` | an allocator; work in progress | [Allocators](allocator.md) |
 | `# .handler` | the procedure that does an allocator's job | [Allocators](allocator.md#handlers-what-does-the-work) |
 | `# .event` | what an allocator does when something happens | [Allocators](allocator.md#events-what-happens-when) |
@@ -130,6 +137,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `[10 [20 data]]` | array of arrays | [Static Arrays](array.md#arrays-of-arrays) |
 | `->` | the variable of a `for` loop | [Loops](loop.md#for) |
 | `.init` `.cond` `.next` | the named parts of a `loop` | [Loops](loop.md#setup-condition-and-step-named-parts) |
+| `.init` `.quit` | in a `# .state`: an object's initializer and quitter | [Object Automations](object.md#states-init-and-quit) |
 | `::` | attach a label to a loop or block | [Loops](loop.md#naming-a-loop) |
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |

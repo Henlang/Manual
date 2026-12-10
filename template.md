@@ -106,39 +106,60 @@ proc foo as <T is {sint, real} = sint> () {}    # -- fine
 proc bar as <T is not sint = sint> () {}         # -- compile error
 ```
 
-### Groups of types
+### Kinds of types
 
-A group stands for many types at once, and is written where a type is:
+An attribute in front of the placeholder limits it to a **kind** of type,
+instead of naming each type:
 
-| Group | Holds |
-|-------|-------|
-| `Integer` | every integer type: `s008` to `u064`, `sint`, `uint` |
+| Written | Accepts |
+|---------|---------|
+| `<@(.base) type T>` | base types only: no pointers, no arrays, no resource markers |
+| `<@(.array) type T>` | arrays only: `[n T]`, and `Array<T>` |
+| `<@(.res) type T>` | [resources](resources.md) only: `%` types, objects, `Resource<T>` and `Raw<%T>` |
+| `<@(.ptr) type T>` | pointers only: `^T`, `Pointer<T>` and `Raw<^T>` |
+| `<@(.sint) type T>` | signed integers only: `s008` to `s064`, and `sint` |
+| `<@(.uint) type T>` | unsigned integers only: `u008` to `u064`, and `uint` |
+| `<@(.real) type T>` | reals only: `r032`, `r064`, and `real` |
+| `<@(.num) type T>` | any number: short for `.sint, .uint, .real` |
+| `<@(.bool) type T>` | booleans only: `bool`, and the `b` types |
+| `<@(.data) type T>` | data only: `data`, and the `d` types |
+| `<@(.plain) type T>` | any type that is not a resource, implicit ones included |
+| `<@(.container) type T>` | structs, unions and arrays: anything with members or elements |
+| `<@(.struct) type T>` | structs only |
+| `<@(.union) type T>` | unions only |
+| `<@(.enum) type T>` | enums only |
+| `<@(.macro_obj) type T>` | [objects](object.md) only: types declared with `# macro object` |
+| `<@(.proc) type T>` | procedure types and procedure pointers |
+| `<@(.raw) type T>` | `Raw<T>` only |
 
-Every [high-level type](high_level_types.md), named without `< >`, is a
-group too: it holds itself and the low-level types it stands for.
+`.container` does not take in objects: an object's fields are private,
+so a template cannot reach them as it reaches a struct's members. Write
+`@(.container, .macro_obj)` to accept both.
 
-| Group | Holds |
-|-------|-------|
-| `Resource` | every [resource](resources.md): `%` types, implicit ones, and `Resource<T>` |
-| `Pointer` | every pointer: `^T`, and `Pointer<T>` |
-| `Array` | every array: `[n T]`, and `Array<T>` |
-| `Number` | every number: the integers, the reals, and `Number<T>` |
+Several kinds combine, and a type of **any** of them is accepted:
 
 ```hen
-proc twice as <T is not Resource> (T x) Pair<T> { return {x, x}; }
-proc scale as <T is {Integer, real}> (T x) T { return x * 2; }
-proc first as <T is Array> (T a) { ... }    # -- [4 sint], [n real], Array<sint>, ...
+proc twice as <@(.plain) type T> (T x) Pair<T> { return {x, x}; }
+proc scale as <@(.num) type T> (T x) T { return x * 2; }
+proc first as <@(.array) type T> (T a) { ... }           # -- [4 sint], [n real], Array<sint>, ...
+proc keep as <@(.base, .array, .res) type T> (T a) { ... }
 ```
 
-A group of your own is declared once with
-`___hen_builtin_type_type_grouping`, and used like the
-built-in ones:
+A kind and `is not` work together: the kind picks the types, and
+`is not` takes some away.
 
 ```hen
-type Numeric as ___hen_builtin_type_type_grouping { Integer, real };
-
-proc add as <T is Numeric> (T a, T b) T { return a + b; }
+proc wide as <@(.sint) type T is not s008> (T x) T { return x; }
 ```
+
+:::{admonition} Design note
+:class: design
+
+New: these replace the groups `Integer`, `Resource`, `Pointer`, `Array`,
+`Number`, and groups of your own. Open: whether the list is complete, and
+whether `.container` should take in objects. See
+[Design Notes](design_notes.md#template-limits).
+:::
 
 ## Templates elsewhere
 

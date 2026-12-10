@@ -7,7 +7,7 @@ some of these are done differently. Verdicts: [Showcase](showcase.md).
 The Hen code assumes:
 
 ```hen
-# import label "print": proc print as (@(.ro) ^[? data] text);
+# import label "print": proc print as (@(.ro) Raw<^[? data]> text);
 # import label "print_int": proc print_int as (sint n);
 # import label "print_real": proc print_real as (real n);
 ```
@@ -16,8 +16,8 @@ The Hen code assumes:
 
 | # | Finding | Verdict |
 |---|---------|---------|
-| F65 | an interface whose `self` is a `^void`: the lending rules are lost | **Gap** |
-| F66 | a procedure pointer type with `.borrow`, `.share` and `!(.from)` | **Gap** |
+| F65 | an interface whose `self` is a `^void`: what it is a share of is lost | **Gap** |
+| F66 | a procedure pointer type with `.share_rw`, `.share_ro` and `!(.from)` | **Gap** |
 | F69 | a tagged union that holds a resource | **Gap** |
 | F70 | a `which` that forgets an enum value or union member | **Gap** |
 | F72 | undoing a step only when leaving with an error | **Fluency** |
@@ -81,17 +81,20 @@ proc file_write as (^void self, @(.ro) ^[? data] text) sint {
 ::::
 
 With plain data this works, as in C. When `self` is a resource, such as an
-open file, `^void` erases it: a share cannot be stored in a struct, and a
-plain pointer to a resource is [leaving the rules](../resources.md#leaving-the-rules).
+open file, the struct can hold a share of it, as long as the struct lives
+below the file's owner
+([Where a share can go](../resources.md#where-a-share-can-go)). But a
+`^void` erases which resource it is, and the cast back is only your
+word.
 A [template](../template.md), chosen while compiling, or a
 [procedure automation](../automation.md) covers most uses without erasing
 anything.
 
 **Gap.** Is a type-erased `self` needed when the implementation is chosen
 while running, such as a plugin? If so, it needs a form that keeps the
-lending rules.
+type it erased, and checks it on the way back.
 
-## F66: procedure pointers with lending
+## F66: procedure pointers with shares
 
 ::::{tab-set}
 
@@ -109,7 +112,7 @@ type Pick = fn(&[i32]) -> &i32;      // the result is tied to the argument
 
 :::{tab-item} Hen
 ```hen
-type Visit as proc((@(.borrow) %sint h) bool);
+type Visit as proc((@(.share_ro) %sint h) bool);
 type Pick  as proc((^[? sint] a) ^sint !(.from=a));    # -- proposed: written in the type
 
 Pick p = first;
@@ -122,7 +125,7 @@ Pick p = first;
 A call through a pointer has no body for the compiler to read, so `.from`
 cannot be filled in there.
 
-**Gap.** Proposed: a procedure pointer type writes its `.borrow`, `.share`
+**Gap.** Proposed: a procedure pointer type writes its `.share_rw`, `.share_ro`
 and `!(.from)`, as a [foreign procedure](../foreign.md) does. Assigning a
 procedure whose own differ is a compile error.
 
@@ -224,15 +227,15 @@ enum Expr {
 ```hen
 type Expr as union {
     sint num;
-    struct { Resource<^Expr> left; Resource<^Expr> right; } add;    # -- compile error: a resource in a union
+    struct { %^Expr left; %^Expr right; } add;    # -- compile error: a resource in a union
 };
 
 # -- today: a struct with every member, half of them unused
 type Expr as struct {
     ExprKind kind;
     sint num;
-    Resource<^Expr> left;
-    Resource<^Expr> right;
+    %^Expr left;
+    %^Expr right;
 };
 ```
 :::
@@ -384,10 +387,10 @@ let mut g = m.lock().unwrap();
 
 :::{tab-item} Hen
 ```hen
-proc lock as (@(.share) %Mutex m) @(.rel_proc=unlock) %Lock { ... }    # -- !(.from=m), filled in
+proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock { ... }    # -- !(.from=m), filled in
 
-@(.auto_rel) %Lock g = lock(rsrc_share(m));
-count_up(rsrc_share(g));          # -- the data is reached through the lock
+@(.auto_rel) %Lock g = lock(rsrc_share_rw(m));
+count_up(rsrc_share_rw(g));          # -- the data is reached through the lock
 ```
 :::
 

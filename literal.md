@@ -260,11 +260,17 @@ x is {x}
 ## Code strings
 
 Text between backticks is a **code string**. It holds Hen code: a single
-token such as an operator, a piece of syntax, or a full procedure.
+token such as an operator, a piece of syntax, or a full procedure. Its
+type is `cdstr`, so a variable or a procedure can hold or give one:
 
-A code string is only used where the compiler asks for one. It is not a
-value the program can work with, like a normal string: it tells the
-compiler about code.
+```hen
+cdstr s = `sint x = 40;`;
+```
+
+A code string exists only while compiling. It is not a value the running
+program can work with, like a normal string: it tells the compiler about
+code. A `cdstr` must be known while compiling, and a procedure that gives
+one can only be [run while compiling](compile_time.md#running-a-procedure-run).
 
 A code string over several lines goes between three backticks, the way a
 [block string](#block-strings) goes between three quotes:
@@ -279,7 +285,7 @@ A code string over several lines goes between three backticks, the way a
 | Used for | Example |
 |----------|---------|
 | the procedure of [`.iterate`](loop.md#changing-the-step) | `` @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20; `` |
-| the code [`# code`](compile_time.md#generating-code-code) generates | `` # code true `yield 5;`; `` |
+| the code [`# code`](compile_time.md#generating-code-code) inserts | `` # code `yield 5;`; `` |
 
 ```hen
 @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20;

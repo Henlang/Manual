@@ -32,20 +32,22 @@ Type default
 
 Low-level type
 : A type that is exactly its data and nothing more, like its C equivalent.
-  `[10 sint]` and `^sint` are low-level types.
+  `sint` and `[10 sint]` are low-level types; so is any `Raw` type.
 
 High-level type
-: A built-in type that keeps, inside the compiled program, the information
-  the compiler tracked about a low-level type. `Array` and `Pointer` are
-  high-level types. See [High-Level Types](high_level_types.md).
+: A type that can keep, inside the compiled program, what the compiler
+  could not prove about it, in a hidden cell. Pointers and resources are
+  high-level by default. See [High-Level Types](high_level_types.md).
 
-High-level equivalent
-: The high-level type that matches a low-level type. `Array<sint>` is the
-  high-level equivalent of `[sint]`.
+Hidden cell
+: The small piece of memory beside a high-level value where its state is
+  kept while running, when the compiler cannot prove it. Removed wherever
+  it is not needed. See [The hidden cell](high_level_types.md#the-hidden-cell).
 
-Equivalent types
-: A low-level type and its high-level equivalent. The compiler converts
-  between them automatically.
+Raw
+: A type in the plain layout C uses, with no hidden cell: `Raw<^sint>`.
+  Still tracked while compiling. See
+  [Raw: the C layout](high_level_types.md#raw-the-c-layout).
 
 Initializer
 : A type's name and braces, `sint{5}`: a value of that type made from what
@@ -136,15 +138,15 @@ Dereference
 Resource
 : A number with an action behind it: something acquired that must be
   released, such as heap memory or an open file. Written `%sint`, or
-  `Resource<sint>` to keep its state at runtime. See
+  `Resource<sint>` in its long form. See
   [Resources and Ownership](resources.md).
 
-Owner, borrower
-: The one name that releases a resource, and a name it is lent to for a
-  while. Assigning or passing moves ownership; `rsrc_borrow` lends to
-  readers, `rsrc_share` to one writer. See
+Owner, share
+: The one name that releases a resource, and the names that use it
+  meanwhile. Assigning or passing moves ownership; `rsrc_share_rw` gives a
+  share that can write, `rsrc_share_ro` one that only reads. See
   [Owners and moves](resources.md#owners-and-moves) and
-  [Borrowing and sharing](resources.md#borrowing-and-sharing).
+  [Sharing](resources.md#sharing).
 
 Allocator
 : Something that hands out memory and reacts to what happens to it,

@@ -9,9 +9,9 @@ proc filled as (u008 b) @(.rel_proc=mem.free) %^[64 u008] {
     return p;                               # -- ownership moves to the caller
 }
 
-# -- ! Adds up the block. The parameter is a borrow: it can only read the
+# -- ! Adds up the block. The parameter is an ro share: it can only read the
 # -- ! block, and can never release it.
-proc total as (@(.borrow) %^[64 u008] p) u064 {
+proc total as (@(.share_ro) %^[64 u008] p) u064 {
     u064 sum;
     for 0..<64 -> sint i then sum += p^[i];
     return sum;
@@ -19,10 +19,10 @@ proc total as (@(.borrow) %^[64 u008] p) u064 {
 
 proc main as () s032 {
     %^[64 u008] a = filled(7);
-    %^[64 u008] b = rsrc_borrow(a);          # -- a second name, but only a owns it
-    io.print(\f"total: {total(b)}");     # -- b is already a borrow
+    %^[64 u008] b = rsrc_share_ro(a);          # -- a second name, but only a owns it
+    io.print(\f"total: {total(b)}");     # -- b is already a share
 
-    if total(rsrc_borrow(a)) == 0 {          # -- lent for the call
+    if total(rsrc_share_ro(a)) == 0 {          # -- shared for the call
         mem.free(a);                        # -- every way out must release a
         return 1;
     }
