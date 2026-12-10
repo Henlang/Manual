@@ -485,14 +485,15 @@ just like a function pointer in C. `^proc` is never needed.
 | Written as | Holds |
 |------------|-------|
 | `proc x;` | a procedure with an unknown signature |
-| `proc(()) x;` | a procedure that takes and returns nothing |
-| `proc((sint, data) bool) x;` | a procedure with that signature |
+| `proc<()> x;` | a procedure that takes and returns nothing |
+| `proc<(sint, data) bool> x;` | a procedure with that signature |
 
-The signature goes in the [explicit form](#writing-the-kind-out),
-`proc ( ... )`, so a signature such as `()` is written `proc(())`.
+The signature goes between `<` and `>`, as a type given to a
+[template](template.md) does: `proc<(sint) bool>` is a procedure of that
+signature, and a signature such as `()` is written `proc<()>`.
 
 ```hen
-proc(()) handler = tidy;    # -- = : the variable can change later
+proc<()> handler = tidy;    # -- = : the variable can change later
 handler();
 ```
 
@@ -504,7 +505,7 @@ A signature can be named with `type`. This is C's
 `void (*proc_ptr)(int, char);`:
 
 ```hen
-type ProcPtr as proc((sint, data));
+type ProcPtr as proc<(sint, data)>;
 ```
 
 ### Shares and .from in a procedure pointer type
@@ -516,7 +517,7 @@ without braces, writes out its `.share_rw`, `.share_ro` and
 leave them to the compiler, which fills them in from the body:
 
 ```hen
-type Pick as proc((^[? sint] a) ^sint !(.from=a));    # -- a declaration: written out
+type Pick as proc<(^[? sint] a) ^sint !(.from=a)>;    # -- a declaration: written out
 
 proc first as (^[? sint] a) ^sint { return ptr_offset(a, 0); }    # -- a definition: filled in
 
@@ -532,7 +533,7 @@ error.
 A procedure can take another procedure as a parameter:
 
 ```hen
-proc run_twice as (proc(()) p) {
+proc run_twice as (proc<()> p) {
     p();
     p();
 }
@@ -552,8 +553,8 @@ behind it.
 
 ```hen
 type FileOps as struct {
-    proc((^[data], sint) sint) read;
-    proc((^[data], sint) sint) write;
+    proc<(^[data], sint) sint> read;
+    proc<(^[data], sint) sint> write;
 };
 
 FileOps uart = {.read = uart_read, .write = uart_write};
@@ -647,6 +648,31 @@ sint x = 4 | double | add25 | sum 7;
 ```
 
 Read it as: take `4`, double it, add 25, then sum it with `7`.
+
+The value on the left goes in as the **first** parameter. To put it in
+another place, mark that place with `$`:
+
+```hen
+proc scale as @(.pure) (real t, Vec3 a) Vec3 { ... }
+
+Vec3 v = w | add u | scale 0.5, $;    # -- scale(0.5, add(w, u))
+```
+
+`$` is only for a procedure with two or more parameters, and only to
+change the order: `$` in the first place says what is meant anyway, so
+it is a compile error.
+
+The other values follow the name, separated by commas, as in a call.
+Each runs to the next comma or `|`, so a value can be any expression:
+
+```hen
+sint y = x | clamp lo, hi;          # -- clamp(x, lo, hi)
+sint z = x | sub a - m;             # -- sub(x, a - m)
+sint w = x | clamp a - 1, b + 1;    # -- clamp(x, a - 1, b + 1)
+```
+
+Inside the arguments of a call, its commas would run into the call's
+own: put the pipe in parentheses, `f((x | clamp lo, hi), z)`.
 
 Bitwise operations live in the [`asm` module](operator.md#bitwise-operations-the-asm-module),
 so `|` is free for piping.

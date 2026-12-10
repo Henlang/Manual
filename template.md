@@ -55,13 +55,15 @@ foo();          # -- T is sint
 foo<real>();    # -- T is real
 ```
 
-When only some placeholders are given, they fill the ones **without** a
-default first:
+Placeholders are filled **in order**. When a placeholder with a default
+comes before one without, giving one type would fill the defaulted one
+and leave the other empty: a compile error. Name the one meant:
 
 ```hen
 proc foo as <type T = sint, type K> () {}
 
-foo<real>();          # -- K is real, T is sint
+foo<real>();          # -- compile error: K has no type
+foo<.K=real>();       # -- K is real, T is sint
 foo<real, real>();    # -- both are real
 ```
 
@@ -118,7 +120,7 @@ proc keep as <@(.base, .array, .res) type T> (T a) { ... }
 ```
 
 Inside the body, `T is @(.res) type` asks which kind `T` was given
-([Testing names](compile_time.md#testing-names-is)), so one template can
+([Testing names](compile_time.md#testing-types-is)), so one template can
 do different things for different kinds.
 
 ## Templates elsewhere

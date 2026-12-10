@@ -33,7 +33,7 @@ proc baz2 as (s064) {};
 # macro procedure baz { baz1, baz2 };
 
 baz(5);           # -- compile error: 5 could be either
-baz(s032{5});     # -- calls baz1
+baz(s032(5));     # -- calls baz1
 ```
 
 :::{important}

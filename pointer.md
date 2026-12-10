@@ -118,6 +118,7 @@ The rules:
 | The number of `^` is the number of levels. | `^^sint pp^` follows one level, `^^sint pp^^` two. |
 | Exported, it is a plain pointer. | An exported `^sint px^` is seen outside as `^sint px`. |
 | Not as a return type. | `() ^sint a^` is not allowed. |
+| Not as a member. | `struct { ^sint count^; }` is a compile error: a container's members never dereference automatically. |
 
 ```hen
 ^sint p = ptrof(x);
@@ -622,12 +623,14 @@ A pointer can say what kind of memory it points into:
 | Written | Points into |
 |---------|-------------|
 | `^sint` | any memory: unknown, or filled in by the compiler |
-| `@(.bin) ^sint` | the binary: literals and constants |
+| `@(.bin) ^sint` | the binary: `.rodata`, `.data` or `.bss` |
 | `@(.stack) ^sint` | the stack: a local variable |
-| `@(.heap) ^sint` | the heap |
+| `@(.heap) ^sint` | memory from a heap allocation |
 | `@(.bin, .stack) ^sint` | the binary or the stack |
 
-Several together mean any of them. Where the compiler can tell, it fills
+Each mark allows only pointers into its own kind of memory and forbids
+every other. A `.bin` pointer into read-only data, `.rodata`, must also
+be `.ro`. Several together mean any of them. Where the compiler can tell, it fills
 the mark in, as it does for [`.align`](#past-the-end-and-misaligned).
 A pointer that may point somewhere its mark does not allow is a compile
 error:
@@ -663,7 +666,7 @@ Raw<^sint> y;          # -- exactly a C pointer
 ```
 
 :::{seealso}
-- [High-Level Types](high_level_types.md) for the hidden cell, `Raw` and `Var`.
+- [High-Level Types](high_level_types.md) for the hidden cell and `Raw`.
 - [Resources and Ownership](resources.md) for pointers that own memory.
 - [Static Arrays](array.md)
 - [Attributes](attribute.md) for `.direct`.

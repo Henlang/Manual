@@ -48,7 +48,7 @@ Each keeps its state in its hidden cell until it is certain again
 
 ### F9: two closing brackets
 
-`Raw<Number<sint>>` ends in `>>`, but Hen has no shift operator:
+`Raw<Box<sint>>` ends in `>>`, but Hen has no shift operator:
 shifts are `asm.shl` and `asm.shr`. So `>>` is always two brackets.
 
 Checked, fine: `%` is not an operator (remainder is in `math`), so `%sint`

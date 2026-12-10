@@ -29,7 +29,7 @@ None.
 | Area | Used | Holds |
 |------|------|-------|
 | modules, `# import module` | `memory`, `io` | yes |
-| distinct types | `@(.distinct) type Key as u064;`, `Key{1}`, `u064{k}` | yes |
+| distinct types | `@(.distinct) type Key as u064;`, `Key(1)`, `u064(k)` | yes |
 | enums, exhaustive `which` | `Op`, every value named | yes |
 | tagged union with a resource | `Value`, the `text` member released before it is written over | yes |
 | structs, constants | `Slot`, `Cmd`, `var SLOTS as 16;` | yes |
@@ -50,7 +50,7 @@ None.
 assigned, so the tagged union holds no member:
 
 ```hen
-^Value v = store.get(Key{9});
+^Value v = store.get(Key(9));
 which typeof(v^)
 when is Value.sint then io.print("{v^.num}");
 when is Value.Text then io.print(v^.text);
@@ -66,7 +66,7 @@ prove a member was assigned
 ## F91: a build flag of your own
 
 ```hen
-# run if LOG is _ { ... }
+# run if declareof(LOG) { ... }
 ```
 
 Nothing can define `LOG` from outside. The

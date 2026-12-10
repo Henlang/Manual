@@ -172,8 +172,8 @@ knows where the inherited members sit, and picks them out.
 
 ```hen
 Dim d;
-Pos p = cast(d);     # -- or Pos{d}
-Size s = cast(d);    # -- or Size{d}
+Pos p = cast(d);     # -- or Pos(d)
+Size s = cast(d);    # -- or Size(d)
 ```
 
 :::{note}

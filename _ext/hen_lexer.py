@@ -31,10 +31,10 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
             'for', 'loop', 'break', 'continue', 'label', 'goto', 'assert')
 
 # Keywords that introduce a name.
-DECLARATION_KEYWORDS = ('type', 'var', 'Var')
+DECLARATION_KEYWORDS = ('type', 'var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'alignof', 'offsetof', 'countof', 'ptrof', 'strof', 'rsrc_share_rw_releasable', 'rsrc_share_rw_thread', 'rsrc_share_ro_thread', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_handle', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'declareof', 'defineof', 'attrof', 'consistof', 'alignof', 'offsetof', 'countof', 'ptrof', 'strof', 'rsrc_share_rw_releasable', 'rsrc_share_rw_thread', 'rsrc_share_ro_thread', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_handle', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
                   'ptr_offset', 'ptr_notnull', 'ptr_isnull')
 
@@ -53,7 +53,7 @@ TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
 HIGH_LEVEL_TYPES = ('ArrayView', 'Interface', 'Error',
-                    'ResourceHandle', 'Number', 'Raw')
+                    'ResourceHandle', 'Raw')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
@@ -151,6 +151,7 @@ class HenLexer(RegexLexer):
             (r'\$-?\d+', Name.Variable.Magic),   # $-1 error, $0 return, $1 parameter
             (r'\$[A-Za-z_]\w*', Name.Variable.Magic),  # $x: a member target
             (r'\$(?=\{)', Punctuation),       # var ${ }: targeted destructuring
+            (r'\$', Name.Variable.Magic),           # $ in a pipe step: where the value goes
             (r'\.\.\.', Operator),              # rest of an array: ...
             (r'\.\.[=<>]?', Operator),          # ranges: ..  ..=  ..<  ..>
             (r'!:', Punctuation),                       # parameter context variable

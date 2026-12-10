@@ -5,7 +5,7 @@ write one.
 
 | Written as | Kind | Does |
 |------------|------|------|
-| `Pos{d}`  | initializer | makes a `Pos` from `d`: the plain conversion, only where the types are related |
+| `Pos(d)`  | conversion | makes a `Pos` from `d`: the plain conversion, only where the types are related |
 | `cast(d)` | `cast` | the same conversion, plus mapping by name, attributes, and unknown memory |
 
 The target of `cast` is the type it is assigned to:
@@ -21,29 +21,41 @@ Where there is nothing to take the type from, give it as a
 var x = cast<sint>(y);
 ```
 
-## Initializing with a type
+## Brackets
 
-A type's name followed by braces is an **initializer**: it makes a value
-of that type from what is in the braces. `sint{5}` initializes a `sint`
-with `5`.
+Each kind of bracket has one job:
+
+| Brackets | Means | Examples |
+|----------|-------|----------|
+| `( )` | **runs something**: a call, an object's `.init`, a conversion, grouping | `foo(1)`, `Book(5)`, `sint(7)`, `(a + b) * c`, `@(.wrpv)(m + n)` |
+| `{ }` | **lists the parts** of a value: struct members, array elements, a union member; no code runs | `Pos{1, 2}`, `{.lam = ...}`, `{1, 2, 3}` |
+| `< >` | **a type made from types** | `Box<sint>`, `Raw<^sint>`, `proc<(sint) bool>` |
+
+## Converting with a type
+
+A type's name with a value in parentheses **converts** the value to that
+type: `sint(5)` is `5` as a `sint`. It is the plain conversion, so it can
+be thought of as a cast.
 
 ```hen
-var MIN as s016{20};    # -- an s016, initialized with 20
-Pos q = Pos{1, 2};      # -- a Pos, with its members given
+var MIN as s016(20);    # -- 20 as an s016
 ```
 
-When the braces hold one value of another, related type, the initializer
-converts it, so it can be thought of as a cast. Related types are, for
-example, two integer types, or a struct and a struct it
-[inherits](struct.md#inheriting-a-struct) from.
+It works only where the types are related: for example two number
+types, a [distinct type](variable.md#distinct-types) and its base, or a
+struct and a struct it [inherits](struct.md#inheriting-a-struct) from.
 
 ```hen
 Dim d;
-Pos p = Pos{d};         # -- the Pos members of d
+Pos p = Pos(d);         # -- the Pos members of d
 ```
 
-If a single value could either be converted or fill the first member, the
-compiler asks you to name the member: `Pos{.x = v}`.
+Braces are different: they list a value's parts, and convert nothing:
+
+```hen
+Pos q = Pos{1, 2};      # -- a Pos, with its members given
+Pos r = Pos{.x = v};    # -- only x given; y is 0
+```
 
 ### Narrowing is checked
 
@@ -55,13 +67,13 @@ with no check.
 
 ```hen
 s032 big = 300;
-s008 a = s008{big};              # -- aborts: 300 does not fit
-s008 b = @(.reduce) s008{big};   # -- keeps the low 8 bits: 44
+s008 a = s008(big);              # -- aborts: 300 does not fit
+s008 b = @(.reduce) s008(big);   # -- keeps the low 8 bits: 44
 ```
 
 ## cast
 
-`cast` does everything an initializer converts, and more. Each of the extra
+`cast` does everything a `T( )` conversion does, and more. Each of the extra
 kinds is asked for **by name**, with an attribute, so every risky cast can
 be found by searching for it.
 
@@ -74,7 +86,7 @@ be found by searching for it.
 
 ### Between structs that are not related: .map
 
-When one struct does not inherit from the other, an initializer cannot
+When one struct does not inherit from the other, `T( )` cannot
 convert it.
 `@(.map) cast` **maps** the members across. Without `.map`, it is a compile
 error.
@@ -90,7 +102,7 @@ type Dim2 as struct {
 };
 
 Dim2 d2;
-Pos a = Pos{d2};              # -- compile error: the types are not related
+Pos a = Pos(d2);              # -- compile error: the types are not related
 Pos b = cast(d2);             # -- compile error: say .map
 Pos c = @(.map) cast(d2);     # -- works: x and y are mapped by name and type
 ```
@@ -156,13 +168,13 @@ aborts.
 
 ## To the C layout: Raw
 
-`Raw{x}` converts a high-level value to its
+`Raw(x)` converts a high-level value to its
 [C layout](high_level_types.md#raw-the-c-layout), with no hidden cell. It
 is not a way out of tracking: a resource stays a resource, and the
 compiler goes on checking it while compiling.
 
 ```hen
-Raw<%^void> r = Raw{mem.alloc(64)};    # -- a plain pointer, still to be released
+Raw<%^void> r = Raw(mem.alloc(64));    # -- a plain pointer, still to be released
 ```
 
 A value whose state is still [uncertain](resources.md#moves-on-only-some-paths)
@@ -177,7 +189,7 @@ platform's byte order. For a fixed order, convert with
 first:
 
 ```hen
-[4 u008] b = cast(asm.LEnd(s032{50}));          # -- {50, 0, 0, 0} on any platform
+[4 u008] b = cast(asm.LEnd(s032(50)));          # -- {50, 0, 0, 0} on any platform
 s032 n = asm.LEnd(cast([4 u008]{50, 0, 0, 0}));  # -- 50: bytes read from a file
 ```
 

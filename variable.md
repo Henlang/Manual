@@ -62,14 +62,8 @@ s032 y = 5;
 var x = y;      # -- x is s032
 ```
 
-`Var`, with a capital V, also infers the type, but always gives the
-[high-level type](high_level_types.md#var-and-var): a `Number` for a
-number.
-
-| Keyword | Gives |
-|---------|-------|
-| `var`   | the exact type of the value |
-| `Var`   | the high-level type |
+Pointers and resources are [high-level](high_level_types.md#var) by
+default, so `var` gives them their hidden cell too.
 
 ## Constants
 
@@ -83,7 +77,7 @@ sint x as 10;
 real y as 7.9;
 
 var MAX as 100;
-var MIN as s016{20};    # -- the value carries its own type
+var MIN as s016(20);    # -- the value carries its own type
 ```
 
 The value of a constant must be known while compiling. To use a
@@ -139,7 +133,7 @@ belong to the compiler, and cannot be named again.
 
 A type name is only another name: a `byte` is a `u008`, and the two mix
 freely. `@(.distinct)` makes a **new type** instead, which mixes with
-another only through an [initializer](cast.md#initializing-with-a-type)
+another only through a [conversion](cast.md#converting-with-a-type)
 or a cast:
 
 ```hen
@@ -148,7 +142,7 @@ or a cast:
 
 Meters m = 3.0;          # -- fine: a literal
 Feet f = m;              # -- compile error: Meters is not Feet
-Feet g = Feet{m};        # -- fine: converted on purpose
+Feet g = Feet(m);        # -- fine: converted on purpose
 Meters d = m + m;        # -- fine: Meters with Meters
 ```
 

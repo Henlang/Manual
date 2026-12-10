@@ -134,7 +134,7 @@ compiling. With no value it is `true`:
 ```
 
 A name that is not defined does not exist: test for it with
-[`LOG is _`](compile_time.md#testing-names-is).
+[`declareof(LOG)`](compile_time.md#whether-a-name-exists-declareof-and-defineof).
 
 ```console
 hen project.henbuild main.hen

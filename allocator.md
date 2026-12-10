@@ -52,7 +52,7 @@ An arena: one block, handed out in pieces, freed together.
 }
 
 () {
-    Arena tmp = (4096);
+    Arena tmp = Arena(4096);
     ^[? u008] a = tmp.alloc(16);
     ^[? u008] b = tmp.alloc(16);
     a^[0] = 1;
@@ -83,7 +83,7 @@ end of its scope, as if it were marked
 }
 
 () {
-    Heap heap = ();
+    Heap heap = Heap();
     %^[? u008] buf = heap.alloc(64);    # -- released for you, with heap.free
 }    # -- buf freed first, then heap quits
 ```

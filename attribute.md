@@ -40,7 +40,8 @@ Each attribute is explained on the page for its topic.
 | `.ro` | boolean | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
 | `.bin`, `.stack`, `.heap` | boolean | On a pointer: [where it points](pointer.md#where-a-pointer-points); several together mean any of them. |
 | `.direct` | boolean | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
-| `.wrpv` | boolean | Wrap a value: on a `Number` of an integer type, [wrap on overflow](operator.md#integer-overflow) instead of aborting. |
+| `.wrpv` | boolean | Wrap a value: on an integer expression, `@(.wrpv)(m + n)`, [wrap on overflow](operator.md#integer-overflow), in every build. |
+| `.ud0` | boolean | On an expression, `@(.ud0)(m / n)`: anything [undefined](operator.md#division), such as dividing by zero, is `0`, in every build. |
 | `.wrpi` | boolean | Wrap an index: on an [array index](array.md#reading-elements) or [`ptr_offset`](pointer.md#pointer-arithmetic), count round the length instead of aborting. |
 
 ### Resources
@@ -100,6 +101,7 @@ Each attribute is explained on the page for its topic.
 | `.step` | number | The fixed [step](loop.md#changing-the-step) of a range. |
 | `.iterate` | code string | A procedure that gives a range's next value. |
 | `.atleast_once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
+| `.limit` | integer | On a `# run loop`: the most times it may [go round](compile_time.md#repeating-code-run-loop) while compiling. |
 
 ### Strings
 

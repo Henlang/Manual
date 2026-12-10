@@ -50,9 +50,9 @@ Raw
   [Raw: the C layout](high_level_types.md#raw-the-c-layout).
 
 Initializer
-: A type's name and braces, `sint{5}`: a value of that type made from what
-  is in the braces. With one value of a related type, it converts it, like
-  a cast. See [Casting](cast.md#initializing-with-a-type).
+: A type's name and braces, `Pos{1, 2}`: a value of that type made from
+  its parts, with no code run. A type's name and parentheses, `sint(5)`,
+  converts instead. See [Casting](cast.md#brackets).
 
 Base type
 : The struct written after `as` in `type MyError as Error { }`. It is
@@ -66,7 +66,7 @@ Bit field
 
 Wrap
 : On overflow, carry on from the other end of the type's range. Asked for
-  on a `Number` with `@(.wrpv)`. See
+  on an expression with `@(.wrpv)`. See
   [Operators](operator.md#integer-overflow).
 
 Inherit

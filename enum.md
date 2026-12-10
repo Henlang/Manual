@@ -170,11 +170,9 @@ The match procedure:
 - must be marked [`@(.pure)`](procedure.md#pure-procedures), so it cannot
   allocate resources or touch anything outside its parameters.
 
-:::{warning}
-The compiler does not check that the values are unique. It only calls your
-match procedure. If two values match each other, that is your mistake to
-avoid.
-:::
+Because the match procedure is pure, the compiler runs it while
+compiling on every pair of values: two values that match each other are a
+compile error, as two equal values are in an integer enum.
 
 :::{note}
 Enums cannot be [templates](template.md).

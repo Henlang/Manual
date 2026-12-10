@@ -85,8 +85,9 @@ A boolean is a specialized integer for switching between true and false.
 - **true** means the boolean holds a value.
 - **false** means it holds no value (zero).
 
-Booleans are not signed. `true` converts to `1` and `false` to `0`, and
-any integer that is not zero converts to `true`. Real numbers do not
+Booleans are not signed. `true` converts to `1` and `false` to `0`.
+`0` and `1` convert to `bool` by themselves; any other integer needs a
+`cast`, and is `true` when it is not zero. Real numbers do not
 convert to booleans. See
 [Operators](operator.md#true-false-and-numbers).
 

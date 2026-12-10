@@ -463,11 +463,10 @@ show(a);
 fill(b);
 ```
 
-While its resource is shared, the owner is **frozen**: it cannot be read
-or written directly. It can still make more shares, be moved, or be
-released; moving or releasing it [ends](#when-shares-end) every share.
-The owner is free again once its shares are no longer used, for example
-when the scope they were made in has returned.
+While its resource is shared, the owner can still be read and written:
+it is one more alias, under the same rule as the shares
+([Shares are aliases](#shares-are-aliases)). Moving or releasing it
+[ends](#when-shares-end) every share.
 
 A local can leave the attribute out: the compiler sees `rsrc_share_rw` or
 `rsrc_share_ro`. A parameter must say it, since the procedure cannot see
@@ -673,8 +672,8 @@ u008 first = view^[0];    # -- compile error: list was released
 ### What a result depends on
 
 A result made from something a procedure was given as a share depends on
-its owner. It cannot outlive the owner, the owner stays frozen while it
-lives, and it is released first. This ties a lock to its mutex:
+its owner. It cannot outlive the owner, and it is released first: the
+owner cannot be moved or released while it lives. This ties a lock to its mutex:
 
 ```hen
 proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
@@ -806,12 +805,12 @@ kind as what it was worked out from:
 
 | Worked out from | Gives |
 |-----------------|-------|
-| the owner | an `rw` share: the owner is frozen while it is used |
+| the owner | an `rw` share |
 | an `rw` share | an `rw` share |
 | an `ro` share | an `ro` share |
 
 ```hen
-^sint third = ptr_offset(list, 3);                   # -- an rw share: list is frozen
+^sint third = ptr_offset(list, 3);                   # -- an rw share of list
 ^sint peek = ptr_offset(rsrc_share_ro(list), 3);     # -- an ro share: read only
 ```
 
@@ -852,9 +851,9 @@ for list^ -> sint x {
 ^%sint p = ptrof(x);     # -- typeof(p) is %^%sint: a tracked pointer
 
 use(p);                  # -- fine: p can read and write
-show(x);                 # -- compile error: x is frozen while p is used
-use(p);
-show(rsrc_share_ro(x));  # -- fine: p is done
+show(rsrc_share_ro(x));  # -- fine: x and p are aliases
+sclose(x);               # -- released: p ends
+use(p);                  # -- compile error: p is used after the release
 ```
 
 A pointer from `ptrof` on a resource **cannot be re-assigned**. It always
@@ -1072,7 +1071,7 @@ High-level types never reach C. An exported signature is written with
 proc foo as () %^void { ... }
 
 proc bar as () Raw<%^void> {
-    return Raw{foo()};    # -- the C layout: a plain pointer; still tracked here
+    return Raw(foo());    # -- the C layout: a plain pointer; still tracked here
 }
 
 # export label bar;

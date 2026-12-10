@@ -285,7 +285,7 @@ Inside a `# run if` or `# run which`, only the branch taken inserts.
 # code `yield 5;`;
 
 cdstr s = `sint x = 40;`;
-# run if x is not _ {
+# run if not declareof(x) {
     # code s;
 }
 ```

@@ -22,7 +22,7 @@ var { real x; real y } = foo();
 real sum = x + y;
 ```
 
-`var` and `Var` work the same here. The types can be left out, and are
+The types can be left out, and are
 taken from the struct:
 
 ```hen

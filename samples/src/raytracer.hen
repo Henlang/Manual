@@ -1,0 +1,368 @@
+# -- ! A ray tracer: the final scene of "Ray Tracing in One Weekend",
+# -- ! written as a PPM image to the standard output.
+# -- ! Build and run: hen raytracer.henbuild raytracer.hen
+# -- !                ./raytracer > image.ppm
+# import module "math" as math;
+# import module "random" as rnd;
+# import module "io" as io;
+
+# -- Vectors -------------------------------------------------------------
+
+type Vec3 as struct { real x, y, z; };
+type Point3 as Vec3;                       # -- other names, the same type
+type Color as Vec3;
+
+proc add    as @(.pure) (Vec3 a, Vec3 b) Vec3 { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+proc sub    as @(.pure) (Vec3 a, Vec3 b) Vec3 { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+proc neg    as @(.pure) (Vec3 a) Vec3 { return {-a.x, -a.y, -a.z}; }
+proc mul_vv as @(.pure) (Vec3 a, Vec3 b) Vec3 { return {a.x * b.x, a.y * b.y, a.z * b.z}; }
+proc mul_sv as @(.pure) (real t, Vec3 a) Vec3 { return {t * a.x, t * a.y, t * a.z}; }
+proc div    as @(.pure) (Vec3 a, real t) Vec3 { return mul_sv(1.0 / t, a); }
+
+# macro procedure mul { mul_vv, mul_sv };    # -- one name: the parameters pick
+
+proc dot as @(.pure) (Vec3 a, Vec3 b) real { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+proc cross as @(.pure) (Vec3 a, Vec3 b) Vec3 {
+    return {a.y * b.z - a.z * b.y,
+            a.z * b.x - a.x * b.z,
+            a.x * b.y - a.y * b.x};
+}
+
+proc len_sq as @(.pure) (Vec3 a) real { return dot(a, a); }
+proc len    as @(.pure) (Vec3 a) real { return math.sqrt(len_sq(a)); }
+proc unit   as @(.pure) (Vec3 a) Vec3 { return div(a, len(a)); }
+
+proc near_zero as @(.pure) (Vec3 a) bool {
+    real s = 1e-8;
+    return math.abs(a.x) < s and math.abs(a.y) < s and math.abs(a.z) < s;
+}
+
+proc reflect as @(.pure) (Vec3 v, Vec3 n) Vec3 {
+    return sub(v, mul(2.0 * dot(v, n), n));
+}
+
+proc refract as @(.pure) (Vec3 uv, Vec3 n, real ratio) Vec3 {
+    real cos_theta = math.min(dot(neg(uv), n), 1.0);
+    Vec3 perp = mul(ratio, add(uv, mul(cos_theta, n)));
+    Vec3 para = mul(-math.sqrt(math.abs(1.0 - len_sq(perp))), n);
+    return add(perp, para);
+}
+
+proc to_real as @(.pure) (sint n) real { return cast(n); }
+
+# -- Random vectors: not pure, they read the generator --------------------
+
+proc random_vec as (real lo, real hi) Vec3 {
+    return {rnd.between(lo, hi), rnd.between(lo, hi), rnd.between(lo, hi)};
+}
+
+proc random_unit_vector as () Vec3 {
+    loop {
+        Vec3 p = random_vec(-1.0, 1.0);
+        real l = len_sq(p);
+        if l > 1e-160 and l <= 1.0 then return div(p, math.sqrt(l));
+    }
+}
+
+proc random_in_unit_disk as () Vec3 {
+    loop {
+        Vec3 p = {rnd.between(-1.0, 1.0), rnd.between(-1.0, 1.0), 0.0};
+        if len_sq(p) < 1.0 then return p;
+    }
+}
+
+# -- Rays and intervals ---------------------------------------------------
+
+type Ray as struct { Point3 origin; Vec3 dir; };
+
+proc at as @(.pure) (Ray r, real t) Point3 { return add(r.origin, mul(t, r.dir)); }
+
+type Interval as struct { real min, max; };
+
+proc surrounds as @(.pure) (Interval i, real x) bool { return i.min < x and x < i.max; }
+
+proc clamp as @(.pure) (Interval i, real x) real {
+    if x < i.min then return i.min;
+    if x > i.max then return i.max;
+    return x;
+}
+
+# -- Materials: a tagged union, one member for each kind ------------------
+
+type Lambertian as struct { Color albedo; };
+type Metal      as struct { Color albedo; real fuzz; };
+type Dielectric as struct { real index; };           # -- refraction index
+
+type Material as union {                             # -- tagged: knows which it holds
+    Lambertian lam;
+    Metal metal;
+    Dielectric glass;
+};
+
+type HitRecord as struct {
+    Point3 p;
+    Vec3 normal;
+    real t;
+    bool front_face;
+    Material mat;
+};
+
+type Scatter as struct { bool ok; Color attenuation; Ray ray; };
+
+# -- ! Schlick's approximation: how much glass reflects at an angle.
+proc reflectance as @(.pure) (real cosine, real index) real {
+    real r0 = (1.0 - index) / (1.0 + index);
+    r0 = r0 * r0;
+    real m = 1.0 - cosine;
+    return r0 + (1.0 - r0) * m * m * m * m * m;
+}
+
+proc scatter as (Ray r_in, @(.ro) ^HitRecord rec^) Scatter {
+    which typeof(rec.mat)
+    when is Material.Lambertian {
+        Vec3 dir = add(rec.normal, random_unit_vector());
+        if near_zero(dir) then dir = rec.normal;
+        return {true, rec.mat.lam.albedo, {rec.p, dir}};
+    }
+    when is Material.Metal {
+        Vec3 refl = reflect(r_in.dir, rec.normal);
+        refl = add(unit(refl), mul(rec.mat.metal.fuzz, random_unit_vector()));
+        return {dot(refl, rec.normal) > 0.0, rec.mat.metal.albedo, {rec.p, refl}};
+    }
+    when is Material.Dielectric {
+        real ri = rec.front_face ? 1.0 / rec.mat.glass.index : rec.mat.glass.index;
+        Vec3 u = unit(r_in.dir);
+        real cos_theta = math.min(dot(neg(u), rec.normal), 1.0);
+        real sin_theta = math.sqrt(1.0 - cos_theta * cos_theta);
+
+        bool cannot_refract = ri * sin_theta > 1.0;
+        Vec3 dir = cannot_refract or reflectance(cos_theta, ri) > rnd.unit()
+                 ? reflect(u, rec.normal)
+                 : refract(u, rec.normal, ri);
+        return {true, {1.0, 1.0, 1.0}, {rec.p, dir}};
+    }
+    when is Material.void then return {false, {0.0, 0.0, 0.0}, {rec.p, rec.normal}};
+    ;                                                # -- every member named, void too
+}
+
+# -- Spheres and the world ------------------------------------------------
+
+type Sphere as struct { Point3 center; real radius; Material mat; };
+
+proc hit_sphere as (@(.ro) ^Sphere s^, Ray r, Interval ray_t, ^HitRecord rec^) bool {
+    Vec3 oc = sub(s.center, r.origin);
+    real a = len_sq(r.dir);
+    real h = dot(r.dir, oc);
+    real c = len_sq(oc) - s.radius * s.radius;
+    real disc = h * h - a * c;
+    if disc < 0.0 then return false;
+
+    real sqrtd = math.sqrt(disc);
+    real root = (h - sqrtd) / a;                     # -- the nearer root first
+    if not surrounds(ray_t, root) {
+        root = (h + sqrtd) / a;
+        if not surrounds(ray_t, root) then return false;
+    }
+
+    rec.t = root;
+    rec.p = at(r, root);
+    Vec3 outward = div(sub(rec.p, s.center), s.radius);
+    rec.front_face = dot(r.dir, outward) < 0.0;
+    rec.normal = rec.front_face ? outward : neg(outward);
+    rec.mat = s.mat;
+    return true;
+}
+
+var MAX_SPHERES as 500;
+
+type World as struct { [MAX_SPHERES Sphere] items; u064 count; };
+
+proc add_sphere as (^World w^, Point3 center, real radius, Material mat) {
+    assert(w.count < MAX_SPHERES, "too many spheres");
+    w.items[w.count] = {center, radius, mat};
+    w.count++;
+}
+
+proc hit_world as (@(.ro) ^World w^, Ray r, Interval ray_t, ^HitRecord rec^) bool {
+    HitRecord tmp;
+    bool any = false;
+    real closest = ray_t.max;
+
+    for 0..<w.count -> u064 i {
+        if hit_sphere(ptrof(w.items[i]), r, Interval{ray_t.min, closest}, ptrof(tmp)) {
+            any = true;
+            closest = tmp.t;
+            rec = tmp;                                # -- copied into the caller's record
+        }
+    }
+    return any;
+}
+
+# -- Colour ---------------------------------------------------------------
+
+proc ray_color as (Ray r, sint depth, @(.ro) ^World w) Color {
+    if depth <= 0 then return {0.0, 0.0, 0.0};
+
+    HitRecord rec;
+    if hit_world(w, r, Interval{0.001, math.INF}, ptrof(rec)) {
+        Scatter s = scatter(r, ptrof(rec));
+        if s.ok then return mul(s.attenuation, ray_color(s.ray, depth - 1, w));
+        return {0.0, 0.0, 0.0};
+    }
+
+    Vec3 u = unit(r.dir);                            # -- no hit: the sky
+    real a = 0.5 * (u.y + 1.0);
+    return add(mul(1.0 - a, Color{1.0, 1.0, 1.0}), mul(a, Color{0.5, 0.7, 1.0}));
+}
+
+proc linear_to_gamma as @(.pure) (real x) real { return x > 0.0 ? math.sqrt(x) : 0.0; }
+
+proc write_color as (Color c) {
+    Interval intensity = {0.000, 0.999};
+    s032 r = @(.reduce) cast(256.0 * clamp(intensity, linear_to_gamma(c.x)));    # -- the fraction dropped
+    s032 g = @(.reduce) cast(256.0 * clamp(intensity, linear_to_gamma(c.y)));
+    s032 b = @(.reduce) cast(256.0 * clamp(intensity, linear_to_gamma(c.z)));
+    io.print(\f"{r} {g} {b}\n");
+}
+
+# -- The camera: an object, set up once from a View -----------------------
+
+type View as struct {
+    sint width;
+    real aspect;
+    sint samples;                                    # -- rays for each pixel
+    sint max_depth;                                  # -- bounces for each ray
+    real vfov;                                       # -- vertical field of view, in degrees
+    Point3 look_from;
+    Point3 look_at;
+    Vec3 vup;
+    real defocus_angle;                              # -- 0: no blur
+    real focus_dist;
+};
+
+# macro object Camera
+{
+    sint width;
+    sint height;
+    sint samples;
+    sint max_depth;
+    real sample_scale;
+    real blur_angle;
+    Point3 center;
+    Point3 pixel00;                                  # -- the centre of the top-left pixel
+    Vec3 du;                                         # -- one pixel to the right
+    Vec3 dv;                                         # -- one pixel down
+    Vec3 disk_u;
+    Vec3 disk_v;
+
+    # .state {
+        .init (View view) {
+            width = view.width;
+            height = @(.reduce) cast(to_real(width) / view.aspect);
+            if height < 1 then height = 1;
+            samples = view.samples;
+            max_depth = view.max_depth;
+            sample_scale = 1.0 / to_real(samples);
+            blur_angle = view.defocus_angle;
+            center = view.look_from;
+
+            real theta = view.vfov * math.PI / 180.0;
+            real vp_h = 2.0 * math.tan(theta / 2.0) * view.focus_dist;
+            real vp_w = vp_h * to_real(width) / to_real(height);
+
+            Vec3 w = view.look_from | sub view.look_at | unit;    # -- the camera's own axes
+            Vec3 u = view.vup | cross w | unit;
+            Vec3 v = cross(w, u);
+
+            Vec3 vp_u = mul(vp_w, u);
+            Vec3 vp_v = mul(vp_h, neg(v));
+            du = div(vp_u, to_real(width));
+            dv = div(vp_v, to_real(height));
+
+            Vec3 to_view = mul(view.focus_dist, w);
+            Vec3 half_u = div(vp_u, 2.0);
+            Vec3 half_v = div(vp_v, 2.0);
+            Point3 upper_left = center | sub to_view | sub half_u | sub half_v;    # -- piped: all pure
+            pixel00 = du | add dv | mul 0.5, $ | add upper_left;    # -- $: the value goes second
+
+            real radius = view.focus_dist * math.tan(blur_angle / 2.0 * math.PI / 180.0);
+            disk_u = mul(radius, u);
+            disk_v = mul(radius, v);
+        }
+
+        .quit () {}                                  # -- nothing held: nothing to release
+    }
+
+    # -- ! A ray from the lens to a random point inside pixel (i, j).
+    proc get_ray as (sint i, sint j) Ray {
+        real ox = rnd.unit() - 0.5;
+        real oy = rnd.unit() - 0.5;
+        Point3 sample = add(pixel00, add(mul(to_real(i) + ox, du), mul(to_real(j) + oy, dv)));
+
+        Point3 origin = center;
+        if blur_angle > 0.0 {
+            Vec3 p = random_in_unit_disk();
+            origin = add(center, add(mul(p.x, disk_u), mul(p.y, disk_v)));
+        }
+        return {origin, sub(sample, origin)};
+    }
+
+    # .public proc render as (@(.ro) ^World world) {
+        io.print(\f"P3\n{width} {height}\n255\n");
+
+        for 0..<height -> sint j {
+            io.eprint(\f"\rScanlines remaining: {height - j} ");
+            for 0..<width -> sint i {
+                Color pixel = {0.0, 0.0, 0.0};
+                for 0..<samples {
+                    pixel = add(pixel, ray_color(get_ray(i, j), max_depth, world));
+                }
+                write_color(mul(sample_scale, pixel));
+            }
+        }
+        io.eprint("\rDone.                    \n");
+    }
+}
+
+# -- The scene ------------------------------------------------------------
+
+proc main as () sint {
+    World world;                                     # -- 500 spheres, on the stack
+
+    add_sphere(ptrof(world), {0.0, -1000.0, 0.0}, 1000.0, {.lam = {{0.5, 0.5, 0.5}}});
+
+    for -11..<11 -> sint a {
+        for -11..<11 -> sint b {
+            real choose = rnd.unit();
+            Point3 c = {to_real(a) + 0.9 * rnd.unit(), 0.2, to_real(b) + 0.9 * rnd.unit()};
+            if len(sub(c, {4.0, 0.2, 0.0})) <= 0.9 then continue;
+
+            Material m;
+            if choose < 0.8 {
+                m = {.lam = {mul(random_vec(0.0, 1.0), random_vec(0.0, 1.0))}};    # -- diffuse
+            } else if choose < 0.95 {
+                m = {.metal = {random_vec(0.5, 1.0), rnd.between(0.0, 0.5)}};    # -- metal
+            } else {
+                m = {.glass = {1.5}};                                         # -- glass
+            }
+            add_sphere(ptrof(world), c, 0.2, m);
+        }
+    }
+
+    add_sphere(ptrof(world), {0.0, 1.0, 0.0}, 1.0, {.glass = {1.5}});
+    add_sphere(ptrof(world), {-4.0, 1.0, 0.0}, 1.0, {.lam = {{0.4, 0.2, 0.1}}});
+    add_sphere(ptrof(world), {4.0, 1.0, 0.0}, 1.0, {.metal = {{0.7, 0.6, 0.5}, 0.0}});
+
+    View view = {
+        .width = 1200, .aspect = 16.0 / 9.0,
+        .samples = 500, .max_depth = 50,
+        .vfov = 20.0,
+        .look_from = {13.0, 2.0, 3.0}, .look_at = {0.0, 0.0, 0.0}, .vup = {0.0, 1.0, 0.0},
+        .defocus_angle = 0.6, .focus_dist = 10.0
+    };
+
+    var cam = Camera(view);
+    cam.render(ptrof(world));
+    return 0;
+}                                                    # -- cam quits here

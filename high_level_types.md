@@ -16,8 +16,7 @@ plain: exactly their bytes, as in C.
 | `^[? sint]` | `Raw<^[? sint]>` |
 | `sint` | `sint` is already plain |
 
-`Number<sint>` is a `sint` whose [overflow](operator.md#integer-overflow)
-is checked in every build. Settings for a pointer or a resource, such as
+Settings for a pointer or a resource, such as
 `.ro`, `.align` or `.rel_proc`, are [attributes](attribute.md).
 
 ## The hidden cell
@@ -94,10 +93,10 @@ Raw<%sint> x = sopen();
 if ready then sclose(x);    # -- compile error: x is uncertain, and Raw has no cell
 ```
 
-`Raw{...}` converts a value to its C layout. The tracking goes on:
+`Raw(...)` converts a value to its C layout. The tracking goes on:
 
 ```hen
-Raw<%^void> r = Raw{foo()};    # -- still a resource, still to be released
+Raw<%^void> r = Raw(foo());    # -- still a resource, still to be released
 ```
 
 ### Where Raw is required
@@ -118,7 +117,7 @@ procedure written with high-level types, wrap it in one written with
 proc foo as () %^void { ... }
 
 proc bar as () Raw<%^void> {
-    return Raw{foo()};
+    return Raw(foo());
 }
 
 # export label bar;
@@ -156,7 +155,7 @@ the code in between, but not lost.
 ```hen
 type Writer as struct {
     ^Interface self;
-    proc((^Interface, @(.ro) ^[? data]) sint) write;
+    proc<(^Interface, @(.ro) ^[? data]) sint> write;
 };
 
 proc file_write as (^Interface self, @(.ro) ^[? data] text) sint {
@@ -188,19 +187,15 @@ verified.
 When the value is a [resource](resources.md), the pointer is a share,
 with every rule of a share: it cannot reach above the owner.
 
-## var and Var
+## var
 
-Both infer the type from the value. They differ in which kind of type they
-give.
-
-| Keyword | Gives |
-|---------|-------|
-| `var`   | the exact type of the value |
-| `Var`   | the high-level type: `Number` for a number |
+`var` infers the exact type of the value. A pointer or a resource is
+high-level by default, so `var` gives the high-level type, with its
+cell; a `Raw` value stays `Raw`:
 
 ```hen
-var x = 100;          # -- the exact type of 100
-Var y = 100;          # -- a Number: overflow checked in every build
+var p = ptrof(x);     # -- ^sint: high-level, with its cell
+var r = Raw(p);       # -- Raw<^sint>
 ```
 
 ## Choosing

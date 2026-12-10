@@ -155,6 +155,8 @@ sint x = sum(3, 4);
 
 ```hen
 sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
+sint z = x | clamp lo, hi | scale 0.5, $;    # -- commas; $ moves the value
+proc<(sint) bool> check = is_even;      # -- a procedure pointer
 proc show as (Varg v) { v.count; }      # -- any number of arguments; C's ...
 
 proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
@@ -274,8 +276,7 @@ owner, a struct or a `%sint` alike. In one thread any number of shares
 can exist at once; they are aliases, and a copy that an alias may have
 made stale is a compile error unless it is `@(.snap)`. A share can share
 again: `rw` makes `rw` or `ro`, `ro` makes `ro`. While shared, the owner
-is frozen: it only makes more shares, moves, or releases, and moving or
-releasing ends every share. A share never reaches above its owner, in
+is one more alias; moving or releasing it ends every share. A share never reaches above its owner, in
 scope or in ownership: it goes down the scopes, into data below the
 owner, and back up through `!(.from)` only as far as the owner's scope.
 A child can hold a share of the parent that owns it; things side by side
@@ -310,10 +311,9 @@ number. For a foreign procedure that may or may not release, share with
 |---------|----------|
 | `^sint` | `Raw<^sint>` |
 | `%sint` | `Raw<%sint>` |
-| `Number<sint>`: overflow checked | `sint` |
 
 ```hen
-proc bar as () Raw<%^void> { return Raw{foo()}; }    # -- exported: C layout, still tracked
+proc bar as () Raw<%^void> { return Raw(foo()); }    # -- exported: C layout, still tracked
 ```
 
 Pointers and resources are high-level by default: a hidden cell, at most
@@ -322,7 +322,6 @@ it wherever it is not needed. A hidden return context lets the caller
 hold what a procedure returns. `Raw<T>` has no cell: still tracked, but
 what cannot be proved is a compile error. Exported signatures and fixed
 layouts are written with `Raw`, and so are foreign signatures.
-`Var` infers the high-level type.
 
 ```hen
 # interrupt off begin;                 # -- a handler cannot run in between
@@ -353,12 +352,22 @@ type` tests the kind.
 ## Casting
 
 ```hen
-Pos p = Pos{d};                    # -- initializer: converts related types
-Pos q = @(.map) cast(d2);          # -- map unrelated structs by name and type
+Pos p = Pos(d);                    # -- ( ): converts related types
+Pos q = Pos{1, 2};                 # -- { }: a value from its parts
+Pos m = @(.map) cast(d2);          # -- map unrelated structs by name and type
 r032 r = @(.bits) cast(x);         # -- keep the bits
 ^[10 sint] n = @(.trust) cast(p);  # -- state what unknown memory is
 [4 u008] b = cast(asm.LEnd(i));    # -- an integer as bytes, little endian
+bool t = cast(42);                 # -- true: only 0 and 1 convert by themselves
+u008 c = @(.wrpv)(c + 1);          # -- wraps, in every build
+sint d = @(.ud0)(7 / y);           # -- 0 when y is 0
 ```
+
+`( )` runs something: a call, an `.init`, a conversion, grouping. `{ }`
+lists a value's parts, with no code run. `< >` makes a type from types.
+Signed and unsigned mix only where one type holds every value of both.
+Overflow and division by zero are checked in debug builds, not in
+release; build flags turn each on or off.
 
 [Casting](cast.md)
 
@@ -367,8 +376,11 @@ r032 r = @(.bits) cast(x);         # -- keep the bits
 ```hen
 sizeof(x)    typeof(x)    countof(a)    offsetof(Pos.y)
 
-x is var;          # -- what kind of thing x is
-x is _;            # -- whether x exists
+typeof(x) is sint;            # -- its type
+typeof(x) is @(.num) type;    # -- its kind of type
+declareof(x);                 # -- whether x is visible here
+defineof(x);                  # -- and defined in this module, or by --define
+consistof(attrof(x), ".const");    # -- whether x is a constant
 strof(x)           # -- the full name: owner.project.module.x
 
 # run setup();                     # -- run while compiling
@@ -451,9 +463,9 @@ type Dim as struct {
     # .public @(.ro) sint size;      # -- read outside, written inside
 }
 
-Page p = (64);                       # -- the .init that takes a sint
+Page p = Page(64);                       # -- the .init that takes a sint
 p.clear();                           # -- an rw share of p, made for you
-use(Page{(32)});                     # -- made inside an expression
+use(Page(32));                     # -- made inside an expression
 ```
 
 An object is a resource: its `.quit` runs at the end of the scope, or on

@@ -22,6 +22,19 @@ from: the tests in `op.hen` become the unit `op.test`. Nothing is written
 into your source folder, and the program built from `op.hen` has no trace
 of them.
 
+## Running tests
+
+Tests run as in Zig. `hen test op.hen` builds the unit `op.test` and runs
+every test in it, each on its own. It prints the name of each test that
+fails, with the message of the `assert` that stopped it, and a summary of
+how many passed. The command exits with `0` when all pass, and with a
+failure code otherwise, so a build script can stop on it.
+
+```console
+hen test op.hen
+hen test op.hen --filter "add"    # -- only the tests whose names contain "add"
+```
+
 ## assert
 
 `assert` checks a condition. A message can be given as well:

@@ -111,7 +111,7 @@ proc look as (@(.share_ro) %sint h) @(.share_ro) %sint {
 }
 
 %^[? sint] list = make_list(n);
-^sint third = ptr_offset(list, 3);            # -- an rw share: list frozen
+^sint third = ptr_offset(list, 3);            # -- an rw share of list
 grow(rsrc_share_rw(list), 2 * n);             # -- fine: third follows the new block
 third^ = 1;
 

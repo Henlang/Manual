@@ -92,7 +92,7 @@ plugin you do not trust is not Hen's job: load only verified plugins.
 }
 
 proc make_parser as (@(.share_rw) ^Lexer l) Parser {
-    return Parser{(l)};               # -- !(.from=l), filled in from the .init
+    return Parser(l);               # -- !(.from=l), filled in from the .init
 }
 ```
 
@@ -208,7 +208,7 @@ proc parse as (@(.share_rw) Arena a, @(.ro) ^[? data] src) ^Expr {
 }
 
 () {
-    Arena tmp = (4096);
+    Arena tmp = Arena(4096);
     ^Expr tree = parse(rsrc_share_rw(tmp), text);
     print_int(eval(tree));
 }    # -- tmp quits: the whole tree freed at once

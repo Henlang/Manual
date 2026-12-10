@@ -7,22 +7,26 @@ A quick reference to every reserved word and symbol in this manual.
 | Keyword | Used for | See |
 |---------|----------|-----|
 | `alignof` | alignment of a type | [Compile-Time Code](compile_time.md#asking-about-types) |
+| `attrof` | the attributes of a name, filled in ones included | [Compile-Time Code](compile_time.md#attributes-attrof-and-consistof) |
 | `and`    | both conditions | [Operators](operator.md#logic) |
 | `assert` | check a condition: while compiling if it can, while running otherwise | [Tests and Asserts](testing.md#assert) |
 | `as` | bind a constant, name a module | [Variables and Constants](variable.md#constants) |
 | `break`  | leave a loop, a `when`, or a labelled block | [Loops](loop.md#break-and-continue) |
 | `cdstr` | the type of a code string | [Literals](literal.md#code-strings) |
 | `cast`   | convert a value, map a struct, or describe unknown memory | [Casting](cast.md) |
+| `consistof` | whether a list holds something: `consistof(attrof(x), ".const")` | [Compile-Time Code](compile_time.md#attributes-attrof-and-consistof) |
 | `continue` | go on with the next pass of a loop | [Loops](loop.md#break-and-continue) |
 | `coroutine` | procedure that keeps its state between calls | [Procedures](procedure.md#coroutines) |
 | `countof` | number of elements in an array | [Compile-Time Code](compile_time.md#asking-about-types) |
+| `declareof` | whether a name is visible here: declared or imported | [Compile-Time Code](compile_time.md#whether-a-name-exists-declareof-and-defineof) |
+| `defineof` | whether a name visible here is defined in this module, or by `--define`; not imported | [Compile-Time Code](compile_time.md#whether-a-name-exists-declareof-and-defineof) |
 | `defer`  | run at the end of the procedure, or of a labelled block | [Procedures](procedure.md#defer) |
 | `else`   | the other branch | [Control Flow](control_flow.md#if) |
 | `enum`   | set of allowed values | [Enums](enum.md) |
 | `for`    | loop over a range or an array | [Loops](loop.md#for) |
 | `goto`   | jump to a label | [Loops](loop.md#labels) |
 | `if`     | branch on a condition | [Control Flow](control_flow.md#if) |
-| `is`, `is not` | test the kind or type of a name; `x is _` tests that it exists; limit a template placeholder | [Compile-Time Code](compile_time.md#testing-names-is), [Templates](template.md#limiting-a-placeholder) |
+| `is`, `is not` | test a type, or a kind of type: `typeof(x) is sint` | [Compile-Time Code](compile_time.md#testing-types-is), [Templates](template.md#limiting-a-placeholder) |
 | `label`  | name a place, a loop or a block | [Loops](loop.md#labels) |
 | `loop`   | loop while a condition holds, or forever | [Loops](loop.md#loop) |
 | `not` | negate a condition | [Operators](operator.md#logic) |
@@ -54,7 +58,6 @@ A quick reference to every reserved word and symbol in this manual.
 | `union`  | members sharing storage | [Unions](union.md) |
 | `uptr`, `%uptr` | an unsigned integer as big as a pointer; `%uptr` owns what it points at | [Primitive Types](primitive_types.md#the-size-of-an-address-uptr) |
 | `var`    | infer the exact type | [Variables](variable.md#type-inference) |
-| `Var`    | infer the high-level type | [High-Level Types](high_level_types.md#var-and-var) |
 | `which`, `when` | choose by value, like `switch` | [Control Flow](control_flow.md#which-and-when) |
 | `xor`    | exactly one condition | [Operators](operator.md#logic) |
 | `yield`  | hand back a value and save the coroutine's state | [Procedures](procedure.md#coroutines) |
@@ -78,7 +81,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
 | `void` | no type and no size | [void](primitive_types.md#void) |
 | `Varg` | any number of arguments, with their count and types | [Procedures](procedure.md#variable-arguments) |
-| `proc`, `proc(())` | procedure pointer | [Procedures](procedure.md#procedure-pointers) |
+| `proc`, `proc<()>` | procedure pointer | [Procedures](procedure.md#procedure-pointers) |
 | `Error` | built-in error struct (high-level) | [Error Handling](error_handling.md#the-error-type) |
 | `ArrayView` | a view into an array | [High-Level Types](high_level_types.md) |
 | `<type T>`, `Box<sint>` | template | [Templates](template.md) |
@@ -160,7 +163,8 @@ A quick reference to every reserved word and symbol in this manual.
 | `^sint p^` | a pointer that dereferences automatically | [Pointers](pointer.md#automatic-dereference) |
 | `ptrof(x) ^(10)` | give a pointer its address, then set the value | [Pointers](pointer.md#setting-the-value-at-the-same-time) |
 | `(sint as f)` | constant parameter | [Procedures](procedure.md#constant-and-read-only-parameters) |
-| `Pos{d}`, `sint{5}` | initializer, which can convert | [Casting](cast.md#initializing-with-a-type) |
+| `Pos(d)`, `sint(5)` | convert to a type | [Casting](cast.md#converting-with-a-type) |
+| `Pos{1, 2}` | initializer: a value from its parts | [Casting](cast.md#brackets) |
 | `() {}` | procedure | [Procedures](procedure.md#the-core-procedure) |
 | `$0` `$1` `$-1` | return value, parameter, error, by position | [Procedures](procedure.md#reaching-values-by-number) |
 | `\|` | pipe, between pure procedures | [Procedures](procedure.md#piping) |

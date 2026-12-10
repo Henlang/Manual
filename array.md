@@ -222,7 +222,7 @@ pair C knows how to use:
 
 proc get as (Raw<^u064> n) Raw<^[? sint]> {
     n^ = countof(x);
-    return Raw{ptrof(x)};
+    return Raw(ptrof(x));
 }
 ```
 

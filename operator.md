@@ -71,14 +71,19 @@ also avoids a C trap: in C, `a < b < c` compiles, and means
 
 ### True, false and numbers
 
-`true` converts to `1` and `false` to `0`, and back. Any integer that is
-not zero converts to `true`.
+`true` converts to `1` and `false` to `0`. The other way, only the
+numbers `1` and `0` convert by themselves; any other integer needs a
+`cast`, and then everything that is not zero, positive or negative, is
+`true`.
 
 ```hen
-sint n = true;     # -- 1
-bool b = 42;       # -- true
-bool z = 0;        # -- false
-bool r = 0.5;      # -- compile error: a real does not convert to bool
+sint n = true;           # -- 1
+bool z = 0;              # -- false
+bool o = 1;              # -- true
+bool b = 42;             # -- compile error: use cast
+bool c = cast(42);       # -- true
+bool d = cast(-3);       # -- true
+bool r = cast(0.5);      # -- compile error: a real does not convert to bool
 ```
 
 Only integers convert. To test a real, compare it: `r != 0.0`.
@@ -180,36 +185,35 @@ m.modulus(x, 5);    # -- 0
 ## Mixing number types
 
 When an operation mixes number types, the compiler converts one of them
-first:
+to a type that holds **every value of both**. When there is none, it is
+a compile error: say which with a [`cast`](cast.md).
 
 | Mixing | Becomes |
 |--------|---------|
-| a smaller and a larger type, `s016 + s032` | the larger: the result is `s032` |
-| signed and unsigned, `s032 + u032` | signed, the same size: `s032` |
+| a smaller and a larger type of the same sign, `s016 + s032` | the larger: `s032` |
+| unsigned into a larger signed type, `u016 + s032` | the signed one: `s032` holds every `u016` |
+| signed and unsigned of the same size, `u032 + s032` | compile error: no type here holds both |
+| unsigned and a smaller signed type, `u032 + s016` | compile error |
 | an integer and a real, `sint + real` | the integer is converted to a real |
 
-When the two rules meet, size comes first, then sign: `u032 + s016` gives
-`s032`.
-
-A number written without a type, such as `5`, is a signed integer.
+A number written without a type, such as `5`, fits whatever it is used
+with, as long as its value does.
 
 ```hen
 s016 a = 5;
 s032 b = 7;
 var c = a + b;    # -- s032
 
-u032 d = 3;
-var e = b + d;    # -- s032
+u016 d = 3;
+var e = b + d;    # -- s032: every u016 fits
 
-real f = 1.5;
-var g = b + f;    # -- real
+u032 big = 3;
+var f = b + big;              # -- compile error: s032 cannot hold every u032
+var g = b + s032(big);        # -- fine: checked, as any narrowing is
+
+real h = 1.5;
+var k = b + h;    # -- real
 ```
-
-### Signed and unsigned of the same size
-
-The result keeps the size and becomes signed: `u032 + s032` gives `s032`,
-on every platform. A large `u032` does not fit in an `s032`, so the debug
-build checks for it, as it does for [overflow](#integer-overflow).
 
 ### Going to a smaller type
 
@@ -246,41 +250,42 @@ sint c = 7 / 0;    # -- compile error
 sint d = 7 / y;    # -- aborts in a debug build if y is 0
 ```
 
-A release build does not check, as with overflow. Dividing by zero there
-does whatever the hardware does, which is usually a crash. A
-[`Number`](#integer-overflow) checks in every build, release included.
+A release build does not check by default, as with overflow; there,
+dividing by zero does whatever the hardware does, which is usually a
+crash. The [build flags](#checks-in-each-build) turn the check on or off.
+
+To give a defined answer instead, `@(.ud0)` resolves anything undefined
+to `0`, dividing by zero included, in every build:
+
+```hen
+sint d = @(.ud0)(7 / y);    # -- 0 when y is 0
+```
 
 ## Integer overflow
 
-An integer overflows when a result does not fit in its type.
-
-| Build | What happens |
-|-------|--------------|
-| debug | the compiler adds checks, and the program [aborts](error_handling.md) when one fails |
-| release | no checks, by default |
-
-To have overflow checked in every build, release too, use the high-level
-[`Number`](high_level_types.md):
-
-```hen
-Number<s032> total;    # -- overflow aborts, in every build
-Number<real> speed;    # -- infinity or NaN aborts, in every build
-```
-
-For a real, `Number` aborts when a result becomes infinite or is not a
-number (NaN), so a bad value stops the program where it is made, instead
-of spreading through later calculations.
+An integer overflows when a result does not fit in its type. A debug
+build checks, and the program [aborts](error_handling.md) when a check
+fails; a release build does not, by default.
 
 To **wrap** on purpose, carrying on from the other end of the range the
-way the hardware does, ask a `Number` for it. Hashes, checksums and
-counters that go round need this:
+way the hardware does, mark the expression with `@(.wrpv)`. It wraps in
+every build, with no check. Hashes, checksums and counters that go round
+need this:
 
 ```hen
-@(.wrpv) Number<u008> counter;    # -- 255 + 1 is 0, in every build
+u008 counter = 255;
+counter = @(.wrpv)(counter + 1);    # -- 0, in every build
 ```
 
-A plain integer cannot wrap on purpose: in a debug build, its overflow
-always aborts.
+### Checks in each build
+
+| Check | Debug build | Release build |
+|-------|-------------|---------------|
+| overflow | on; `--no-overflow-check` turns it off | off; `--overflow-check` turns it on |
+| division by zero | on; `--no-div0-check` turns it off | off; `--div0-check` turns it on |
+
+`@(.wrpv)` and `@(.ud0)` are not checks: they say what the answer is, so
+they are the same in every build, whatever the flags.
 
 :::{seealso}
 - [Control Flow](control_flow.md) for conditions.

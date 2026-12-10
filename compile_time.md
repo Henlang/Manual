@@ -7,7 +7,7 @@ costs nothing in the finished program.
 |------|------|
 | Name constants and types | [`as`](variable.md#constants), [`type`](variable.md#type-names) |
 | Ask about a type or a value | [`sizeof`, `typeof`, `alignof`, `countof`, `offsetof`](#asking-about-types) |
-| Test what a name is | [`is`](#testing-names-is) |
+| Test a type | [`is`](#testing-types-is) |
 | Run a procedure | [`# run`](#running-a-procedure-run) |
 | Choose which code is compiled | [`# run if` and `# code`](#generating-code-code) |
 | Give several procedures one name | [Procedure Automations](automation.md) |
@@ -85,49 +85,55 @@ give it: writing `.strof` by hand is a compile error. An
 [`Interface`](high_level_types.md#interface) records a hash of this name
 as its type id.
 
-## Testing names: is
+## Testing types: is
 
-`is` asks **what kind of thing** a name is, or **what type** it has. Values
-are compared with `==`; `is` is only for kinds and types.
-
-After `is` comes a kind (`var`, `type`, `proc`, `label`, `struct`,
-`union`, `enum`) or a type. `is as` also asks for a
-[constant](variable.md#constants).
+`is` asks **what type** something is. It always tests a type: a type's
+name, a template placeholder, or `typeof(x)` for a value. Values are
+compared with `==`; `is` is only for types.
 
 ```hen
 sint x;
 sint y as 5;
-type z as sint;
 
-x is var;              # -- true
-x is as var;           # -- false: x can change
-y is as var;           # -- true
-z is type;             # -- true
-z is sint;             # -- true
-typeof(x) is sint;     # -- true
-typeof(x) is as sint;  # -- false: x is not a constant
+typeof(x) is sint;        # -- true
+typeof(y) is sint;        # -- true: whether y is a constant is an attribute
 ```
 
-The other kinds work the same way:
+Whether a value is a constant is not part of its type: ask
+[`attrof`](#attributes-attrof-and-consistof).
+
+A type name that is not [distinct](variable.md#distinct-types) is only
+another name, so it matches what it names, both ways. A distinct type
+matches only itself:
 
 ```hen
-type a as struct { sint; };
-proc b as () {};
+type Point3 as Vec3;
+@(.distinct) type Meters as r064;
 
-a is struct;           # -- true
-b is proc;             # -- true
-b is as proc;          # -- true
+Point3 p;
+Meters m;
+
+typeof(p) is Vec3;        # -- true: Point3 is Vec3
+typeof(m) is Meters;      # -- true
+typeof(m) is r064;        # -- false: Meters is distinct
 ```
 
-A type can be tested against a [kind of type](template.md#kinds-of-types)
-too, written as in a template: an attribute in front of `type`. Plain
-`type` matches every type; with an attribute, only that kind:
+[Type defaults](platform.md#type-defaults) are names too: where `sint` is
+`s032`, `typeof(x) is s032` is true for a `sint`. Test the default,
+`typeof(x) is sint`, for an answer that is the same on every platform.
+
+### Kinds of types
+
+A type is tested against a [kind of type](template.md#kinds-of-types)
+as in a template: an attribute in front of `type`. Plain `type` matches
+every type; with an attribute, only that kind:
 
 ```hen
-sint is sint;              # -- true
-sint is type;              # -- true: every type
-sint is @(.sint) type;     # -- true
-sint is @(.res) type;      # -- false
+typeof(x) is type;               # -- true: every type
+typeof(x) is @(.sint) type;      # -- true
+typeof(x) is @(.res) type;       # -- false
+typeof(b) is @(.proc) type;      # -- true for a procedure b
+sint is @(.num) type;            # -- true: a type's own name
 ```
 
 Inside a template, that lets one body do different things for different
@@ -142,17 +148,50 @@ proc vec_clear as <type T> (@(.share_rw) Vec<T> v) {
 }
 ```
 
-`x is _` asks whether `x` exists at all. `is not` turns any test round:
+### Whether a name exists: declareof and defineof
+
+Both ask about a name **where they are written**: only names visible in
+that scope count.
+
+| Asks | True for |
+|------|----------|
+| `declareof(x)` | anything named `x` that is visible here: declared in this module, [imported](module.md), or a [`--define`](platform.md#a-command-file) from the build |
+| `defineof(x)` | only an `x` defined in this module, not imported; a `--define` counts too, since it is defined for the whole project |
 
 ```hen
-x is _;                # -- true
-w is not _;            # -- true: there is no w
+# import module "io" as io;
+sint x;
+
+declareof(x);             # -- true
+defineof(x);              # -- true: x is defined here
+declareof(io.print);      # -- true: imported
+defineof(io.print);       # -- false: defined in another module
+defineof(LOG);            # -- true when the build has --define LOG
+not declareof(w);         # -- true: there is no w
+
+proc foo as () {
+    sint y;
+    declareof(y);         # -- true
+}
+declareof(y);             # -- false: y is not visible here
 ```
 
-`not` binds to the name next to it: `not z is _` means `(not z) is _`.
-Write `z is not _`, or `not (z is _)`.
+### Attributes: attrof and consistof
 
-`which` tests kinds and types with `when is`:
+`attrof(x)` gives the attributes of `x`, filled in ones included, and
+`consistof` asks whether a list holds something. Together they ask about
+anything an attribute says. A constant, bound with `as`, carries
+`.const`:
+
+```hen
+sint x;
+sint y as 5;
+
+consistof(attrof(x), ".const");    # -- false: x can change
+consistof(attrof(y), ".const");    # -- true
+```
+
+`which` tests types and kinds with `when is`:
 
 ```hen
 which typeof(x)
@@ -214,7 +253,7 @@ taken is part of the program; the other is dropped, as if it had never
 been written:
 
 ```hen
-# run if x is _ {
+# run if declareof(x) {
     # code `x = 5;`;
 } else {
     # code `sint x;`;
@@ -223,7 +262,12 @@ been written:
 
 The condition must be something the compiler can resolve completely: a
 constant, a [feature enum](platform.md#feature-enums), an
-[`is` test](#testing-names-is), or a procedure it can run.
+[`is` test](#testing-types-is), or a procedure it can run.
+
+The dropped branch is read, so a typo in it is still an error, but it is
+not checked any further: it may name things that do not exist on this
+platform. As in Zig, the compiler works out compile-time code whenever
+it is needed, in whatever order that takes.
 
 `# run if` does not branch while the program runs. The compiler resolves
 it, and the `if` **disappears**, braces and all. What is left is the
@@ -244,7 +288,7 @@ sint a = 1;
 sint b = 2;
 sint c = 3;
 
-# run if y is _ {
+# run if declareof(y) {
     # code `a = b * y + c;`;
 } else {
     # code `sint y = 0;`;
@@ -252,7 +296,7 @@ sint c = 3;
 
 y += a;    # -- the y declared above
 
-# run if b is _ and z is not _ {
+# run if declareof(b) and not declareof(z) {
     # code `sint z = a * b * c * y;`;
 } else {
     # error "unable to define z";
@@ -270,6 +314,20 @@ Several lines of code go in a block code string:
 }
 ````
 
+### Repeating code: run loop
+
+`# run` in front of a `loop` repeats it while compiling, inserting its
+`# code` once each time round. It must say how many times it may go
+round at most, with `.limit`; going past it is a compile error, so a
+mistake cannot keep the compiler running forever:
+
+```hen
+# run .limit 25 loop x < 20 {
+    # code `sum += x;`;
+    x++;
+}
+```
+
 ### Choosing by value: run which
 
 `which` works the same way, with the same `when` and `else` as a regular
@@ -285,6 +343,10 @@ Several lines of code go in a block code string:
 
 `# code` can insert **part** of a statement, such as an operator. To
 choose it, let a procedure give the `cdstr`, and run it while compiling:
+
+A code string does not have to be whole: it may open a block or a string
+that a later `# code` closes. What matters is that the code is whole
+once everything is inserted.
 
 ```hen
 proc pick_op as (bool plus) cdstr {
@@ -303,7 +365,7 @@ other code: its syntax, its types and its names.
 
 | C preprocessor trap | `# code` |
 |---------------------|----------|
-| A misspelt name in `#if` is quietly `0` | an unknown name is a compile error; test for it with `x is _` |
+| A misspelt name in `#if` is quietly `0` | an unknown name is a compile error; test for it with `declareof(x)` |
 | The condition knows no types: `#if sizeof(int) == 4` does not work | the condition is a Hen expression, with types, `sizeof` and procedures |
 | Code is pasted as text, so `2 * X` with `#define X 1 + 1` gives `3` | code is parsed before it is placed, so it keeps its meaning |
 | A macro with two statements breaks an `if` without braces | a code string is parsed where it is placed, as one piece |

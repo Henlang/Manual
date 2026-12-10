@@ -14,7 +14,7 @@ setting it up to taking it down. It is declared with `# macro object`.
 }
 
 () {
-    Booking b = ();                # -- set up
+    Booking b = Booking();                # -- set up
     b.foo();
 }                                  # -- end of the scope: taken down
 ```
@@ -45,7 +45,7 @@ An object is set up by an **initializer**, `.init`, and taken down by its
     }
 }
 
-Page p = (5);    # -- the .init that takes a sint
+Page p = Page(5);    # -- the .init that takes a sint
 ```
 
 | Rule | Why |
@@ -61,15 +61,17 @@ Several states are written as several `# .state` blocks.
 
 ### Making an object inside an expression
 
-Where a value is needed and there is no variable to declare, the object's
-type goes in front, with the `.init`'s values in braces and parentheses:
+An object is always made by its type's name with the `.init`'s values in
+parentheses, `Page(5)`, like a call. The same form works in a
+declaration and inside an expression:
 
 ```hen
-use(Page{(5)});    # -- a Page made with the .init that takes a sint
+Page p = Page(5);    # -- the .init that takes a sint
+var q = Page(5);     # -- var saves writing the type twice
+use(Page(5));        # -- made where the value is needed
 ```
 
-The braces say a value of that type is made; the parentheses inside are
-the call to its `.init`. The object lives as long as any other value
+The object lives as long as any other value
 passed this way: it moves into `use`, or is shared if `use` takes a share.
 
 ### Fields start in the initializer
@@ -80,7 +82,7 @@ every field to zero, as a plain variable is, and a `.quit ()` that does
 nothing. With resource fields, a `.quit` must be written.
 
 ```hen
-Booking b = ();    # -- the .init () the compiler wrote: b.x is 0
+Booking b = Booking();    # -- the .init () the compiler wrote: b.x is 0
 ```
 
 ## Public and private
@@ -101,7 +103,7 @@ them. `# .public` in front of one lets code outside use it too.
     }
 }
 
-Booking b = ();
+Booking b = Booking();
 b.foo();          # -- fine
 b.seats = 2;      # -- fine
 b.x = 1;          # -- compile error: x is private
@@ -127,8 +129,8 @@ own name, and its private fields can be used there too:
     other.x = x;     # -- other's x, set from this object's x
 }
 
-Booking a = ();
-Booking c = ();
+Booking a = Booking();
+Booking c = Booking();
 a.bar(rsrc_share_rw(c));
 ```
 
@@ -156,10 +158,10 @@ share came from a parameter, the result is tied to it with
 }
 
 proc make_parser as (@(.share_rw) ^Lexer l) Parser {    # -- !(.from=l), filled in
-    return Parser{(l)};
+    return Parser(l);
 }
 
-Lexer lx = ("1 + 2");
+Lexer lx = Lexer("1 + 2");
 Parser p = make_parser(ptrof(lx));    # -- fine: p lives no longer than lx
 ```
 
@@ -174,7 +176,7 @@ for resources holds: it moves when passed, it can be shared, and its
 `.quit` runs exactly once.
 
 ```hen
-Page p = (64);
+Page p = Page(64);
 rsrc_release(p);    # -- .quit runs now, before the end of the scope
 p.foo();            # -- compile error: p was released
 ```

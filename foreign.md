@@ -25,7 +25,7 @@ conversion:
 | `struct` | `struct`, laid out the same by default |
 | `@(.untag) union` | `union` |
 | `enum s032` | an `enum`, or an `int` of named values |
-| `proc((sint) sint)` | `int (*)(int)` |
+| `proc<(sint) sint>` | `int (*)(int)` |
 | `Varg` | `...` |
 
 `sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
@@ -67,7 +67,7 @@ The library can be named with `from`:
 ```hen
 # import label "printf": proc printf as (@(.ro) Raw<^[data]> format, Varg) s032;
 
-printf(@(.direct) ptrof("%d items\n"), s032{3});
+printf(@(.direct) ptrof("%d items\n"), s032(3));
 ```
 
 :::{warning}
@@ -113,7 +113,7 @@ signature uses C types. `qsort` calls it to compare two elements:
 
 ```hen
 # import label "qsort": proc qsort as (Raw<^void> base, u064 count, u064 size,
-                                       proc((@(.ro) Raw<^void>, @(.ro) Raw<^void>) s032) compare);
+                                       proc<(@(.ro) Raw<^void>, @(.ro) Raw<^void>) s032> compare);
 
 proc by_value as (@(.ro) Raw<^void> a, @(.ro) Raw<^void> b) s032 {
     @(.ro) ^s032 x = @(.trust) cast(a);
@@ -357,7 +357,7 @@ knows how to use:
 proc foo as () %^void { ... }
 
 proc bar as () Raw<%^void> {
-    return Raw{foo()};    # -- still tracked here; C gets a plain pointer
+    return Raw(foo());    # -- still tracked here; C gets a plain pointer
 }
 
 # export label bar;

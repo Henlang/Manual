@@ -67,7 +67,7 @@ struct file_operations {
 ```hen
 type Writer as struct {
     ^Interface self;
-    proc((^Interface, @(.ro) ^[? data]) sint) write;
+    proc<(^Interface, @(.ro) ^[? data]) sint> write;
 };
 
 proc file_write as (^Interface self, @(.ro) ^[? data] text) sint {
@@ -110,8 +110,8 @@ type Pick = fn(&[i32]) -> &i32;      // the result is tied to the argument
 
 :::{tab-item} Hen
 ```hen
-type Visit as proc((@(.share_ro) %sint h) bool);
-type Pick  as proc((^[? sint] a) ^sint !(.from=a));    # -- a declaration: written out
+type Visit as proc<(@(.share_ro) %sint h) bool>;
+type Pick  as proc<(^[? sint] a) ^sint !(.from=a)>;    # -- a declaration: written out
 
 proc first as (^[? sint] a) ^sint { return ptr_offset(a, 0); }    # -- a definition: filled in
 
@@ -152,7 +152,7 @@ people.sort_by_key(|p| p.age);
 
 :::{tab-item} Hen
 ```hen
-proc sort as <T> (^[? T] items, u064 n, proc((@(.ro) ^T, @(.ro) ^T) sint) cmp) { ... }
+proc sort as <T> (^[? T] items, u064 n, proc<(@(.ro) ^T, @(.ro) ^T) sint> cmp) { ... }
 
 proc by_age as (@(.ro) ^Person a, @(.ro) ^Person b) sint { return a^.age - b^.age; }
 
@@ -508,7 +508,7 @@ Feet g = m;                          # -- compile error: Meters is not Feet
 ::::
 
 **Holds.** `@(.distinct)` makes a new type, mixed with another only
-through an initializer or a cast
+through a conversion, `Feet(m)`, or a cast
 ([Distinct types](../variable.md#distinct-types)).
 
 ## F86: errors with a default

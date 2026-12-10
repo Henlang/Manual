@@ -57,7 +57,17 @@ current language.
 | `rsrc_release` giving nothing back | gives back the plain number |
 | foreign procedures with plain types only; "C may release" through `Resource` | plain or Hen types; `rsrc_share_releasable` |
 | `!(.out)`, out-parameters for resources | a procedure returns the resource |
-| `@(.wrap) u008`, `Integer<T>` | `@(.wrpv) Number<u008>` |
+| `@(.wrap) u008`, `Integer<T>`, `@(.wrpv) Number<u008>` | `@(.wrpv){m + n}` on the expression |
+| `Number<T>`: checked in every build | scrapped: `--overflow-check`, `--div0-check`, `@(.ud0){m / n}` |
+| `u032 + s032` gives `s032` | compile error: mixed only when one type holds every value of both (Zig) |
+| `bool b = 42;` | `bool b = cast(42);`; only `0` and `1` convert by themselves |
+| `x is var`, `x is as var`, `z is type`, `a is struct`, `x is _` | `is` tests types only: `typeof(x) is sint`, `typeof(x) is @(.struct) type`; `declareof(x)`; `consistof(attrof(x), ".const")` |
+| `Booking b = ();`, `Page p = (5);`, `use(Page{(5)})` | `Page p = Page(5);`, `var p = Page(5);`, `use(Page(5))` |
+| `Var`: infer the high-level type | scrapped: `var` only |
+| `proc((sint) bool)` | `proc<(sint) bool>` |
+| pipe values separated by spaces: `sum 7 8` | separated by commas: `clamp lo, hi`; `$` moves the piped value |
+| the owner frozen while shared | the owner is one more alias; moving or releasing ends the shares |
+| inline assembly, inline C (not planned) | scrapped |
 | `.wrap` | `.wrpv`, wrap a value; `.wrpi`, wrap an index |
 | no null; a pointer must be set | `0` is null; `!(.nullcheck)`, `ptr_notnull` and `ptr_isnull` |
 | `@(.from=x)` on a return type, for what a result depends on | `!(.from=x)`, a context |

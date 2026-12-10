@@ -54,7 +54,7 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
     }
 
     proc find as (Key k) u064 {
-        u064 h = u064{k};
+        u064 h = u064(k);
         for 0..<SLOTS -> u064 n {
             ^Slot s = ptrof(@(.wrpi) slots^[h + n]);             # -- an rw share of slots
             if not s^.used or s^.key == k then return h + n;
@@ -82,18 +82,18 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
 
 # -- ! Hands out the commands one by one.
 proc next_cmd as coroutine () Cmd {
-    yield {PUT, Key{1}, 10};
-    yield {PUT, Key{2}, 0};
-    yield {GET, Key{1}, 0};
-    yield {DEL, Key{1}, 0};
-    return {QUIT, Key{0}, 0};
+    yield {PUT, Key(1), 10};
+    yield {PUT, Key(2), 0};
+    yield {GET, Key(1), 0};
+    yield {DEL, Key(1), 0};
+    return {QUIT, Key(0), 0};
 }
 
 proc main as () s032 {
-    Store store = ();
+    Store store = Store();
     @(.auto_rel) %^[? data] hello = text_of(@(.direct) ptrof("hello"));
 
-    # run if LOG is _ {                                   # -- --define LOG in the command file
+    # run if declareof(LOG) {                                   # -- --define LOG in the command file
         # code `io.print(\f"store: {strof(Store)}");`;
     }
 
@@ -117,7 +117,7 @@ proc main as () s032 {
 }                                                          # -- hello, then store, released
 
 # test "put then get" {
-    Store s = ();
-    s.put(Key{7}, {.num = 3});                     # -- an error here aborts the test
-    assert(s.get(Key{7})^.num == 3);
+    Store s = Store();
+    s.put(Key(7), {.num = 3});                     # -- an error here aborts the test
+    assert(s.get(Key(7))^.num == 3);
 }
