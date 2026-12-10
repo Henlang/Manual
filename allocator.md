@@ -1,25 +1,17 @@
 # Allocators
 
 An allocator hands out memory and takes it back. In Hen, an allocator is
-declared with its own macro, `# macro allocator`. Memory from a heap
-allocator is a [resource](resources.md): the compiler tracks it, and the
-allocator decides what happens to it. Memory from `StackAllocator` is
-stack memory, which is not a resource: it goes when its scope ends.
-
-:::{admonition} Design note
-:class: design
-
-Allocators are being redesigned around `# macro allocator`. This page
-holds what is decided. Earlier proposals, on hold until then, are in
-[Design Notes](design_notes.md#allocators-the-base-allocator).
-:::
+an [object automation](object.md): a `# macro object` whose procedures
+hand out memory. You write your own, or use one the standard library
+defines for you. Like every object, an allocator is a resource, and it is
+taken down at the end of its scope.
 
 ## Two ways to get memory
 
 | Way | Gives |
 |-----|-------|
 | the `memory` module | raw memory: `alloc` and `free`, nothing more |
-| an allocator | memory looked after by the allocator: it reacts to events, such as an index past the end |
+| an allocator | memory handed out and taken back by the allocator's own procedures |
 
 ```hen
 # import module "memory" as mem;
@@ -29,63 +21,95 @@ mem.free(p);
 ```
 
 Raw memory is still a tracked resource. The compiler still checks that it
-is freed. What it does not get is the allocator's automatic support. If
-`mem.alloc` cannot give the memory, the program aborts.
+is freed. If `mem.alloc` cannot give the memory, the program aborts.
 
-## The built-in allocator types
+## Writing an allocator
 
-| Type | Is |
-|------|----|
-| `Allocator` | the rawest base. Nothing is defined: you write every part |
-| `HeapAllocator` | memory from the heap, ready to use |
-| `StackAllocator` | memory from the stack, ready to use |
-| `HeapArenaAllocator` | an arena on the heap: many allocations, freed together, ready to use |
-
-The last three can be used as they are. A new allocator is declared with
-`# macro allocator`:
+An arena: one block, handed out in pieces, freed together.
 
 ```hen
-# macro allocator MyAllocator
+# macro object Arena
 {
-    # -- every part written here
+    %^[? u008] block;
+    u064 used;
+
+    # .state {
+        .init (u064 size) {
+            block = @(.trust) cast(mem.alloc(size));
+            used = 0;
+        }
+
+        .quit () {
+            mem.free(block);                         # -- every piece, at once
+        }
+    }
+
+    # .public proc alloc as (u064 n) ^[? u008] {
+        ^[? u008] p = ptr_offset(block, used);       # -- an rw share of block
+        used += n;
+        return p;                                    # -- past the end: aborts
+    }
 }
+
+() {
+    Arena tmp = (4096);
+    ^[? u008] a = tmp.alloc(16);
+    ^[? u008] b = tmp.alloc(16);
+    a^[0] = 1;
+}    # -- tmp quits: the block, and every piece, freed here
 ```
 
-:::{admonition} Work in progress
-:class: todo
+Each piece is a [share](resources.md#pointers-worked-out-from-a-resource)
+of the block, so it cannot outlive the arena.
 
-`# macro allocator` is still being designed: what goes inside it, and how
-a new allocator reuses a built-in one.
-:::
+## Memory released for you: .auto_rel and .rel_proc
 
-## Handlers: what does the work
-
-`# .handler` names the procedure that does each job.
+A procedure that hands out memory to be given back one piece at a time
+marks its result with `.rel_proc`, the procedure that gives it back.
+With `.auto_rel` too, the variable that receives it is released at the
+end of its scope, as if it were marked
+[`.auto_rel`](resources.md#every-resource-must-be-released) itself:
 
 ```hen
-# .handler alloc alloc;    # -- the procedure that allocates
-# .handler get get;        # -- reads an element
-# .handler set set;        # -- writes an element
-# .handler free quit;      # -- frees: here, a procedure named quit
+# macro object Heap
+{
+    # .public proc alloc as (u064 n) @(.auto_rel, .rel_proc=free) %^[? u008] {
+        return @(.trust) cast(mem.alloc(n));
+    }
+
+    # .public proc free as (%^[? u008] p) {
+        mem.free(p);
+    }
+}
+
+() {
+    Heap heap = ();
+    %^[? u008] buf = heap.alloc(64);    # -- released for you, with heap.free
+}    # -- buf freed first, then heap quits
 ```
 
-The first word is the job. The second is the procedure that does it.
+`.rel_proc` names a procedure of the same object, and it is called on the
+object that gave the memory. The memory is tied to that object: it
+cannot outlive it.
 
-## Events: what happens when
+## Allocators in the standard library
 
-`# .event` says what the allocator does when something happens to memory it
-gave out.
+| Object | Is |
+|--------|----|
+| `HeapAllocator` | memory from the heap, each piece released for you |
+| `HeapArenaAllocator` | an arena on the heap: many pieces, freed together |
+| `StackAllocator` | a fixed block on the stack, freed in reverse order |
 
-```hen
-# .event overflow extend();    # -- an index past the end: grow the memory
-```
+They are ordinary objects: what they do can be read in the library, and
+an allocator of your own works the same way.
 
-`HeapAllocator` and the other ready-made allocators already define some
-events.
+## When memory runs out
+
+`mem.alloc` aborts. An allocator decides for itself: its procedure can
+abort, or return an [error](error_handling.md) for the caller to handle.
 
 :::{seealso}
-- [Procedure Automations](automation.md)
+- [Object Automations](object.md)
+- [Resources](resources.md)
 - [Pointers](pointer.md)
-- [Attributes](resources.md) for resource tracking.
-- [High-Level Types](high_level_types.md)
 :::

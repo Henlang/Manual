@@ -23,6 +23,7 @@ costs nothing in the finished program.
 | `countof(x)` | the number of elements in an array |
 | `countof<d032>(x)` | the same, counted in elements of `d032` |
 | `offsetof(T.m)` | the byte offset of a member or element |
+| `strof(x)` | the name of a type or variable, as a string |
 
 ### offsetof
 
@@ -60,6 +61,30 @@ offsetof(Dim.Pos.x);       # -- x, through the inherited Pos
 `offsetof` gives a number. [`ptr_offset`](pointer.md#pointer-arithmetic)
 gives a pointer.
 
+### strof
+
+`strof` gives the name of a type or a variable as a string, worked out
+while compiling. A built-in type gives its own name. Anything you declare
+gives its [full name](module.md#naming-a-project): its owner, the
+project, the module, then the name, so that two things named alike in
+different places never match:
+
+```hen
+type Apple as struct {};
+sint x;
+Apple a;
+
+strof(sint);     # -- "sint"
+strof(Apple);    # -- "com.example.graphics.shapes.Apple"
+strof(x);        # -- "com.example.graphics.shapes.x"
+strof(a);        # -- "com.example.graphics.shapes.a"
+```
+
+A string from `strof` carries the `.strof` attribute. Only `strof` can
+give it: writing `.strof` by hand is a compile error. An
+[`Interface`](high_level_types.md#interface) records a hash of this name
+as its type id.
+
 ## Testing names: is
 
 `is` asks **what kind of thing** a name is, or **what type** it has. Values
@@ -94,6 +119,29 @@ b is proc;             # -- true
 b is as proc;          # -- true
 ```
 
+A type can be tested against a [kind of type](template.md#kinds-of-types)
+too, written as in a template: an attribute in front of `type`. Plain
+`type` matches every type; with an attribute, only that kind:
+
+```hen
+sint is sint;              # -- true
+sint is type;              # -- true: every type
+sint is @(.sint) type;     # -- true
+sint is @(.res) type;      # -- false
+```
+
+Inside a template, that lets one body do different things for different
+kinds:
+
+```hen
+proc vec_clear as <type T> (@(.share_rw) Vec<T> v) {
+    # run if T is @(.res) type {
+        # code `for v.items^ -> T x { release(x); }`;
+    }
+    v.len = 0;
+}
+```
+
 `x is _` asks whether `x` exists at all. `is not` turns any test round:
 
 ```hen
@@ -112,16 +160,10 @@ when is sint {}
 when is real {};
 ```
 
-`is` is always answered while compiling.
-
-:::{admonition} Design note
-:class: design
-
-The kinds `struct`, `union`, `enum`, `proc` and `label` follow the pattern
-of the others and are not yet confirmed. Whether `typeof` on a
-[tagged union](union.md#tagged-by-default) gives the union or the member it
-holds is open. See [Design Notes](design_notes.md#testing-names-is).
-:::
+`is` is answered while compiling, with one exception: which member a
+[tagged union](union.md#which-member-it-holds) holds,
+`typeof(v) is Value.sint`, is read from its tag while the program runs.
+`typeof(v)` itself is always the union's type.
 
 ## Running a procedure: run
 
@@ -268,14 +310,6 @@ other code: its syntax, its types and its names.
 | Macro names ignore scopes and collide with ordinary names | a `cdstr` is a variable, with a scope like any other |
 | Errors point at the expanded text, with the wrong line | errors point at the code that was written |
 | Half-written code is only noticed after expansion, if at all | every branch is parsed, even the one that is dropped |
-
-:::{admonition} Design note
-:class: design
-
-Open: whether the dropped branch is **type** checked as well as parsed,
-in which pass `# run if` is resolved, and whether `# run` works on loops
-too. See [Design Notes](design_notes.md#the-code-instruction).
-:::
 
 :::{seealso}
 - [Compiler Instructions](compiler_instructions.md) for every instruction.

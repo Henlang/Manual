@@ -11,11 +11,7 @@ The Hen code assumes:
 
 ## Open
 
-| # | Finding | Verdict |
-|---|---------|---------|
-| F77 | bit tricks are spelled out with the `asm` module | **Fluency** |
-| F78 | flags kept in the spare bits of a pointer | **Missing** |
-| F80 | passing a string literal needs `@(.direct) ptrof(...)` | **Fluency** |
+None.
 
 ## Settled
 
@@ -23,7 +19,10 @@ The Hen code assumes:
 |---|---------|---------|
 | F75 | a device register at a fixed address | **Holds** |
 | F76 | reading a packed network header | **Holds** |
+| F77 | bit tricks: `asm.shr` keeps the sign, `.zerofill` fills with zeros | **Fluency** |
+| F78 | flags in the spare bits of a pointer: `uptr`, or `%uptr` when it owns | **Holds** |
 | F79 | Duff's device | **Holds** |
+| F80 | a string literal passed as a pointer: `@(.direct) ptrof(...)`, kept | **Holds** |
 | F85 | bit structs | **Holds** |
 
 ## F75: a device register
@@ -144,7 +143,7 @@ float rsqrt(float x) {
 ```hen
 proc rsqrt as (r032 x) r032 {
     s032 i = @(.bits) cast(x);          # -- defined: keep the bits
-    i = 0x5f3759df - asm.shr(i, 1);
+    i = 0x5f3759df - asm.shr(i, 1);     # -- keeps the sign, as C does
     r032 y = @(.bits) cast(i);
     return y * (1.5 - 0.5 * x * y * y);
 }
@@ -157,9 +156,11 @@ The cast is better than C's: defined, and written for what it is. The
 shifts and masks are longer, and code full of them, such as hashing,
 compression or graphics, reads slowly.
 
-**Fluency.** Two questions: symbols for bitwise operations, already open in
-[Design Notes](../design_notes.md#operators), and whether `asm.shr` on a
-signed number keeps the sign, as most CPUs' arithmetic shift does.
+**Fluency.** `asm.shr` on a signed number keeps the sign, the standard
+behaviour; `@(.zerofill)` fills with zeros instead
+([The asm module](../operator.md#bitwise-operations-the-asm-module)).
+Hen gives bitwise operations no symbols: they stay in the `asm`
+module.
 
 ## F78: a tagged pointer
 
@@ -178,23 +179,25 @@ Node *q = (Node *)(bits & ~(uintptr_t)1);       // and back
 
 :::{tab-item} Hen
 ```hen
-u064 bits = @(.reduce) cast(p);                         # -- a plain pointer to a number
+uptr bits = cast(p);                                    # -- a plain pointer to a number
 bits = asm.or(bits, 1);
 ^Node q = @(.trust) cast(asm.and(bits, asm.not(1)));
 
-@(.tag_bits=1) %^Node left;                             # -- proposed, for resources
+%uptr owned = cast(n.left);                             # -- an owning pointer: ownership kept
+owned = asm.or(owned, 1);
+n.left = @(.trust) cast(asm.and(owned, asm.not(1)));    # -- back, before it can be released
 ```
 :::
 
 ::::
 
-For a plain pointer it works, with `.trust`. A resource pointer can never
-become a number, so a tree whose links are resources cannot do this by
-hand. Its hidden cell has room kept for later use, where the compiler
-could keep the flag instead of in the pointer's bits.
+A `uptr` takes a plain address, and `.trust` brings it back. A pointer
+that owns memory becomes a `%uptr`: the number keeps the ownership, so it
+still moves, and must end up released. It cannot be released while it is
+a number, since a flag may be set in it: it is cast back first.
 
-**Missing.** Proposed: the compiler does it, `@(.tag_bits=1)`, with the
-flag reached as a member, and the pointer never seen with it set.
+**Holds.** `uptr` for a plain pointer, `%uptr` for one that owns memory
+([The size of an address](../primitive_types.md#the-size-of-an-address-uptr)).
 
 ## F79: Duff's device
 
@@ -238,8 +241,8 @@ puts("hello");
 
 :::{tab-item} Hen
 ```hen
-puts(@(.direct) ptrof("hello"));    # -- today
-puts("hello");                      # -- proposed
+puts(@(.direct) ptrof("hello"));    # -- written out
+puts("hello");                      # -- compile error: a literal is not a pointer
 ```
 :::
 
@@ -247,8 +250,8 @@ puts("hello");                      # -- proposed
 
 Every call that prints, logs or opens a file by name pays this.
 
-**Fluency.** Proposed: a string literal passed to a `@(.ro) ^[? data]`
-parameter points straight into the binary, as `@(.direct) ptrof` does.
+**Holds.** Kept as it is: a literal becomes a pointer only when you say
+so, with `@(.direct) ptrof`.
 
 ## F85: bit structs
 

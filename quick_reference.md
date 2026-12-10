@@ -27,8 +27,10 @@ s032 x;              # -- zero by default
 s032 y = 10;
 s032 z = void{_};    # -- left uninitialized
 var a = y;           # -- type inferred: s032
-sint MAX as 100;     # -- as: a constant
+sint MAX as 100;     # -- as: a constant, known while compiling
+sint N as # run size();             # -- a procedure, run while compiling
 type byte as u008;   # -- a type name
+@(.distinct) type Meters as r064;   # -- a new type: no mixing with r064
 ```
 
 `=` binds a value that can change. `as` binds one for good.
@@ -45,12 +47,21 @@ type byte as u008;   # -- a type name
 | `sint`, `uint`, `real`, `bool`, `data` | platform defaults, such as `sint` = `s032` |
 | `void` | no type and no size |
 | `Error` | an error |
+| `uptr`, `%uptr` | an integer as big as a pointer; `%uptr` still owns the memory |
 
 ```hen
 type Pos as struct { sint x, y; };
-union { s032 a; s064 b; };    # -- cannot hold a resource
-enum s032 { A, B, C };
+Pos p = {5};                  # -- too few values: y is 0
+type Mode as enum { READ, WRITE };    # -- enum sint by default
+
+type Value as union { sint i; real r; };    # -- tagged by default
+typeof(v) is Value.sint;      # -- which member it holds, read from the tag
+typeof(v) is Value.void;      # -- nothing set yet
+@(.untag) union { s032 a; s064 b; };        # -- untagged: no resources
 ```
+
+No two members of a union share a type. A tagged union may hold a
+resource.
 
 [Primitive Types](primitive_types.md) ·
 [Structs](struct.md) ·
@@ -61,7 +72,8 @@ enum s032 { A, B, C };
 ```hen
 1_000_000    0xff    0b1010    0o17    0u00A9    # -- integers
 5.0    5.    5e10                               # -- reals
-0c"A"                                           # -- a character
+0c"A"                                           # -- text as numbers
+"\c[65]\c[0x42]\c[0u43]"                         # -- characters by number
 "text"    \r"raw: no escapes"    \f"x is {x}"   # -- strings
 """block
 string"""
@@ -91,6 +103,12 @@ which x
 when 0 then foo();
 when 1, 2 then bar();
 else then;
+
+which typeof(v)                        # -- over a tagged union: every member,
+when is Value.sint then foo();         # -- Value.void included, or an else
+when is Value.real then bar();
+when is Value.void then;
+;
 ```
 
 A name cannot be declared again where it is already visible, as in Zig.
@@ -104,9 +122,13 @@ for 0..<countof(a) -> sint i { }         # -- the indexes of a
 for @(.step=2) 0..20 { }                 # -- 0, 2, 4 ... 20
 
 loop x < 20 { x++; }
+@(.atleast_once) loop x < 20 { x++; }    # -- C's do-while
 loop .init `sint i;` .cond `i < 20` .next `i++;` { }
 loop { }                                 # -- forever
 ```
+
+A variable declared after `->` is gone when the loop ends. Its type must
+be the element's; cast inside to read it as another.
 
 [Loops and Ranges](loop.md)
 
@@ -126,13 +148,23 @@ sint x = sum(3, 4);
 | Kind | Written as | Rule |
 |------|------------|------|
 | regular | `() {}` | no limits |
-| seal | `@(.seal) () {}` | no globals unless passed in |
+| seal | `@(.seal) () {}` | no globals, not even constants, unless passed in |
 | pure | `@(.pure) (sint) sint {}` | no global state; same input, same output |
-| coroutine | `coroutine () {}` | keeps its place between calls with `yield` |
+| coroutine | `coroutine () {}` | keeps its place between calls with `yield`; parameters come in fresh on every call |
+| thread | `@(.thread, .seal) () {}` | started by the platform; resources go in through thread shares |
 
 ```hen
 sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
+proc show as (Varg v) { v.count; }      # -- any number of arguments; C's ...
+
+proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
+
+sint q = divide(5, 0) try 0;            # -- a value instead of the error
+save(path) try;                         # -- ignore it: only when nothing is returned
 ```
+
+A `proc` variable must be given a procedure before it is called: a
+compile error otherwise.
 
 [Procedures](procedure.md) · [Error Handling](error_handling.md)
 
@@ -150,7 +182,7 @@ Attributes, `@( )`, go in front of a declaration or expression and say
 what a value is. A boolean attribute alone, like `.volatile`, means
 `.volatile=true`. A context, `!( )`, goes after a parameter or return type
 and says how a call relates its values: `.from`, `.nullcheck`,
-`.mem_alias`. The compiler fills in what it can; `typeof` shows it all.
+`.mem_alias`, `.require`. The compiler fills in what it can; `typeof` shows it all.
 `!(.from)` is filled in from the body; where the compiler cannot tell, it
 is written: `!(.from=a)`, `!(.from={a, b})`, or `!(.from=_)` for none.
 `!:` names a value inside a call's arguments, for the others to use, in
@@ -166,6 +198,9 @@ a cycle.
 [sint] c = {1, 2, 3};        # -- size counted: 3
 [10 sint] d = {.[4]=5};      # -- set one element
 sint e = @(.wrpi) a[-1];     # -- wraps: the last element
+a = 44;                      # -- every element is 44
+[10 [20 data]] y;  y[2][5] = 0c"A";      # -- arrays of arrays
+[4 sint] f = @(.trust) cast(some);       # -- from a [? sint]: your word for the length
 ```
 
 Exactly `10 * sizeof(sint)` bytes. The compiler tracks the length while
@@ -185,7 +220,8 @@ py = 6;                 # -- x is now 6
 ```
 
 `^[? sint]` is an unknown length, `^void` is unknown memory, and
-`@(.trust) cast` tells the compiler what memory is.
+`@(.trust) cast` tells the compiler what memory is. `^Interface` holds
+any pointer with its type; the cast back is checked, and aborts if wrong.
 `ptr_offset(p, 1)` moves a pointer by one element; past the end, or
 misaligned, is an error. Nothing removes `.ro`. A pointer to a member of a
 `.pack` struct gets `.align` filled in, and is read safely.
@@ -226,6 +262,7 @@ sclose(b);                         # -- released, exactly once
 
 @(.auto_rel) %sint c = sopen();    # -- sclose runs at the end of the scope
 %^void block = alloc(64);          # -- heap memory is a resource too
+%uptr bits = cast(block);          # -- still owned: cast back before release
 n = @(.snap) s1^.len;              # -- a copy kept on purpose, even if an alias changes it
 ```
 
@@ -242,7 +279,9 @@ releasing ends every share. A share never reaches above its owner, in
 scope or in ownership: it goes down the scopes, into data below the
 owner, and back up through `!(.from)` only as far as the owner's scope.
 A child can hold a share of the parent that owns it; things side by side
-hold shares made from their common owner. `ptrof` and `ptr_offset` give a
+hold shares made from their common owner. A share to a place filled
+again reaches the new item: the program's logic, never a memory error.
+To let go of a stored share, set it to `0`. `ptrof` and `ptr_offset` give a
 share of the same kind. Changing the shape of what a `for` walks over is
 a compile error.
 What the compiler cannot prove, such as a move on one path, or an index
@@ -267,18 +306,18 @@ number. For a foreign procedure that may or may not release, share with
 
 ## High-level types and Raw
 
-| Written | Long form | C layout |
-|---------|-----------|----------|
-| `^sint` | `Pointer<sint>` | `Raw<^sint>` |
-| `%sint` | `Resource<sint>` | `Raw<%sint>` |
-| `sint` | `Number<sint>`: overflow checked | `sint` |
+| Written | C layout |
+|---------|----------|
+| `^sint` | `Raw<^sint>` |
+| `%sint` | `Raw<%sint>` |
+| `Number<sint>`: overflow checked | `sint` |
 
 ```hen
 proc bar as () Raw<%^void> { return Raw{foo()}; }    # -- exported: C layout, still tracked
 ```
 
 Pointers and resources are high-level by default: a hidden cell, at most
-8 bytes, keeps what the compiler cannot prove, and the compiler removes
+a size the compiler picks, keeps what the compiler cannot prove, and the compiler removes
 it wherever it is not needed. A hidden return context lets the caller
 hold what a procedure returns. `Raw<T>` has no cell: still tracked, but
 what cannot be proved is a compile error. Exported signatures and fixed
@@ -293,20 +332,22 @@ counter^.n = 0;
 ```
 
 A resource shared with an `@(.interrupt)` procedure is touched only with
-interrupts off. Threads are not designed yet.
+interrupts off. A thread gets resources through `rsrc_share_rw_thread`
+and `rsrc_share_ro_thread`; thread safety is not promised yet.
 [High-Level Types](high_level_types.md) · [Memory Safety](memory_safety.md)
 
 ## Templates
 
 ```hen
-proc half as <T is {sint, real}> (T x) T { return x / 2; }
 proc twice as <@(.plain) type T> (T x) Pair<T> { return {x, x}; }
 proc scale as <@(.num) type T = sint> (T x) T { return x * 2; }
+proc keep as <@(.base, .array, .res) type T> (T a) { ... }
 ```
 
-`is` and `is not` limit a placeholder to named types. An attribute limits
-it to kinds of types, such as `.plain`, `.num`, `.array`, `.res`,
-`.container` or `.macro_obj`; several together accept any of them.
+Only an attribute limits a placeholder, to kinds of types, such as
+`.plain`, `.num`, `.array`, `.res`, `.container` (objects included) or
+`.macro_obj`; several together accept any of them. Inside, `T is @(.res)
+type` tests the kind.
 [Templates](template.md)
 
 ## Casting
@@ -316,6 +357,7 @@ Pos p = Pos{d};                    # -- initializer: converts related types
 Pos q = @(.map) cast(d2);          # -- map unrelated structs by name and type
 r032 r = @(.bits) cast(x);         # -- keep the bits
 ^[10 sint] n = @(.trust) cast(p);  # -- state what unknown memory is
+[4 u008] b = cast(asm.LEnd(i));    # -- an integer as bytes, little endian
 ```
 
 [Casting](cast.md)
@@ -327,6 +369,7 @@ sizeof(x)    typeof(x)    countof(a)    offsetof(Pos.y)
 
 x is var;          # -- what kind of thing x is
 x is _;            # -- whether x exists
+strof(x)           # -- the full name: owner.project.module.x
 
 # run setup();                     # -- run while compiling
 
@@ -356,23 +399,35 @@ assert(n > 0, "n must be positive");    # -- anywhere, release builds too
 ```
 
 An `assert` proved to fail is a compile error; otherwise it is checked
-while running, and aborts. [Tests and Asserts](testing.md)
+while running, and aborts. `--no-assert` leaves them out of a build. [Tests and Asserts](testing.md)
 
 ## Compiler instructions
 
-An instruction starts with `#` and ends with `;`. It talks to the compiler.
+An instruction starts with `#` and ends with `;`, unless it ends with a
+block. It talks to the compiler.
 
 ```hen
 # import module "io" as io;      # -- use a module
 # import file "logic.henx";      # -- insert source code
 # import binary "logo.png";      # -- embed a file as data
+# import data "Hi" as greeting;  # -- embed a string, named
 # import label "foo": proc foo as (sint);    # -- from an external binary
 # feature USE_R080_TYPE;         # -- turn on a feature
 # print "hello";                 # -- print while compiling
 # error "unsupported";           # -- stop compiling
 ```
 
-[Compiler Instructions](compiler_instructions.md) · [Modules](module.md)
+```text
+# -- project.henbuild, given as: hen project.henbuild main.hen
+--owner=com.example
+--project=graphics
+--define LOG
+--redefine sint=s064
+```
+
+One module per file, named by its path.
+[Compiler Instructions](compiler_instructions.md) · [Modules](module.md) ·
+[Platforms](platform.md)
 
 ## Struct inheritance and automations
 
@@ -393,17 +448,20 @@ type Dim as struct {
     }
 
     # .public proc clear as () { text^[0] = 0; }
+    # .public @(.ro) sint size;      # -- read outside, written inside
 }
 
 Page p = (64);                       # -- the .init that takes a sint
 p.clear();                           # -- an rw share of p, made for you
+use(Page{(32)});                     # -- made inside an expression
 ```
 
 An object is a resource: its `.quit` runs at the end of the scope, or on
-`rsrc_release(p)`. No inheritance, no polymorphism.
+`rsrc_release(p)`. No inheritance, no polymorphism. Allocators are
+objects. Procedures behind one name are all of one kind.
 [Procedure Automations](automation.md) · [Object Automations](object.md)
 
 :::{seealso}
 [Keywords and Symbols](keywords.md) for every reserved word, and
-[Design Notes](design_notes.md) for what is still undecided.
+[Design Notes](design_notes.md) for what is still to do.
 :::

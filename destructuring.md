@@ -22,7 +22,12 @@ var { real x; real y } = foo();
 real sum = x + y;
 ```
 
-`var` and `Var` work the same here.
+`var` and `Var` work the same here. The types can be left out, and are
+taken from the struct:
+
+```hen
+var { x; y } = foo();    # -- x and y are real
+```
 
 The variables are matched to the members **by order**, not by name. These
 names do not need to match the struct's:

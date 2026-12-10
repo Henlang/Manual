@@ -406,9 +406,13 @@ not:
 {ports[i], ports[j]} = {ports[j], ports[i]};    # -- fine: both stay full
 ```
 
-A union cannot hold a resource, implicit ones included, at any level:
-writing another member over it would lose the resource. A resource member
-in a union is a compile error.
+A [tagged union](union.md#resources-in-a-tagged-union) can hold a
+resource: it knows which member it holds, so the compiler follows that
+member as it follows a struct member, and the union is a resource too.
+Writing another member while one holding a resource is full is a compile
+error, or an abort when known only while running: move it out first. An
+`@(.untag)` union cannot hold a resource, implicit ones included, at any
+level: a resource member in it is a compile error.
 
 ```hen
 type Foo as struct {
@@ -562,8 +566,8 @@ u064 added = s1^.len - n;    # -- fine: n is the length before grow
 ```
 
 A copy goes stale when, between the copy and its use, something is
-written through an alias, or an alias is passed to a procedure that may
-write.
+written through an alias, or an alias is passed to any procedure that
+takes an `rw` share of it.
 
 Giving a procedure two shares of the same memory in one call, one of them
 `rw`, is a compile error by default: inside, writing through one would
@@ -645,12 +649,13 @@ not a copy of an address, so it is always checked:
 | the array grows and moves | the same item, at its new place |
 | the array shrinks past the item | an index past the end: aborts |
 | the item is released | a released item: aborts |
-| the item is removed and its place reused | whatever is in that place now |
+| the item is released and its place filled again | whatever is in that place now |
 
-The last row is never a memory error, but it may be the wrong item. Avoid
-it by marking removed places empty instead of reusing them, or keep a
-[handle](#handles) beside the share and compare it before trusting the
-share.
+The last row is never a memory error: the share reaches a real, live
+item. It may be the wrong one, which is the program's own logic, as when
+C reuses an array slot. Keep links up to date when a place is reused, or
+keep a [handle](#handles) beside the share and compare it before
+trusting the share.
 
 ### When shares end
 
@@ -823,6 +828,10 @@ b^[0] = 2;                               # -- fine: shares of one owner, in one 
 
 ### Changing what a loop walks over
 
+A `for` over an array of resources moves each element out by default,
+or shares each one when its variable is marked `@(.share_ro)` or
+`@(.share_rw)` ([Over an array of resources](loop.md#over-an-array-of-resources)).
+
 A `for` over a resource walks over it through a share. Changing its shape
 in the body, by growing, replacing or removing elements, is a compile
 error, even through a procedure that takes an `rw` share of it. Changing
@@ -878,15 +887,14 @@ happens.
 - The cell lives **where the owner lives**: on the stack for a local, or
   inside the heap memory that holds the owner. It never moves, even when
   the owner moves on.
-- It adds **at most 8 bytes**, 16 where really needed, with room kept for
-  later use.
+- Its size is the compiler's choice, and can differ by target: on a
+  desktop, at most 8 bytes, 16 where really needed.
 - The compiler **removes it** wherever it can prove it is not needed,
   which in most code is everywhere.
 
 What the cell holds, and how, is not part of the language. Only what it
 does is. See [High-Level Types](high_level_types.md#the-hidden-cell).
 
-`Resource<T>` is the long form of `%T`, and `Pointer<T>` of `^T`.
 
 ## Handles
 
@@ -951,7 +959,7 @@ with every procedure below it.
 
 If `mem.alloc` cannot give the memory asked for, the program
 [aborts](error_handling.md#aborts). An [allocator](allocator.md) can
-choose to do something else through its events.
+choose to return an error instead.
 
 ## Foreign procedures
 

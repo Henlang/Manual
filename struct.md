@@ -91,6 +91,8 @@ type Pos as struct { sint x; sint y; };
 
 Pos p;
 p.x = 10;
+
+Pos q = {5};    # -- too few values: y is 0
 ```
 
 ## Structs inside structs
@@ -134,7 +136,8 @@ type Dim as struct {
 };
 ```
 
-`Dim` holds `x`, `y`, `b`, `w`, `h` and `c`, in that order.
+`Dim` holds `x`, `y`, `b`, `w`, `h` and `c`, in that order. Two
+inherited structs with a member of the same name are a compile error.
 
 ### Naming a base type
 
@@ -154,6 +157,13 @@ type MyError as struct {
 
 The base type goes in as if `# inherit` were the first member. Only one type
 can be written this way. Any others use `# inherit`.
+
+The base can be a union or a template too:
+
+```hen
+type U as SomeUnion { sint extra; };
+type B as Box<sint> { sint extra; };
+```
 
 ### Casting to an inherited type
 

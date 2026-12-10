@@ -53,15 +53,8 @@ proc pick as (bool c) {
 ```
 
 `assert` is not only for tests. It stays in the program in every build,
-release builds too, as the other checks Hen adds do.
-
-:::{admonition} Design note
-:class: design
-
-New. Open: how tests are run and reported, and whether a release build
-can be told to leave `assert` out. See
-[Design Notes](design_notes.md#tests-and-asserts).
-:::
+release builds too, as the other checks Hen adds do, unless the build is
+told to leave it out with `--no-assert`.
 
 :::{seealso}
 - [Compiler Instructions](compiler_instructions.md#test)

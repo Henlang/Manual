@@ -78,6 +78,51 @@ can be named on its own.
 
 A module that cannot be found is a compile error.
 
+## One module, one file
+
+A module is one file. Its name is its path from the project's root, with
+dots for the folders and no extension: `drivers/uart.hen` is the module
+`drivers.uart`.
+
+## Naming a project
+
+Every name you declare has a **full name**: who owns the code, the
+project, the module, then the name. [`strof`](compile_time.md#strof)
+gives it, and an [`Interface`](high_level_types.md#interface) relies on
+it to tell types apart:
+
+```text
+com.example.graphics.drivers.uart.Port
+└── owner ─┘ └─ project┘ └─ module ─┘ └name┘
+```
+
+The owner and the project are given in the
+[command file](platform.md#a-command-file):
+
+```text
+--owner=com.example
+--project=graphics
+```
+
+The owner is written the way Java and Go write theirs: a domain you
+control, turned around. That keeps it unique without anyone handing names
+out. Within one program, uniqueness is checked anyway: the compiler sees
+every module, and two declarations with the same full name are a compile
+error.
+
+A single file compiled on its own needs no command file. Its owner is
+`_`, and its project is the file's name: `hen main.hen` gives
+`strof(Apple)` as `"_.main.main.Apple"`. Code named this way cannot be
+linked into a named project until it is given an owner and a project.
+
+:::{admonition} Design note
+:class: design
+
+A plugin loaded while the program runs is built apart, so the compiler
+cannot check its full names against the program's. Hen leaves that to
+you: load only verified plugins.
+:::
+
 ## Exporting labels
 
 A module chooses what others can use with

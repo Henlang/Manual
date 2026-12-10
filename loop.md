@@ -46,8 +46,13 @@ a single step cannot describe:
 ```
 
 With a custom step, a range may never land exactly on its end. The stop
-symbol decides what happens: `..<` stops below the end, `..>` stops at the
-first value past it.
+symbol decides what happens: `..`, `..=` and `..<` stop below the end,
+`..>` stops at the first value past it.
+
+```hen
+@(.step=3) 0..10;     # -- 0, 3, 6, 9
+@(.step=3) 0..>10;    # -- 0, 3, 6, 9, 12
+```
 
 ## for
 
@@ -104,9 +109,31 @@ for x -> data c {
 
 [data] s = "Hello";
 
-for s -> b008 i {
-}
+for s -> b008 i { }                  # -- compile error: the elements are data
+for s -> data c { b008 i = cast(c); }    # -- fine: cast inside
 ```
+
+A variable declared after `->` belongs to the loop. It is gone after
+the loop ends; to keep the last value, [use an existing
+variable](#using-an-existing-variable).
+
+### Over an array of resources
+
+Over an array of [resources](resources.md), each element is **moved**
+into the variable by default. The body must release it or move it on,
+and the array is empty afterwards. To leave the elements in place, mark
+the variable as a share:
+
+```hen
+[8 %sint] conns;
+
+for conns -> @(.share_ro) %sint c { show(c); }    # -- shared to read
+for conns -> @(.share_rw) %sint c { fill(c); }    # -- shared to change
+for conns -> %sint c { sclose(c); }               # -- moved: each released once
+```
+
+The shape of the array cannot change while a `for` walks over it
+([Changing what a loop walks over](resources.md#changing-what-a-loop-walks-over)).
 
 ### Over the indexes of an array
 
@@ -168,11 +195,11 @@ loop x < 20 {
 
 ### Running at least once
 
-`@(.once)` runs the body once before the condition is first tested, like
-C's `do { } while`.
+`@(.atleast_once)` runs the body once before the condition is first
+tested, like C's `do { } while`.
 
 ```hen
-@(.once) loop x < 20 {
+@(.atleast_once) loop x < 20 {
     x = x + 1;    # -- runs at least once, whatever x is
 }
 ```
@@ -238,10 +265,9 @@ loop .cond `x < 20` .next `x++;` then foo(x);
 
 ## Loops that never end
 
-The compiler looks for `loop` and `goto` that can never end by mistake: a
-condition that nothing in the body can change, or a `goto` back with no way
-past it. A `loop` with no condition is forever on purpose and is not
-reported.
+The compiler warns about a `loop` or `goto` that looks meant to end but
+cannot: one with a condition that nothing in the body can change. With no
+condition at all, it is forever on purpose and is not reported.
 
 ```hen
 sint x = 0;
@@ -251,7 +277,7 @@ loop x < 20 {
 }
 
 label again;
-goto again;        # -- reported
+goto again;        # -- no condition: forever on purpose, not reported
 ```
 
 The same check covers [calls that never end](procedure.md#calls-that-never-end).
@@ -259,8 +285,8 @@ The same check covers [calls that never end](procedure.md#calls-that-never-end).
 :::{admonition} Design note
 :class: design
 
-**Recommended:** these are **warnings**, not errors. See
-[Design Notes](design_notes.md#endless-loops-and-calls).
+These are **warnings**, not errors: the compiler can only be sure in
+simple cases.
 :::
 
 ## break and continue

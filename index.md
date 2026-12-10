@@ -131,6 +131,7 @@ samples/general
 samples/memory
 samples/file
 samples/automation
+samples/complete
 samples/stress
 samples/showcase
 ```

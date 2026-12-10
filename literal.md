@@ -100,6 +100,9 @@ or stored in an integer.
 0c(s008)"ABCD" == {65, 66, 67, 68};    # -- one s008 for each byte
 ```
 
+`data` is compared with numbers only through `0c`: `d008 c == 65` is a
+compile error, `c == 0c"A"` is fine.
+
 The type in parentheses sets the size of each number. Without one, it is
 `d008`, one byte each. Text longer than one number gives an array of
 numbers.
@@ -163,13 +166,14 @@ hexadecimal (`0x`) and unicode (`0u`) numbers are accepted.
 ```hen
 "\c[65]lrick is my name";              # -- 65 is "A": Alrick is my name
 "Hello, I am \c[0xffeedd] years old";
-"I am \c[0uddee1100] years old";
+"I am \c[0u1f600] today";              # -- 😀
 ```
 
-For a grapheme, list its numbers with commas:
+For a grapheme, list its numbers with commas. The kinds can be mixed:
 
 ```hen
 "\c[0uff,0ufe]";
+"\c[0x55,0u55,55]";    # -- hexadecimal, unicode and decimal together
 ```
 
 :::{tip}

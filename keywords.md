@@ -41,15 +41,18 @@ A quick reference to every reserved word and symbol in this manual.
 | `rsrc_release` | mark a resource as released, giving back its plain number | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_share_ro` | share a resource, to read | [Resources](resources.md#sharing) |
 | `rsrc_share_rw` | share a resource, to read and write | [Resources](resources.md#sharing) |
+| `rsrc_share_ro_thread`, `rsrc_share_rw_thread` | share a resource with a thread | [Procedures](procedure.md#threads) |
 | `rsrc_share_rw_releasable` | share a resource with a foreign procedure that may release it | [Resources](resources.md#when-c-may-or-may-not-release-it) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Compile-Time Code](compile_time.md#asking-about-types) |
+| `strof` | the name of a type or variable, as a string | [Compile-Time Code](compile_time.md#strof) |
 | `struct` | group of members | [Structs](struct.md) |
 | `then`   | single statement `if`, `loop`, `for` or procedure | [Control Flow](control_flow.md#single-statement-form) |
 | `try`    | handle an error | [Error Handling](error_handling.md#handling-an-error-try) |
 | `type` | declare a type name | [Variables and Constants](variable.md#type-names) |
 | `typeof` | type of a value | [Compile-Time Code](compile_time.md#asking-about-types) |
 | `union`  | members sharing storage | [Unions](union.md) |
+| `uptr`, `%uptr` | an unsigned integer as big as a pointer; `%uptr` owns what it points at | [Primitive Types](primitive_types.md#the-size-of-an-address-uptr) |
 | `var`    | infer the exact type | [Variables](variable.md#type-inference) |
 | `Var`    | infer the high-level type | [High-Level Types](high_level_types.md#var-and-var) |
 | `which`, `when` | choose by value, like `switch` | [Control Flow](control_flow.md#which-and-when) |
@@ -74,7 +77,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `rNNN` | real number | [Primitive Types](primitive_types.md#real-numbers) |
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
 | `void` | no type and no size | [void](primitive_types.md#void) |
-| `varg` | any number of arguments | [Procedures](procedure.md#variable-arguments) |
+| `Varg` | any number of arguments, with their count and types | [Procedures](procedure.md#variable-arguments) |
 | `proc`, `proc(())` | procedure pointer | [Procedures](procedure.md#procedure-pointers) |
 | `Error` | built-in error struct (high-level) | [Error Handling](error_handling.md#the-error-type) |
 | `ArrayView` | a view into an array | [High-Level Types](high_level_types.md) |
@@ -85,12 +88,11 @@ A quick reference to every reserved word and symbol in this manual.
 | `^sint`, `^void` | pointer | [Pointers](pointer.md) |
 | `IS_ENDIAN_LITTLE`, `IS_ENDIAN_BIG` | predefined: the platform's byte order | [Platforms](platform.md#predefined-values) |
 | `^^[data]` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
-| `Array<T>`, `Pointer<T>` | long forms of array and pointer types | [High-Level Types](high_level_types.md) |
 | `Raw<T>` | a type in C's layout, with no hidden cell | [High-Level Types](high_level_types.md#raw-the-c-layout) |
 | `%sint`, `%^void` | resource: must be released | [Resources](resources.md#marking-a-resource-) |
-| `Resource<T>` | long form of `%T` | [Resources](resources.md#marking-a-resource-) |
 | `ResourceHandle<T>` | a handle: names a resource | [Resources](resources.md#handles) |
-| `Allocator`, `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | built-in allocators | [Allocators](allocator.md) |
+| `Interface`, `^Interface` | a pointer to any type, with that type's name; cast back, checked | [High-Level Types](high_level_types.md#interface) |
+| `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | allocators from the standard library: objects | [Allocators](allocator.md#allocators-in-the-standard-library) |
 
 ## Compiler instructions
 
@@ -118,9 +120,6 @@ A quick reference to every reserved word and symbol in this manual.
 | `# macro object` | object automation: data, its procedures, and its states | [Object Automations](object.md) |
 | `# .state` | an object's `.init` and its `.quit` | [Object Automations](object.md#states-init-and-quit) |
 | `# .public` | a field or procedure of an object that outside code may use | [Object Automations](object.md#public-and-private) |
-| `# macro allocator` | an allocator; work in progress | [Allocators](allocator.md) |
-| `# .handler` | the procedure that does an allocator's job | [Allocators](allocator.md#handlers-what-does-the-work) |
-| `# .event` | what an allocator does when something happens | [Allocators](allocator.md#events-what-happens-when) |
 | `# .match` | how an enum compares its values | [Enums](enum.md#enums-of-other-types) |
 
 ## Symbols

@@ -160,6 +160,11 @@ written; the compiler fills it in:
 ^sint w = @(.reduce) cast(q);                  # -- still read-only
 ```
 
+Writing through a read-only pointer is a compile error. When it is known
+only while running whether the pointer is read-only, as when one path
+points it into the binary and another at a variable, its hidden cell
+keeps that, and the write aborts.
+
 ## Typed pointers
 
 The compiler tracks what a pointer points to, so it knows which conversions
@@ -227,6 +232,9 @@ which.)
 
 ### Pointing into the binary
 
+This holds at the top of a module too: the string is copied into the
+program's storage, unless `.direct` is given.
+
 The string is also stored in the program's binary. To point straight at that
 stored copy, with no copy on the stack, add the `.direct`
 [attribute](attribute.md):
@@ -252,13 +260,6 @@ The compiler tracks the difference:
 :::{tip}
 Use `.direct` for text you only read, such as messages and names. It saves
 the copy and the stack space.
-:::
-
-:::{admonition} Design note
-:class: design
-
-`.direct` is a working name. See
-[Design Notes](design_notes.md#naming-the-direct-attribute).
 :::
 
 ## Arrays of unknown length
@@ -595,19 +596,48 @@ if start < end then copy();
 
 ### Pointers and integers
 
-A pointer converts to an integer, and back. The number forgets what kind
-of memory the pointer was into, so the cast
+A pointer converts to a [`uptr`](primitive_types.md#the-size-of-an-address-uptr),
+an unsigned integer as big as an address, and back. The number forgets
+what kind of memory the pointer was into, and nothing about it is
+tracked. Into any other integer, the cast
 [loses information](memory_safety.md#losing-information), and needs
 `@(.reduce)`:
 
 ```hen
-u064 n = @(.reduce) cast(p);     # -- the address as a number
+uptr n = cast(p);                # -- the address as a number
 ^sint q = @(.trust) cast(n);     # -- and back to a pointer: you vouch for it
-u064 m = cast(p);                # -- compile error: needs .reduce
+u032 m = cast(p);                # -- compile error: needs .reduce
+u032 k = @(.reduce) cast(p);     # -- fine: you asked for it
 ```
 
-For read-only memory, or a resource, it is always a compile error: the way
-back would give a writable pointer, or a second owner.
+For read-only memory it is always a compile error: the way back would
+give a writable pointer. A pointer that owns memory becomes a
+[`%uptr`](primitive_types.md#the-size-of-an-address-uptr), which keeps
+the ownership; it moves, so there is never a second owner.
+
+## Where a pointer points
+
+A pointer can say what kind of memory it points into:
+
+| Written | Points into |
+|---------|-------------|
+| `^sint` | any memory: unknown, or filled in by the compiler |
+| `@(.bin) ^sint` | the binary: literals and constants |
+| `@(.stack) ^sint` | the stack: a local variable |
+| `@(.heap) ^sint` | the heap |
+| `@(.bin, .stack) ^sint` | the binary or the stack |
+
+Several together mean any of them. Where the compiler can tell, it fills
+the mark in, as it does for [`.align`](#past-the-end-and-misaligned).
+A pointer that may point somewhere its mark does not allow is a compile
+error:
+
+```hen
+proc keep as (@(.heap) ^[? data] p) { ... }
+
+[8 data] buf;
+keep(ptrof(buf));    # -- compile error: buf is on the stack
+```
 
 ## Owning memory
 
@@ -623,12 +653,12 @@ read-only data becoming writable, is stopped. See
 
 A `^sint` is [high-level](high_level_types.md): where the compiler cannot
 prove something about it, such as the length of what it points at, its
-hidden cell keeps that while running. `Pointer<sint>` is its long form.
+hidden cell keeps that while running.
 `Raw<^sint>` is a plain C address, with no cell, still tracked while
 compiling.
 
 ```hen
-^sint x;               # -- the same as Pointer<sint>
+^sint x;               # -- high-level: a hidden cell where needed
 Raw<^sint> y;          # -- exactly a C pointer
 ```
 

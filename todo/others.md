@@ -31,7 +31,7 @@ Open: whether a template should infer `T` from its arguments anyway, with
 | `attrof` | the attributes of a variable or value |
 
 ```hen
-proc pick as @(.pure) <T has.type(`%` or `Resource`)> (T a) cdstr {
+proc pick as @(.pure) <T has.type(`%`)> (T a) cdstr {
     if a has.attr(`.borrow`) then return `a`;
     return `rsrc_borrow(a)`;
 }

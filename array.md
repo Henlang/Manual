@@ -110,15 +110,26 @@ a = b;    # -- the 5 elements of b are copied into a, from index 0
 
 An array can be copied into one of the **same or greater** length. Only the
 matching indexes are overwritten: in `a` above, elements 5 to 19 keep the
-values they had. Copying into a shorter array is a compile error.
+values they had. Copying into a shorter array is a compile error, or an
+abort when the lengths are known only while the program runs.
+
+An array of unknown length, `[? sint]`, goes into one of a fixed length
+only with a trusted cast: the compiler takes your word for the length.
+
+```hen
+[4 sint] fixed = @(.trust) cast(some);    # -- some is a [? sint]
+```
 
 ## Arrays of arrays
 
-An array can hold arrays. The outer size comes first.
+An array can hold arrays. The outer size comes first, and so does the
+outer index.
 
 ```hen
 [10 [20 data]] y;    # -- 10 arrays of 20 data each
 [[data]] x;          # -- sizes taken from the values
+
+y[2][5] = 0c"A";     # -- the 6th data of the 3rd array
 ```
 
 ## Strings in arrays
@@ -137,8 +148,8 @@ into the string. Only `0` can follow a string.
 
 :::{tip}
 Add the terminator when the text goes to C code, or anywhere the length may
-get lost along the way. Converting to [`Array`](high_level_types.md) keeps
-the length instead.
+get lost along the way. Within Hen, an array keeps its length in its
+[hidden cell](high_level_types.md#the-hidden-cell) instead.
 :::
 
 ## Storage and stack
@@ -185,6 +196,15 @@ x[0] = 50;      # -- assign like an element
 x = {60};       # -- assign like an array
 
 y = {12};       # -- allowed, since there is only one element
+```
+
+A unit assigned to a longer array sets **every** element. Use `{ }` to
+set them one by one:
+
+```hen
+[10 sint] z;
+z = 44;               # -- all ten are 44
+z = {1, 2, 3};        # -- the first three; the rest are 0
 ```
 
 ## Exporting an array

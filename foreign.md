@@ -26,7 +26,7 @@ conversion:
 | `@(.untag) union` | `union` |
 | `enum s032` | an `enum`, or an `int` of named values |
 | `proc((sint) sint)` | `int (*)(int)` |
-| `varg` | `...` |
+| `Varg` | `...` |
 
 `sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
 they follow the platform, as `int` does. For a C library, use the sized
@@ -62,10 +62,10 @@ The library can be named with `from`:
 # import label "cos" from "libm": proc cos as (r064 x) r064;
 ```
 
-`printf` and the other procedures with `...` take a [`varg`](procedure.md#variable-arguments):
+`printf` and the other procedures with `...` take a [`Varg`](procedure.md#variable-arguments):
 
 ```hen
-# import label "printf": proc printf as (@(.ro) Raw<^[data]> format, varg) s032;
+# import label "printf": proc printf as (@(.ro) Raw<^[data]> format, Varg) s032;
 
 printf(@(.direct) ptrof("%d items\n"), s032{3});
 ```
@@ -343,6 +343,9 @@ proc save_c as (@(.ro) Raw<^[data]> path) s032 {
 # export label save_c as save;    # -- C sees save, returning a code
 ```
 
+**Templates and coroutines.** They cannot be exported: C has neither.
+Exporting one is a compile error.
+
 **Procedure automations.** C has no overloading, so one name for several
 procedures cannot cross. Export each procedure under its own name.
 
@@ -359,16 +362,6 @@ proc bar as () Raw<%^void> {
 
 # export label bar;
 ```
-
-:::{admonition} Design note
-:class: design
-
-Still open: how a [template](template.md) is exported, since C has no
-templates (one exported label for each type it is used with, named with
-`as`?), and whether a [coroutine](procedure.md#coroutines) can be exported
-at all. See
-[Design Notes](design_notes.md#foreign-procedures).
-:::
 
 :::{seealso}
 - [Compiler Instructions](compiler_instructions.md#import-label) for

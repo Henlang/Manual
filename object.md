@@ -59,6 +59,19 @@ Page p = (5);    # -- the .init that takes a sint
 
 Several states are written as several `# .state` blocks.
 
+### Making an object inside an expression
+
+Where a value is needed and there is no variable to declare, the object's
+type goes in front, with the `.init`'s values in braces and parentheses:
+
+```hen
+use(Page{(5)});    # -- a Page made with the .init that takes a sint
+```
+
+The braces say a value of that type is made; the parentheses inside are
+the call to its `.init`. The object lives as long as any other value
+passed this way: it moves into `use`, or is shared if `use` takes a share.
+
 ### Fields start in the initializer
 
 A field is not set where it is declared. The `.init` sets it. An object
@@ -95,6 +108,13 @@ b.x = 1;          # -- compile error: x is private
 b.check();        # -- compile error: check is private
 ```
 
+A public field marked `@(.ro)` can be read outside, but written only by
+the object's own procedures:
+
+```hen
+# .public @(.ro) sint count;
+```
+
 ## Calling a procedure
 
 `b.foo()` calls `foo` with an [`rw` share](resources.md#sharing) of `b`,
@@ -115,6 +135,37 @@ a.bar(rsrc_share_rw(c));
 Passing an object moves it, as for any resource. Without
 `@(.share_rw)`, `bar` would take `c` over, and quit it at its end.
 
+## Returning an object
+
+An object can be returned, as any resource is: it moves to the caller.
+When it holds a share of something, it cannot go **above** what that
+share was made from. Returning it to the same level is fine. When the
+share came from a parameter, the result is tied to it with
+[`!(.from)`](resources.md#what-a-result-depends-on), filled in from the
+`.init` it was made with:
+
+```hen
+# macro object Parser
+{
+    @(.share_rw) ^Lexer lex;
+
+    # .state {
+        .init (@(.share_rw) ^Lexer l) { lex = l; }
+        .quit () {}
+    }
+}
+
+proc make_parser as (@(.share_rw) ^Lexer l) Parser {    # -- !(.from=l), filled in
+    return Parser{(l)};
+}
+
+Lexer lx = ("1 + 2");
+Parser p = make_parser(ptrof(lx));    # -- fine: p lives no longer than lx
+```
+
+An object that holds only what it owns, with no shares, is tied to
+nothing, and can be returned anywhere.
+
 ## An object is a resource
 
 An object is a [resource](resources.md) even when none of its fields is.
@@ -127,15 +178,6 @@ Page p = (64);
 rsrc_release(p);    # -- .quit runs now, before the end of the scope
 p.foo();            # -- compile error: p was released
 ```
-
-:::{admonition} Design note
-:class: design
-
-New. Open: whether a field may be `# .public` for reading only, how an
-object is returned from a procedure, and whether
-[`# macro allocator`](allocator.md) becomes a kind of object. See
-[Design Notes](design_notes.md#object-automations).
-:::
 
 :::{seealso}
 - [Procedure Automations](automation.md)

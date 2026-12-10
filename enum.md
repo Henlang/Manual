@@ -22,6 +22,12 @@ type Feeling as enum sint {
 };
 ```
 
+With no type, an enum is `sint`:
+
+```hen
+type Mode as enum { READ, WRITE };    # -- enum sint
+```
+
 ## Using a value
 
 | Written as | Form |

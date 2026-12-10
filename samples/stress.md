@@ -16,10 +16,12 @@ that was checked and holds.
 | 4 | [Containers](stress_containers.md) | structs and arrays: plain pointers, then resources | F20–F29 | 0 |
 | 5 | [Data Structures](stress_data_structures.md) | vectors, linked lists, trees | F30–F32 | 0 |
 | 6 | [Edge Cases](stress_edge_cases.md) | where the newer rules meet: null marks, uncertain states, coroutines, swaps, contexts | F33–F57, F88–F89 | 0 |
+| 7 | [Complex Programs](stress_complex.md) | graphs with cycles, LRU caches, self-pointing structs, coroutines, arenas, plugins | F95–F103 | 0 |
 
 ## To tackle
 
-Nothing open: every finding is settled. All were checked again against
+Nothing open: every finding is settled, and F93, the standard library,
+is left to the compiler. All earlier findings were checked again against
 the high-level memory model, with hidden cells and many shares in one
 thread; F17, F18, F25, F30, F31, F32, F37, F47 and F55 changed their
 reasoning, and all still hold.
@@ -38,9 +40,9 @@ shorter form or not. **Design:** needs real design work.
 
 The [Showcase](showcase.md) carries on the numbers, from F58.
 
-Findings are numbered F1, F2, ... across all pages. Each is also listed in
-[Design Notes](../design_notes.md#from-the-stress-test), as item 31 plus
-its number.
+Findings are numbered F1, F2, ... across all pages. Each page keeps its
+findings' code and verdicts; [Design Notes](../design_notes.md) holds
+only what is still open.
 
 ```{toctree}
 :hidden:
@@ -51,4 +53,5 @@ stress_lending
 stress_containers
 stress_data_structures
 stress_edge_cases
+stress_complex
 ```

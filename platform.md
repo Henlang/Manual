@@ -80,6 +80,7 @@ Compiling for a desktop x64 system, the compiler might use:
 sint=s032
 uint=u032
 real=r032
+bool=b008
 data=d008
 ```
 
@@ -110,13 +111,37 @@ Instead of writing every option on the command line, list them in a
 **command file**, one per line, and give the file to the compiler:
 
 ```text
+--owner=com.example
+--project=graphics
 --redefine sint=s064
 --redefine real=r032
 ```
 
-```console
-hen @build.txt main.hen
+`--owner` and `--project` [name the project](module.md#naming-a-project).
+
+`--define` gives the code a constant of your own, for choosing code while
+compiling. With no value it is `true`:
+
+```text
+--define LOG
+--define LEVEL=2
 ```
+
+```hen
+# run if LOG {
+    # code `io.print("starting");`;
+}
+```
+
+A name that is not defined does not exist: test for it with
+[`LOG is _`](compile_time.md#testing-names-is).
+
+```console
+hen project.henbuild main.hen
+```
+
+A command file ends in `.henbuild`. A `# --` comment in it runs to the
+end of the line.
 
 :::{seealso}
 - [Primitive Types](primitive_types.md) for the sized types.

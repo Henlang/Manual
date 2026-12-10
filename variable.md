@@ -86,8 +86,13 @@ var MAX as 100;
 var MIN as s016{20};    # -- the value carries its own type
 ```
 
-When the value is known while compiling, as here, the constant is a
-compile-time constant.
+The value of a constant must be known while compiling. To use a
+procedure, run it while compiling:
+
+```hen
+sint n as # run table_size();
+sint m as read_sensor();          # -- compile error: known only while running
+```
 
 An array bound with `as` cannot be changed at all, neither as a whole nor
 one element at a time:
@@ -129,6 +134,23 @@ p.x = 10;
 
 `sint`, `real` and the other [type defaults](platform.md#type-defaults)
 belong to the compiler, and cannot be named again.
+
+### Distinct types
+
+A type name is only another name: a `byte` is a `u008`, and the two mix
+freely. `@(.distinct)` makes a **new type** instead, which mixes with
+another only through an [initializer](cast.md#initializing-with-a-type)
+or a cast:
+
+```hen
+@(.distinct) type Meters as r064;
+@(.distinct) type Feet as r064;
+
+Meters m = 3.0;          # -- fine: a literal
+Feet f = m;              # -- compile error: Meters is not Feet
+Feet g = Feet{m};        # -- fine: converted on purpose
+Meters d = m + m;        # -- fine: Meters with Meters
+```
 
 :::{seealso}
 - [Attributes](attribute.md) to mark a variable `volatile`, `register`, and

@@ -24,7 +24,7 @@ Built-in type
 
 Command file
 : A file that lists compiler options, one per line, given to the compiler
-  as `hen @build.txt`. See [Platforms](platform.md#a-command-file).
+  as `hen project.henbuild`. See [Platforms](platform.md#a-command-file).
 
 Type default
 : A name such as `sint` or `real` that the compiler maps to a built-in type
@@ -137,8 +137,7 @@ Dereference
 
 Resource
 : A number with an action behind it: something acquired that must be
-  released, such as heap memory or an open file. Written `%sint`, or
-  `Resource<sint>` in its long form. See
+  released, such as heap memory or an open file. Written `%sint`. See
   [Resources and Ownership](resources.md).
 
 Owner, share
@@ -150,7 +149,8 @@ Owner, share
 
 Allocator
 : Something that hands out memory and reacts to what happens to it,
-  through handlers and events. Declared with `# macro allocator`. See [Allocators](allocator.md).
+  through its own procedures. An [object](object.md), written by you or
+  given by the standard library. See [Allocators](allocator.md).
 
 Constant
 : A name bound with `as`: its value never changes. A pointer bound with
@@ -209,7 +209,7 @@ Procedure table
   system can call them without knowing which driver it is.
 
 Variable arguments
-: Any number of arguments of any type, taken with `varg`, like C's `...`.
+: Any number of arguments of any type, taken with `Varg`, like C's `...`.
 
 Coroutine
 : A procedure that saves its state at each `yield` and carries on from

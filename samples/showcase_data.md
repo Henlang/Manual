@@ -15,10 +15,7 @@ The Hen code assumes:
 
 ## Open
 
-| # | Finding | Verdict |
-|---|---------|---------|
-| F83 | a scoped temporary allocator | **Gap** |
-| F84 | a `for` over resources: moved, or shared | **Gap** |
+None.
 
 ## Settled
 
@@ -31,6 +28,8 @@ The Hen code assumes:
 | F62 | a doubly linked list: unlinking from the middle | **Holds** |
 | F63 | an intrusive list: the link points at the item, no `container_of` | **Holds** |
 | F64 | an arena that hands out writable pieces | **Holds** |
+| F83 | a scoped temporary allocator: an allocator object, quit at the end of its scope | **Holds** |
+| F84 | a `for` over resources: moved by default, or shared | **Holds** |
 
 ## F58: a growable vector
 
@@ -261,10 +260,10 @@ type DNode as struct {
 };
 
 proc unlink_after as (@(.share_rw) %^DNode a) {    # -- removes the node after a
-    rsrc_share_end(a^.next^.prev);                # -- proposed: b lets go of a
+    a^.next^.prev = 0;                            # -- b lets go of a
     %^DNode b = a^.next;                          # -- b moves out of a
     if rsrc_active(b^.next) {
-        rsrc_share_end(b^.next^.prev);            # -- c lets go of b
+        b^.next^.prev = 0;                        # -- c lets go of b
     }
     %^DNode c = b^.next;                          # -- c moves out of b
     if rsrc_active(c) {
@@ -283,8 +282,7 @@ proc unlink_after as (@(.share_rw) %^DNode a) {    # -- removes the node after a
 may not leave its owner while it holds a share of it, so each lets go
 first. Unlinking is O(1), as in C, and every step is checked: a node
 never ends up held by two owners, and a `prev` never outlives the node it
-names. Still open: the word that clears a stored share, written here as
-`rsrc_share_end`.
+names. Letting go is plain: set the stored share to `0`.
 
 ## F63: an intrusive list
 
@@ -402,18 +400,19 @@ free_all(context.temp_allocator)
 :::{tab-item} Hen
 ```hen
 () {
-    @(.auto_rel) HeapArenaAllocator tmp;
-    @(.allocator=tmp) [? data] s = format(name, id);    # -- proposed
+    HeapArenaAllocator tmp = (4096);                # -- an object from the standard library
+    %^[? data] s = format(rsrc_share_rw(tmp), name, id);
     # -- ...
-}    # -- tmp, and everything from it, freed here
+}    # -- tmp quits: everything from it, freed here
 ```
 :::
 
 ::::
 
-**Gap.** One thing is open: how a variable is
-[attached to an allocator](../design_notes.md#allocators). The pieces can
-be written to (F64).
+**Holds.** An allocator is an [object](../object.md), and every object
+quits at the end of its scope. `format` takes the allocator to use as a
+share; the string it gives back cannot outlive `tmp`
+([Allocators](../allocator.md)). The pieces can be written to (F64).
 
 ## F84: a loop over resources
 
@@ -435,19 +434,17 @@ for c in conns.drain(..) { c.close(); }   // moved out
 :::{tab-item} Hen
 ```hen
 [8 %sint] conns;
-for conns -> %sint c { sclose(c); }                    # -- moved out? today it does not say
-
-for conns -> @(.share_ro) %sint c { show(c); }         # -- proposed: shared to read
-for conns -> @(.share_rw) %sint c { fill(c); }         # -- proposed: shared to change
-for conns -> %sint c { sclose(c); }                    # -- proposed: moved, each released once
+for conns -> @(.share_ro) %sint c { show(c); }         # -- shared to read
+for conns -> @(.share_rw) %sint c { fill(c); }         # -- shared to change
+for conns -> %sint c { sclose(c); }                    # -- moved: each released once
 ```
 :::
 
 ::::
 
-For plain values, `for a -> sint x` gives each element. For resources it
-does not say whether each is moved or shared.
+For plain values, `for a -> sint x` gives each element. For resources,
+the variable says whether each is moved or shared.
 
-**Gap.** Proposed: moved by default, which empties the array as the `for`
-rule already allows; `@(.share_ro)` or `@(.share_rw)` on the variable to
-share each instead.
+**Holds.** Moved by default, which empties the array; `@(.share_ro)` or
+`@(.share_rw)` on the variable shares each instead
+([Over an array of resources](../loop.md#over-an-array-of-resources)).

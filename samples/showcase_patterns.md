@@ -14,20 +14,19 @@ The Hen code assumes:
 
 ## Open
 
-| # | Finding | Verdict |
-|---|---------|---------|
-| F65 | an interface whose `self` is a `^void`: what it is a share of is lost | **Gap** |
-| F66 | a procedure pointer type with `.share_rw`, `.share_ro` and `!(.from)` | **Gap** |
-| F69 | a tagged union that holds a resource | **Gap** |
-| F70 | a `which` that forgets an enum value or union member | **Gap** |
-| F72 | undoing a step only when leaving with an error | **Fluency** |
-| F81 | contracts: what a caller must give | **Missing** |
-| F82 | a distinct type, not only a new name | **Gap** |
+None.
 
 ## Settled
 
 | # | Finding | Verdict |
 |---|---------|---------|
+| F65 | an interface: `^Interface` keeps the type's name, and the cast back is checked | **Holds** |
+| F66 | a procedure pointer type writes `.share_rw`, `.share_ro` and `!(.from)`; a definition has them filled in | **Holds** |
+| F69 | a tagged union that holds a resource | **Holds** |
+| F70 | a `which` that forgets an enum value or union member: a compile error | **Holds** |
+| F72 | undoing a step only when leaving with an error: a resource token and `rsrc_leak`, kept as it is | **Fluency** |
+| F81 | contracts: `!(.require=...)` | **Holds** |
+| F82 | a distinct type: `@(.distinct)` | **Holds** |
 | F67 | a sort with a comparison callback | **Holds** |
 | F68 | branching on the member a tagged union holds | **Holds** |
 | F71 | C's `goto` cleanup chain | **Holds** |
@@ -67,32 +66,31 @@ struct file_operations {
 :::{tab-item} Hen
 ```hen
 type Writer as struct {
-    ^void self;
-    proc((^void, @(.ro) ^[? data]) sint) write;
+    ^Interface self;
+    proc((^Interface, @(.ro) ^[? data]) sint) write;
 };
 
-proc file_write as (^void self, @(.ro) ^[? data] text) sint {
-    ^File f = @(.trust) cast(self);    # -- what was it? only your word
+proc file_write as (^Interface self, @(.ro) ^[? data] text) sint {
+    ^File f = cast(self);              # -- checked while running: self must hold a File
     ...
 }
+
+Interface i = {ptrof(log_file)};       # -- records File's type id, filled in by the compiler
+Writer w = {ptrof(i), file_write};
 ```
 :::
 
 ::::
 
-With plain data this works, as in C. When `self` is a resource, such as an
-open file, the struct can hold a share of it, as long as the struct lives
-below the file's owner
-([Where a share can go](../resources.md#where-a-share-can-go)). But a
-`^void` erases which resource it is, and the cast back is only your
-word.
-A [template](../template.md), chosen while compiling, or a
-[procedure automation](../automation.md) covers most uses without erasing
-anything.
-
-**Gap.** Is a type-erased `self` needed when the implementation is chosen
-while running, such as a plugin? If so, it needs a form that keeps the
-type it erased, and checks it on the way back.
+**Holds.** An [`Interface`](../high_level_types.md#interface) erases the
+type for the code in between, but keeps a type id: a hash of its
+[`strof`](../compile_time.md#strof) name. The cast back is written by
+hand, and checked while running by comparing ids. The id is filled in by
+the compiler, never by hand. When `self` is a resource, such as an open file, the pointer
+is a share, and stays below the file's owner
+([Where a share can go](../resources.md#where-a-share-can-go)). Where the
+implementation is known while compiling, a [template](../template.md) or
+a [procedure automation](../automation.md) erases nothing at all.
 
 ## F66: procedure pointers with shares
 
@@ -113,7 +111,9 @@ type Pick = fn(&[i32]) -> &i32;      // the result is tied to the argument
 :::{tab-item} Hen
 ```hen
 type Visit as proc((@(.share_ro) %sint h) bool);
-type Pick  as proc((^[? sint] a) ^sint !(.from=a));    # -- proposed: written in the type
+type Pick  as proc((^[? sint] a) ^sint !(.from=a));    # -- a declaration: written out
+
+proc first as (^[? sint] a) ^sint { return ptr_offset(a, 0); }    # -- a definition: filled in
 
 Pick p = first;
 ^sint r = p(ptrof(list));    # -- tied to list, from the type
@@ -125,9 +125,11 @@ Pick p = first;
 A call through a pointer has no body for the compiler to read, so `.from`
 cannot be filled in there.
 
-**Gap.** Proposed: a procedure pointer type writes its `.share_rw`, `.share_ro`
-and `!(.from)`, as a [foreign procedure](../foreign.md) does. Assigning a
-procedure whose own differ is a compile error.
+**Holds.** A declaration, such as a procedure pointer type, writes its
+`.share_rw`, `.share_ro` and `!(.from)`, as a
+[foreign procedure](../foreign.md) does. A definition has them filled in
+by the compiler. Assigning a procedure whose own differ is a compile
+error ([Procedure pointers](../procedure.md#shares-and-from-in-a-procedure-pointer-type)).
 
 ## F67: a sort with a callback
 
@@ -193,15 +195,15 @@ std::visit([](auto x) { std::cout << x; }, v);
 type Value as union { sint i; real r; bool b; };    # -- tagged by default
 
 proc show as (Value v) {
-    which v
-    when is sint then print_int(v.i);
-    when is real then print_real(v.r);
-    when is bool then print_int(if v.b then 1 else 0);
+    which typeof(v)
+    when is Value.sint then print_int(v.i);
+    when is Value.real then print_real(v.r);
+    when is Value.bool then print_int(if v.b then 1 else 0);
+    when is Value.void then;
     ;
 }
 
-if v is real then print_real(v.r);       # -- by type
-if v is Value.r then print_real(v.r);    # -- by name
+if typeof(v) is Value.real then print_real(v.r);
 ```
 :::
 
@@ -225,31 +227,27 @@ enum Expr {
 
 :::{tab-item} Hen
 ```hen
-type Expr as union {
-    sint num;
-    struct { %^Expr left; %^Expr right; } add;    # -- compile error: a resource in a union
-};
+type Add as struct { %^Expr left; %^Expr right; };
+type Expr as union { sint num; Add add; };         # -- tagged: may hold resources
 
-# -- today: a struct with every member, half of them unused
-type Expr as struct {
-    ExprKind kind;
-    sint num;
-    %^Expr left;
-    %^Expr right;
-};
+proc free_expr as (%^Expr e) {
+    if typeof(e^) is Expr.Add {
+        free_expr(e^.add.left);
+        free_expr(e^.add.right);
+    }
+    mem.free(e);
+}
 ```
 :::
 
 ::::
 
-The ban is there because writing another member would lose the resource.
-A **tagged** union knows which member it holds, so the compiler can follow
-it, as it follows a struct member.
-
-**Gap.** Proposed: a tagged union may hold resources. Writing another
-member while one holding a resource is full is a compile error, or an
-abort when the tag is known only while running: move it out first. An
-`@(.untag)` union keeps the ban.
+**Holds.** A tagged union knows which member it holds, so the compiler
+follows it, as it follows a struct member. Writing another member while
+one holding a resource is full is a compile error, or an abort when the
+tag is known only while running: move it out first. An `@(.untag)` union
+cannot hold a resource
+([Resources in a tagged union](../union.md#resources-in-a-tagged-union)).
 
 ## F70: a state machine
 
@@ -286,15 +284,16 @@ proc step as (State s, bool ok) State {
     which s
     when IDLE then return CONNECTING;
     when CONNECTING, OPEN then return if ok then OPEN else CLOSED;
-    ;                                    # -- CLOSED is forgotten
+    ;                                    # -- compile error: CLOSED is not handled
 }
 ```
 :::
 
 ::::
 
-**Gap.** Proposed: a `which` over an enum, or a tagged union, with no
-`else` must name every value or member; a missing one is a compile error.
+**Holds.** A `which` over an enum, or a tagged union, with no `else` must
+name every value or member; a missing one is a compile error
+([Every value](../control_flow.md#every-value-enums-and-tagged-unions)).
 
 ## F71: the goto cleanup chain
 
@@ -437,8 +436,9 @@ proc lex as () {
 
 ::::
 
-**Holds.** The coroutine holds the pointer across each `yield`, and its
-state lives in `lex`, as `src` does
+**Holds.** The pointer is passed in fresh on every call, so the
+coroutine never keeps it across a `yield`; only `i` is kept, in state
+that lives in `lex`, as `src` does
 ([F36](stress_edge_cases.md#f36-a-share-across-a-yield)).
 
 ## F81: contracts
@@ -457,18 +457,20 @@ fn int average(int* values, int len) { ... }
 
 :::{tab-item} Hen
 ```hen
-proc average as (^[? sint] values, u064 len !(.require=len > 0)) sint { ... }    # -- proposed
+proc average as (^[? sint] values, u064 len !(.require=`len > 0`)) sint { ... }
+
+average(ptrof(list), 0);    # -- compile error: len > 0 does not hold
 ```
 :::
 
 ::::
 
 C3 checks `@require` at each call: while compiling when it can, while
-running otherwise. Hen has nothing like it. A test at the top of the body
-works, but the caller does not see it.
+running otherwise.
 
-**Missing.** A [context](../attribute.md#context) fits, since it says how
-a call relates its values.
+**Holds.** `.require` is a [context](../attribute.md#requirements-require): the
+caller sees it in the signature, and it is checked at each call, as an
+`assert` is.
 
 ## F82: distinct types
 
@@ -497,14 +499,17 @@ type Meters as r064;              # -- a new name only
 type Feet as r064;
 Feet f = m;                       # -- fine today
 
-type Meters as @(.distinct) r064;    # -- proposed
+@(.distinct) type Meters as r064;    # -- a new type
+@(.distinct) type Feet as r064;
+Feet g = m;                          # -- compile error: Meters is not Feet
 ```
 :::
 
 ::::
 
-**Gap.** Proposed: a distinct type, mixed with another type only through a
-cast.
+**Holds.** `@(.distinct)` makes a new type, mixed with another only
+through an initializer or a cast
+([Distinct types](../variable.md#distinct-types)).
 
 ## F86: errors with a default
 

@@ -136,6 +136,16 @@ x = asm.ror(x, 2);       # -- rotate right
 
 The module also has the other common instructions.
 
+On a signed number, `asm.shr` keeps the sign, as the arithmetic shift of
+almost every CPU and C compiler does. `.zerofill` asks for the other kind,
+which fills with zeros:
+
+```hen
+s032 i = -8;
+asm.shr(i, 1);                # -- -4: the sign is kept
+@(.zerofill) asm.shr(i, 1);    # -- 2147483644: zeros come in from the left
+```
+
 Every `asm` procedure is [pure](procedure.md#pure-procedures), so they can
 be [piped](procedure.md#piping):
 
@@ -143,12 +153,16 @@ be [piped](procedure.md#piping):
 5 | asm.shr 1 | asm.ror 2;    # -- asm.ror(asm.shr(5, 1), 2)
 ```
 
-:::{admonition} Design note
-:class: design
+### Byte order: asm.BEnd and asm.LEnd
 
-Whether bitwise operations also get symbols is worth deciding. See
-[Design Notes](design_notes.md#operators).
-:::
+`asm.BEnd` and `asm.LEnd` convert between this platform's byte order and
+big or little endian, as C's `htobe32` does. On a platform that already
+uses that order, they do nothing.
+
+```hen
+u032 size = asm.LEnd(raw_size);    # -- raw_size came from a file stored little endian
+u016 len = asm.BEnd(length);       # -- ready to send: network order is big endian
+```
 
 ## Modulus and other math: the math module
 
@@ -233,7 +247,8 @@ sint d = 7 / y;    # -- aborts in a debug build if y is 0
 ```
 
 A release build does not check, as with overflow. Dividing by zero there
-does whatever the hardware does, which is usually a crash.
+does whatever the hardware does, which is usually a crash. A
+[`Number`](#integer-overflow) checks in every build, release included.
 
 ## Integer overflow
 

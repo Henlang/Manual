@@ -19,7 +19,7 @@ The categories follow a
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void{_}` |
 | Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
-| Data race | two threads touching the same memory | threads are not designed yet; [interrupts](#interrupts) are covered |
+| Data race | two threads touching the same memory | threads come from the platform, and Hen does not check them yet ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
 
 ## What the compiler tracks
 

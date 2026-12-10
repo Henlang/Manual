@@ -19,6 +19,9 @@ bar(5, 6);    # -- calls bar3
 It is a name only: the compiler picks the procedure while compiling, and
 nothing is added to the program.
 
+Every procedure behind one name must be of the same kind: all regular,
+all `@(.seal)`, or all `@(.pure)`. Mixing them is a compile error.
+
 ## Matching a call
 
 A call must match one procedure exactly. Values are not widened to make a
@@ -80,5 +83,5 @@ you asked for it.
 - [Procedures](procedure.md)
 - [Compiler Instructions](compiler_instructions.md#macro)
 - [Object Automations](object.md) for `# macro object`.
-- [Allocators](allocator.md) for `# macro allocator`.
+- [Allocators](allocator.md): objects that hand out memory.
 :::

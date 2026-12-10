@@ -145,6 +145,35 @@ when 3..9 then bar();
 else then;
 ```
 
+### Every value: enums and tagged unions
+
+A `which` over an [enum](enum.md), or over a
+[tagged union](union.md#which-member-it-holds), with no `else` must name
+every value or member. A missing one is a compile error, so adding a
+value later shows every `which` that has to handle it:
+
+```hen
+type State as enum u008 { IDLE, CONNECTING, OPEN, CLOSED };
+
+which s
+when IDLE then go();
+when CONNECTING, OPEN then wait();
+;                                  # -- compile error: CLOSED is not handled
+```
+
+A tagged union may also hold no member yet, so `Value.void` counts as
+one of its cases. It must be named too, unless the compiler can prove a
+member was assigned:
+
+```hen
+which typeof(v)
+when is Value.sint then print_int(v.num);
+when is Value.Text then print(v.text);
+;                                  # -- compile error: v may hold nothing; add Value.void
+```
+
+With an `else`, the missing values go to it.
+
 ### Where which ends
 
 A `which` ends after its `else`, or after its last `when` when there is no
@@ -193,9 +222,7 @@ gives its value.
 :::{admonition} Design note
 :class: design
 
-Whether `set` is a keyword or a compiler instruction (`# set`) is still
-open. The manual recommends a keyword. See
-[Design Notes](design_notes.md#which-and-when).
+`set` is a keyword, not a compiler instruction.
 :::
 
 ## Loops

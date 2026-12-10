@@ -140,8 +140,18 @@ Without `.trust`, casting unknown memory is a compile error.
 An integer turned into a pointer is unknown memory too:
 
 ```hen
-u064 n = cast(p);                 # -- the address as a number: safe
+uptr n = cast(p);                 # -- the address as a number: safe
 ^sint q = @(.trust) cast(n);      # -- and back: you vouch for it
+```
+
+### Back from an Interface
+
+A `^Interface` is cast back to the pointer it holds. The type is
+[checked while running](high_level_types.md#interface): a wrong one
+aborts.
+
+```hen
+^File f = cast(self);    # -- self is a ^Interface
 ```
 
 ## To the C layout: Raw
@@ -158,6 +168,20 @@ Raw<%^void> r = Raw{mem.alloc(64)};    # -- a plain pointer, still to be release
 A value whose state is still [uncertain](resources.md#moves-on-only-some-paths)
 cannot become `Raw`, since only the cell knew its state: that is a compile
 error until the state is settled.
+
+## An integer as bytes
+
+A cast turns an integer into an array of bytes, and back, in this
+platform's byte order. For a fixed order, convert with
+[`asm.LEnd` or `asm.BEnd`](operator.md#bitwise-operations-the-asm-module)
+first:
+
+```hen
+[4 u008] b = cast(asm.LEnd(s032{50}));          # -- {50, 0, 0, 0} on any platform
+s032 n = asm.LEnd(cast([4 u008]{50, 0, 0, 0}));  # -- 50: bytes read from a file
+```
+
+The sizes must match: `[4 u008]` for an `s032`, or it is a compile error.
 
 ## What cast does not do
 

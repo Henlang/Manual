@@ -14,8 +14,7 @@ type Session as struct { Conn conn; u064 id; };
 
 ## Open
 
-None. Also open: automatic dereference on a member, `^sint count^;`
-([Design Notes](../design_notes.md#types), item 31).
+None.
 
 ## Settled
 

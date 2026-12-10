@@ -20,7 +20,7 @@ for their topic, linked from each entry.
 | [`# code`](#code)         | insert a code string | |
 | [`# test`](#test)         | a test, left out of the program | |
 | [`# inherit`](#inherit)   | place another struct's members inside this one | |
-| [`# macro`](#macro)       | declare a procedure automation, an object automation or an allocator | `procedure`, `object`, `allocator` |
+| [`# macro`](#macro)       | declare a procedure automation or an object automation | `procedure`, `object` |
 | [`# interrupt`](#interrupt) | turn interrupts off for a block of code | `off` |
 
 Some instructions have **features**: a second word that picks what the
@@ -73,8 +73,9 @@ Comments are the exception. A `# --` comment ends at the end of the line.
 :::{admonition} Design note
 :class: design
 
-Ending every instruction with `;` is a recommendation, not yet confirmed. See
-[Design Notes](design_notes.md#compiler-instructions-end-with-a-semicolon).
+Every instruction ends with `;`, except where it plainly cannot: a
+comment, and an instruction that ends with a block, such as
+`# test "add" { }`.
 :::
 
 ## import
@@ -104,10 +105,10 @@ Inserts another source file, exactly as if its contents were written here.
 
 ### import data
 
-Embeds a string as data.
+Embeds a string as data. `as` names it, and is required:
 
 ```hen
-# import data "Hello World";    # -- embeds a string data
+# import data "Hello World" as greeting;    # -- greeting is a [data]
 ```
 
 ### import binary
@@ -235,6 +236,9 @@ Requests a feature that is not on by default.
 # feature USE_R080_TYPE;
 ```
 
+Only some features come as a `USE_` request with a matching `HAS_` test;
+not every feature has both.
+
 See [Platforms and Features](platform.md#features).
 
 ## address
@@ -317,13 +321,12 @@ See [Structs](struct.md#inheriting-a-struct).
 
 ## macro
 
-It has three features.
+It has two features.
 
 | Written as | Declares |
 |------------|----------|
 | `# macro procedure` | a [procedure automation](automation.md): one name for several procedures |
 | `# macro object` | an [object automation](object.md): data, its procedures, and how it is set up and taken down |
-| `# macro allocator` | an [allocator](allocator.md); work in progress |
 
 ```hen
 # macro procedure bar { bar1, bar2, bar3 };

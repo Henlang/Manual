@@ -38,6 +38,7 @@ Each attribute is explained on the page for its topic.
 | `.volatile` | boolean | The value can change outside the program's control; every read and write really happens. |
 | `.register` | boolean | Ask for the variable to be kept in a CPU register. |
 | `.ro` | boolean | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
+| `.bin`, `.stack`, `.heap` | boolean | On a pointer: [where it points](pointer.md#where-a-pointer-points); several together mean any of them. |
 | `.direct` | boolean | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
 | `.wrpv` | boolean | Wrap a value: on a `Number` of an integer type, [wrap on overflow](operator.md#integer-overflow) instead of aborting. |
 | `.wrpi` | boolean | Wrap an index: on an [array index](array.md#reading-elements) or [`ptr_offset`](pointer.md#pointer-arithmetic), count round the length instead of aborting. |
@@ -50,6 +51,7 @@ Each attribute is explained on the page for its topic.
 | `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
 | `.share_rw` | boolean | A [share](resources.md#sharing) that can read, write and replace the resource. Required on a parameter; optional on a local. Short for `.rsrc(.share_rw)`. |
 | `.share_ro` | boolean | A [share](resources.md#sharing) that can only read. Required on a parameter; optional on a local. Short for `.rsrc(.share_ro)`. |
+| `.share_rw_thread`, `.share_ro_thread` | boolean | A share handed to a [thread](procedure.md#threads). |
 | `.snap` | boolean | On a copy made through a share: the old value is [wanted on purpose](resources.md#shares-are-aliases), even if an alias changes it. |
 
 ### Interrupts
@@ -75,6 +77,7 @@ Each attribute is explained on the page for its topic.
 |-----------|-------|---------|
 | `.seal` | boolean | No global variables unless passed in. See [Seal procedures](procedure.md#seal-procedures). |
 | `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
+| `.thread` | boolean | Runs on a thread the platform starts; must be `.seal` too. See [Threads](procedure.md#threads). |
 | `.inline` | boolean | A request to [inline](procedure.md#asking-for-inlining) it. |
 | `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
 
@@ -85,6 +88,8 @@ Each attribute is explained on the page for its topic.
 | `.pack` | boolean | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
 | `.align` | number | On a struct: the boundary it starts on, in bytes. On a pointer: the alignment of what it points at, filled in for a [packed member](pointer.md#past-the-end-and-misaligned); never removed. |
 | `.untag` | boolean | On a union: [no hidden tag](union.md#tagged-by-default). |
+| `.zerofill` | boolean | On `asm.shr` of a signed number: fill with zeros instead of [keeping the sign](operator.md#bitwise-operations-the-asm-module). |
+| `.distinct` | boolean | On `type`: a [new type](variable.md#distinct-types), not only a new name. |
 | `.LEnd` | boolean | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
 | `.BEnd` | boolean | On `0c`: big-endian order, the default. |
 
@@ -94,7 +99,13 @@ Each attribute is explained on the page for its topic.
 |-----------|-------|---------|
 | `.step` | number | The fixed [step](loop.md#changing-the-step) of a range. |
 | `.iterate` | code string | A procedure that gives a range's next value. |
-| `.once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
+| `.atleast_once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
+
+### Strings
+
+| Attribute | Value | Meaning |
+|-----------|-------|---------|
+| `.strof` | boolean | The string came from [`strof`](compile_time.md#strof). Given only by `strof`; writing it is a compile error. |
 
 ### Template placeholders
 
@@ -142,11 +153,32 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | `.from` | parameter names, or `_` | The result [depends on](resources.md#what-a-result-depends-on) these parameters; `_` for none. Filled in from the body when the compiler can tell; written when it cannot, and for a foreign procedure. |
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
+| `.require` | code string | A condition checked at each call: on a parameter, what the caller must give; on the result, what the procedure gives back. See [Requirements](#requirements-require). |
 
 An attribute is about **what the value is**, so it is the same on a local
 and on a parameter: `.ro`, `.share_rw`, `.rel_proc`. A context is about **how
 a call relates its values**, so it exists only in a signature: `.from`,
-`.nullcheck`, `.mem_alias`.
+`.nullcheck`, `.mem_alias`, `.require`.
+
+### Requirements: .require
+
+`.require` states a condition, as a [code string](literal.md#code-strings).
+On a parameter, it is what the caller must give. On the result, it is
+what the procedure promises back, and `$0` is the result:
+
+```hen
+proc average as (^[? sint] values, u064 len !(.require=`len > 0`)) sint { ... }
+proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
+
+average(ptrof(list), 0);    # -- compile error: len > 0 does not hold
+average(ptrof(list), n);    # -- checked while running: aborts if n is 0
+```
+
+It is checked like an [`assert`](testing.md#assert): on a parameter at
+each call, on the result at each `return`. A compile error when the
+compiler can prove it fails, a check while running when it cannot tell,
+and nothing at all when it can prove it holds. Both are in the
+signature, so the caller sees what is required on each side.
 
 ## What the compiler fills in
 

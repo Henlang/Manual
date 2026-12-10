@@ -15,7 +15,7 @@ None.
 | F33 | assigning a marked pointer again drops the mark | **Holds** |
 | F34 | a copy of a marked pointer carries the mark | **Holds** |
 | F35 | a member can be marked, until it is written | **Holds** |
-| F36 | a share held across a `yield`: fine when the coroutine's state lives no higher than the owner | **Holds** |
+| F36 | a share across a `yield`: parameters come in fresh each call; a kept local follows the scope rule | **Holds** |
 | F37 | sharing an uncertain resource: checked through its cell, or settled by hand | **Holds** |
 | F38 | uncertainty is settled before returning an error | **Holds** |
 | F39 | a place named twice in a swap: compile error, or abort | **Holds** |
@@ -83,14 +83,16 @@ written.
 ```hen
 proc walk as coroutine (@(.share_rw) %^[? sint] list) sint {
     loop ready {
-        yield list^[0];   # -- the frame keeps list across the yield
+        yield list^[0];   # -- the next call passes list in again
     }
 }
 ```
 
-**Holds** under the scope rule: the coroutine's state lives where its name
-is declared. Declared in the owner's scope or below, the owner stays shared
-until that state ends. Declared at module level, the state is global, and
+**Holds.** A parameter is passed in fresh on every call, so after the
+`yield`, `list` is the share from the new call: nothing is kept. A share
+kept in a local across a `yield` follows the scope rule: the coroutine's
+state lives where its name is declared. Declared in the owner's scope or
+below, the owner stays shared until that state ends. Declared at module level, the state is global, and
 holding a share there is a compile error
 ([What a result depends on](../resources.md#what-a-result-depends-on)).
 

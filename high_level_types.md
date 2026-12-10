@@ -9,15 +9,16 @@ layout C uses.
 Numbers, booleans, `data`, and structs and arrays made only of them, are
 plain: exactly their bytes, as in C.
 
-| Written | Long form | C layout |
-|---------|-----------|----------|
-| `^sint` | `Pointer<sint>` | `Raw<^sint>` |
-| `%sint` | `Resource<sint>` | `Raw<%sint>` |
-| `^[? sint]` | `Pointer<Array<sint>>` | `Raw<^[? sint]>` |
-| `sint` | `Number<sint>`, to check [overflow](operator.md#integer-overflow) in every build | `sint` is already plain |
+| Written | C layout |
+|---------|----------|
+| `^sint` | `Raw<^sint>` |
+| `%sint` | `Raw<%sint>` |
+| `^[? sint]` | `Raw<^[? sint]>` |
+| `sint` | `sint` is already plain |
 
-The long forms say the same as the short ones. They will also take
-settings of their own, which are still being worked out.
+`Number<sint>` is a `sint` whose [overflow](operator.md#integer-overflow)
+is checked in every build. Settings for a pointer or a resource, such as
+`.ro`, `.align` or `.rel_proc`, are [attributes](attribute.md).
 
 ## The hidden cell
 
@@ -134,9 +135,9 @@ Some high-level types have no C form:
 | Type | Is |
 |------|----|
 | `ArrayView` | a view into an array: `pos` and `len` |
-| `Allocator` | a memory allocator; see [Allocators](allocator.md) |
 | `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
 | `ResourceHandle<T>` | which resource, to compare; see [Handles](resources.md#handles) |
+| `Interface` | a pointer to a value of any type, with the name of that type; see [Interface](#interface) |
 
 ```hen
 [data] s = "Hello World";
@@ -144,6 +145,48 @@ ArrayView v = s;    # -- auto conversion: a view of the whole array
 ```
 
 A [coroutine](procedure.md#coroutines) is a high-level procedure.
+
+### Interface
+
+An `Interface` holds a pointer to a value of any type, and a **type id**
+for that type. Use `^Interface` where C
+would use `void *` for "whatever implements this": the type is erased for
+the code in between, but not lost.
+
+```hen
+type Writer as struct {
+    ^Interface self;
+    proc((^Interface, @(.ro) ^[? data]) sint) write;
+};
+
+proc file_write as (^Interface self, @(.ro) ^[? data] text) sint {
+    ^File f = cast(self);    # -- checked while running: self must hold a File
+    ...
+}
+
+Interface i = {ptrof(log_file)};    # -- the type id of File is filled in
+Writer w = {ptrof(i), file_write};
+```
+
+The type id is a hash of the type's [full name](module.md#naming-a-project),
+the name [`strof`](compile_time.md#strof) gives, worked out while
+compiling. Only the number is kept, a few bytes; the name itself is not
+stored in the program. The compiler fills the id in, and it cannot be
+written by hand.
+
+Getting the value back is always a cast you write. The cast compares the
+id of the type asked for with the one recorded, a single comparison of
+two numbers, and aborts if they differ. No `.trust` is needed: it is
+checked.
+
+Code in another binary, such as a plugin loaded while the program runs,
+gets the same id for a type when it is built from the same declaration:
+it imports the module that declares the type. Hen does not protect a
+program from a plugin it should not trust: load only plugins you have
+verified.
+
+When the value is a [resource](resources.md), the pointer is a share,
+with every rule of a share: it cannot reach above the owner.
 
 ## var and Var
 

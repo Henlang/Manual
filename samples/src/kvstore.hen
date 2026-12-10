@@ -1,0 +1,123 @@
+# -- ! A small key-value store. It runs a list of commands and prints the
+# -- ! answers. It is written to touch as much of the language as it can.
+# import module "memory" as mem;
+# import module "io" as io;
+
+@(.distinct) type Key as u064;               # -- a key is not just any number
+
+type Op as enum u008 { PUT, GET, DEL, QUIT };
+
+type Text as %^[? data];
+
+type Value as union {                         # -- tagged: may hold a resource
+    sint num;
+    Text text;                                # -- every member a different type
+};
+
+type Slot as struct { Key key; bool used; Value value; };
+
+type Cmd as struct { Op op; Key key; sint num; };
+
+var SLOTS as 16;
+
+# -- ! Gives a copy of the text in a new block, released with mem.free.
+proc text_of as (@(.ro) ^[? data] s) @(.rel_proc=mem.free) %^[? data] {
+    %^[? data] t = @(.trust) cast(mem.alloc(countof(s^)));
+    for 0..<countof(s^) -> u064 i then t^[i] = s^[i];
+    return t;
+}
+
+proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
+
+# -- ! The table. It is an object: made with its scope, taken down with it.
+# macro object Store
+{
+    %^[SLOTS Slot] slots;
+    u064 count;
+
+    # .state {
+        .init () {
+            slots = @(.trust) cast(mem.alloc(SLOTS * sizeof(Slot)));
+        }
+
+        .quit () {
+            for slots^ -> @(.share_rw) Slot s {
+                if s.used then drop(ptrof(s));
+            }
+            mem.free(slots);
+        }
+    }
+
+    proc drop as (^Slot s^) {
+        if typeof(s.value) is Value.Text then mem.free(s.value.text);    # -- the text moves out
+        s.used = false;
+    }
+
+    proc find as (Key k) u064 {
+        u064 h = u064{k};
+        for 0..<SLOTS -> u064 n {
+            ^Slot s = ptrof(@(.wrpi) slots^[h + n]);             # -- an rw share of slots
+            if not s^.used or s^.key == k then return h + n;
+        }
+        return SLOTS;                                            # -- full
+    }
+
+    # .public proc put as (Key k, Value v) &Error {
+        u064 at = find(k);
+        if at == SLOTS {
+            if typeof(v) is Value.Text then mem.free(v.text);            # -- every path releases v
+            return Error{1};
+        }
+        ^Slot s^ = ptrof(@(.wrpi) slots^[at]);
+        if s.used then drop(ptrof(s)) else count++;
+        s = {k, true, v};                                        # -- v moves in
+    }
+
+    # .public proc get as (Key k) @(.share_ro) ^Value {
+        u064 at = find(k);
+        assert(at < SLOTS, "get on a full table");
+        return ptrof(@(.wrpi) slots^[at].value);                 # -- !(.from) filled in
+    }
+}
+
+# -- ! Hands out the commands one by one.
+proc next_cmd as coroutine () Cmd {
+    yield {PUT, Key{1}, 10};
+    yield {PUT, Key{2}, 0};
+    yield {GET, Key{1}, 0};
+    yield {DEL, Key{1}, 0};
+    return {QUIT, Key{0}, 0};
+}
+
+proc main as () s032 {
+    Store store = ();
+    @(.auto_rel) %^[? data] hello = text_of(@(.direct) ptrof("hello"));
+
+    # run if LOG is _ {                                   # -- --define LOG in the command file
+        # code `io.print(\f"store: {strof(Store)}");`;
+    }
+
+    label run::loop {
+        Cmd c = next_cmd();
+        which c.op
+        when PUT then store.put(c.key, {.num = bigger(c.num, 1)}) try(Error e) { io.print("full"); };
+        when GET {
+            ^Value v = store.get(c.key);
+            which typeof(v^)
+            when is Value.sint then io.print(\f"{v^.num}");
+            when is Value.Text then io.print(v^.text);
+            when is Value.void then io.print("none");            # -- a key never put
+            ;                                              # -- every case named
+        }
+        when DEL then store.put(c.key, {.text = text_of(@(.direct) ptrof("gone"))}) try;
+        when QUIT then break run;                          # -- a plain break would leave the which
+        ;                                                  # -- every Op named
+    }
+    return 0;
+}                                                          # -- hello, then store, released
+
+# test "put then get" {
+    Store s = ();
+    s.put(Key{7}, {.num = 3});                     # -- an error here aborts the test
+    assert(s.get(Key{7})^.num == 3);
+}

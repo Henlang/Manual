@@ -45,14 +45,6 @@ It also has one hidden member: a boolean the compiler sets whenever the
 error is returned. That is how the compiler knows which way to go, error or
 no error. It is the same check C code makes on a return code.
 
-:::{admonition} Design note
-:class: design
-
-Whether `Error` keeps `code` or becomes an empty struct is still open. The
-manual recommends keeping it. See
-[Design Notes](design_notes.md#error-handling).
-:::
-
 ### Custom errors
 
 A custom error inherits from `Error`, with `Error` first. It can inherit
@@ -148,7 +140,8 @@ The caller decides what happens when an error comes back.
 |------------|------------------------|------|
 | `divide(5, 0);` | not handled here: the program stops (an abort) | |
 | `divide(5, 0) try 0;` | use `0` instead | the value's type must match the call's return type |
-| `bar() try foo();` | call `foo()` instead, and carry on | `foo`'s return type must match, unless the call returns nothing |
+| `bar() try foo();` | use what `foo()` returns instead | `foo` must return a value of the call's type, and cannot fail itself |
+| `bar() try;` | ignore the error, and carry on | only on a call that returns nothing |
 | `divide(5, 0) try(Error e) { }` | run the block, with the error as `e` | any value `set` in it must match the return type |
 
 ```hen

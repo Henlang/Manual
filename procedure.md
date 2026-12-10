@@ -36,20 +36,14 @@ proc foo as () {
 }
 ```
 
-The semicolon after the closing brace is optional:
+The semicolon after the closing brace is optional, and so is the one
+after the last statement before a `}`:
 
 ```hen
 proc foo as () {
+    bar()
 };
 ```
-
-:::{admonition} Design note
-:class: design
-
-Whether `as` is kept, or shortened to `proc foo () { }`, is an open question.
-The manual recommends keeping it. See
-[Design Notes](design_notes.md#naming-a-procedure-with-as).
-:::
 
 ### Declaring only the signature
 
@@ -306,9 +300,9 @@ proc outer as () sint {
 ### Calls that never end
 
 The compiler looks at every call in the program, not only calls between
-nested procedures, and reports a chain of calls that can never stop: a
-procedure that calls itself, or calls another that calls it back, with no
-path that returns.
+nested procedures, and warns about a chain of calls that looks meant to
+stop but cannot: a procedure that calls itself, or calls another that
+calls it back, behind a condition that never changes.
 
 ```hen
 proc a as () {
@@ -322,15 +316,9 @@ proc b as () {
 
 The same check covers [`loop` and `goto`](loop.md#loops-that-never-end).
 
-:::{admonition} Design note
-:class: design
-
-**Recommended:** a possible endless call chain is a **warning**, since the
-compiler cannot always be sure. A procedure marked
-[`@(.noreturn)`](#procedures-that-never-return) is not reported. See
-[Design Notes](design_notes.md#endless-loops-and-calls).
-:::
-
+A possible endless call chain is a **warning**, since the compiler
+cannot always be sure. A chain with no condition at all, and a procedure
+marked [`@(.noreturn)`](#procedures-that-never-return), are not reported.
 ## Nested procedures
 
 A procedure can be declared inside another procedure. Its name belongs to
@@ -508,12 +496,36 @@ proc(()) handler = tidy;    # -- = : the variable can change later
 handler();
 ```
 
+Calling a `proc` variable that may hold no procedure is a compile error.
+The compiler must see it given a procedure on every path before the
+call: it never reaches the running program.
+
 A signature can be named with `type`. This is C's
 `void (*proc_ptr)(int, char);`:
 
 ```hen
 type ProcPtr as proc((sint, data));
 ```
+
+### Shares and .from in a procedure pointer type
+
+A call through a procedure pointer has no body for the compiler to read.
+So a **declaration**, such as a procedure pointer type or a signature
+without braces, writes out its `.share_rw`, `.share_ro` and
+[`!(.from)`](resources.md#what-a-result-depends-on). A **definition** can
+leave them to the compiler, which fills them in from the body:
+
+```hen
+type Pick as proc((^[? sint] a) ^sint !(.from=a));    # -- a declaration: written out
+
+proc first as (^[? sint] a) ^sint { return ptr_offset(a, 0); }    # -- a definition: filled in
+
+Pick p = first;                # -- fine: first's filled-in .from matches
+^sint r = p(ptrof(list));      # -- tied to list, from the type
+```
+
+Assigning a procedure whose own differ from the type's is a compile
+error.
 
 ### Callbacks
 
@@ -551,30 +563,25 @@ uart.read(buffer, 16);
 
 ## Variable arguments
 
-`varg` takes any number of arguments of any type, like C's `...`. It is
-needed to call C procedures such as `printf`.
+`Varg` takes any number of arguments of any type, like C's `...`. It
+carries how many were given and the type of each:
 
 ```hen
-proc foo as (varg) {};
-proc bar as (sint, varg) {};
-```
+proc foo as (Varg) {};
+proc bar as (sint, Varg) {};
 
-Inside the procedure it can be read as in C:
-
-```hen
-proc foo as (varg v) {
-    sizeof(v);
-    ^sint p = @(.trust) cast(ptr_offset<d008>(ptrof(v), 0));
-    sint x = p^;
+proc show as (Varg v) {
+    for 0..<v.count -> uint i {
+        which v.types[i]
+        when sint then print_int(v.get<sint>(i));
+        when real then print_real(v.get<real>(i));
+        else then;
+    }
 }
 ```
 
-When it can, the compiler also tells the procedure more:
-
-```hen
-v.number_of_params;
-v.params[0].type_size;
-```
+Passed to a C procedure such as `printf`, it becomes a plain `...`: C
+gets only the values.
 
 ## Kinds of procedure
 
@@ -600,8 +607,9 @@ seal.
 
 ### Seal procedures
 
-A seal procedure cannot reach global variables unless they are passed to it
-as parameters. Everything it touches comes in through the front door.
+A seal procedure cannot reach global variables, not even constants,
+unless they are passed to it as parameters. Everything it touches comes
+in through the front door.
 
 ```hen
 @(.seal) () {}
@@ -615,8 +623,8 @@ else.
 
 - It takes at least one parameter.
 - It returns exactly one value.
-- It cannot read or change global state. That includes input and output,
-  and memory allocation.
+- It cannot read or change global state, constants included. That
+  includes input and output, and memory allocation.
 - It can only call other pure procedures.
 
 ```hen
@@ -640,14 +648,8 @@ sint x = 4 | double | add25 | sum 7;
 
 Read it as: take `4`, double it, add 25, then sum it with `7`.
 
-:::{admonition} Design note
-:class: design
-
-Bitwise operations now live in the [`asm` module](operator.md#bitwise-operations-the-asm-module),
-so `|` is free. Whether to pipe with `|` or `|>` is still open. See
-[Design Notes](design_notes.md#the-pipe-operator).
-:::
-
+Bitwise operations live in the [`asm` module](operator.md#bitwise-operations-the-asm-module),
+so `|` is free for piping.
 ## Coroutines
 
 A coroutine is a procedure that keeps its place. Each `yield` hands back a
@@ -672,6 +674,11 @@ proc count as coroutine (sint a, sint b) sint {
 | 4th | `4` | resets |
 | 5th | `1` | starts again |
 
+Only the state inside is kept. The parameters are passed in fresh on
+every call: `count(5, 6)` then `count(7, 8)` resumes with `a` as 7.
+
+A coroutine cannot be `@(.seal)`.
+
 `coroutine` and `yield` are keywords. `coroutine` is written in front of
 the parentheses:
 
@@ -687,14 +694,14 @@ between calls.
 :::
 
 :::{note}
-A resource held across a `yield` is kept as a
-[`Resource`](resources.md#coroutines) by the compiler, unless it can see
-that this is not needed.
+A resource held across a `yield` keeps its state in its
+[hidden cell](resources.md#coroutines), unless the compiler can see that
+this is not needed.
 :::
 
 :::{note}
 Threads are not covered by Hen yet, so neither is a global coroutine
-called from several threads.
+called from several threads. See [Threads](#threads).
 :::
 
 ### Where the state lives
@@ -721,6 +728,34 @@ foo();    # -- 1
 foo();    # -- 2
 bar();    # -- 1: bar has its own state
 ```
+
+## Threads
+
+Hen does not start threads: the platform does. A procedure meant to run
+on a thread is marked `@(.thread)`, and handed to the platform's own way
+of starting one. A thread procedure must also be `@(.seal)`, so
+everything it touches comes in through its parameters.
+
+```hen
+# import module "os" as os;          # -- the platform's module
+
+proc worker as @(.thread, .seal) (@(.share_rw_thread) %Log log, sint id) {
+    log_line(rsrc_share_rw(log), id);
+}
+
+@(.auto_rel) %Log log = log_open();
+os.spawn(worker, rsrc_share_rw_thread(log), 1);
+```
+
+A resource reaches a thread only through a **thread share**:
+`rsrc_share_rw_thread(x)` or `rsrc_share_ro_thread(x)`, marked
+`.share_rw_thread` or `.share_ro_thread` on the parameter.
+
+:::{warning}
+Hen does not yet promise anything about data races between threads. A
+thread share marks where a resource crosses into a thread, but the rules
+that would make that safe are future work.
+:::
 
 ## Writing the kind out
 

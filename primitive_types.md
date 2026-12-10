@@ -42,6 +42,32 @@ a given platform.
 | `u032` | 4 bytes |
 | `u064` | 8 bytes |
 
+### The size of an address: uptr
+
+`uptr` is an unsigned integer as big as a pointer: its size depends on the
+platform. It holds an address as a plain number, to do arithmetic on it.
+Nothing is tracked: once a pointer is a `uptr`, the compiler no longer
+knows what it points at. Turning it back into a pointer needs
+[`.trust`](cast.md#memory-the-compiler-knows-nothing-about-trust):
+
+```hen
+uptr a = cast(p);                     # -- the address as a number
+a = asm.and(a + 15, asm.not(15));     # -- rounded up to 16
+^[? u008] q = @(.trust) cast(a);      # -- and back: you vouch for it
+```
+
+A pointer that owns memory becomes a `%uptr`: an owned address, held as
+a number. The compiler still tracks the ownership: it moves, and it must
+end up released. It cannot be released as a number, since flag bits may
+be set in it: cast it back to its pointer type first.
+
+```hen
+%uptr bits = cast(n.left);                                   # -- ownership moves into bits
+bits = asm.or(bits, 1);                                      # -- a flag in the spare bit
+%^Node left = @(.trust) cast(asm.and(bits, asm.not(1)));     # -- ownership moves back
+mem.free(bits);                                              # -- compile error: cast it back first
+```
+
 ### Sub-byte integers
 
 Integers smaller than one byte are written `s00n` or `u00n`, where `n` is
