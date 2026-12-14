@@ -80,7 +80,7 @@ The `random` procedures are not pure: each call moves the generator on.
 | loops | ranges with negative ends, `for 0..<samples` with no variable, `loop` with a `return` |
 | asserts | `add_sphere` checks the world is not full |
 | compile-time constants | `var MAX_SPHERES as 500;` as an array length |
-| format strings | `\f"{r} {g} {b}\n"` |
+| printing | `io.print` for text, `io.print_sint` for numbers known only while running |
 | build file | `--redefine real=r064` for the whole program |
 
 ## Findings

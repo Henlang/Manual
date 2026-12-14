@@ -131,6 +131,30 @@ Inside the body, `T is @(.res) type` asks which kind `T` was given
 ([Testing names](compile_time.md#testing-types-is)), so one template can
 do different things for different kinds.
 
+## Templates inside a procedure
+
+A template can be declared inside a procedure, as a
+[nested procedure](procedure.md#nested-procedures) or a type can. Its name
+is seen below it, in its scope only.
+
+```hen
+proc demo as () {
+    proc twice as <@(.num) type T> (T x) T { return x * 2; }
+    type Pair as <type T> struct { T a; T b; };
+
+    Pair<sint> p = {twice(2), twice(3)};
+}
+```
+
+A template made inside a procedure reaches nothing of the procedure
+around it. Unlike other nested procedures, that includes its constants:
+it is made apart from the procedure, once for each set of types it is
+given. Pass what it needs.
+
+[Procedure automations](automation.md) and
+[objects](object.md) can be declared inside a procedure too, and are seen
+below them in their scope.
+
 ## Templates elsewhere
 
 Some keywords take a template argument too. [`ptr_offset`](pointer.md#pointer-arithmetic)

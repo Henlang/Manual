@@ -152,7 +152,10 @@ system. See the Unicode documentation for the details.
 ## String literals
 
 A string is text between double quotes. Strings are
-[raw data](primitive_types.md#raw-data).
+[raw data](primitive_types.md#raw-data). A string is **not** terminated by a
+`0`: its length is kept in its
+[hidden cell](high_level_types.md#the-hidden-cell). Write the `0` yourself
+only for [C](foreign.md#strings-need-a-terminating-zero).
 
 ```hen
 "Hello"
@@ -238,12 +241,46 @@ double quotes.
 
 ### Format strings
 
-A string prefixed with `\f` is a format string. Names inside `{ }` are
-replaced by their values.
+A string prefixed with `\f` is a format string. Each `{ }` holds an
+expression, and is replaced by its value written as text.
 
 ```hen
-# print \f"x is {x}";
+var x as 40;
+# print \f"x is {x}";    # -- prints: x is 40
 ```
+
+A format string is made **while compiling**. Every value in `{ }` must be
+known then: a constant, a literal, or something worked out at
+[compile time](compile_time.md). The whole format string becomes one plain
+string, and can be used anywhere a string can.
+
+```hen
+var WIDTH as 640;
+var HEIGHT as 480;
+var HEADER as \f"P3\n{WIDTH} {HEIGHT}\n255\n";    # -- one string: "P3\n640 480\n255\n"
+```
+
+A value known only while the program runs cannot go in `{ }`: that is a
+compile error. Hen has no format string while running. To print such a
+value, pass it to a procedure that writes it out.
+
+```hen
+proc show as (sint n) {
+    io.print(\f"{n}");    # -- compile error: n is known only while running
+    io.print_sint(n);     # -- fine
+}
+```
+
+How each kind of value is written:
+
+| Value | Written as |
+|-------|------------|
+| integer | in decimal, with a `-` when a signed value is negative |
+| real | the shortest text that reads back as the same number |
+| bool | `true` or `false` |
+| string | its text |
+
+Any other value in `{ }` is a compile error.
 
 ### Prefixes on block strings
 
@@ -302,14 +339,13 @@ Each prefix works on a normal string and on a block string.
 | Prefix | Kind          | Escapes | `{ }` |
 |--------|---------------|---------|-------|
 | none   | plain string  | yes     | plain text |
-| `\f`   | format string | yes     | replaced by a value |
+| `\f`   | format string | yes     | replaced by a value known while compiling |
 | `\r`   | raw string    | no      | plain text |
 
 :::{admonition} To be written
 :class: todo
 
 - The full list of escape sequences.
-- Where format strings can be used outside compiler instructions.
 :::
 
 :::{seealso}

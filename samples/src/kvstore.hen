@@ -69,7 +69,7 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
             return Error{1};
         }
         ^Slot s^ = ptrof(@(.wrpi) slots^[at]);
-        if s.used then drop(ptrof(s)) else count++;
+        if s.used then drop(ptrof(s)); else then count++;
         s = {k, true, v};                                        # -- v moves in
     }
 
@@ -97,14 +97,15 @@ proc main as () s032 {
         # code `io.print(\f"store: {strof(Store)}");`;
     }
 
+    next_cmd cmds;                                             # -- the coroutine's state, empty
     label run::loop {
-        Cmd c = next_cmd();
+        Cmd c = cmds();
         which c.op
         when PUT then store.put(c.key, {.num = bigger(c.num, 1)}) try(Error e) { io.print("full"); };
         when GET {
             ^Value v = store.get(c.key);
             which typeof(v^)
-            when is Value.sint then io.print(\f"{v^.num}");
+            when is Value.sint then io.print_sint(v^.num);
             when is Value.Text then io.print(v^.text);
             when is Value.void then io.print("none");            # -- a key never put
             ;                                              # -- every case named

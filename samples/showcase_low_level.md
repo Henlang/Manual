@@ -6,7 +6,7 @@ Verdicts: [Showcase](showcase.md).
 The Hen code assumes:
 
 ```hen
-# import label "puts": proc puts as (@(.ro) Raw<^[? data]> text) sint;
+# import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[? data]> text) sint;
 ```
 
 ## Open
@@ -241,8 +241,8 @@ puts("hello");
 
 :::{tab-item} Hen
 ```hen
-puts(@(.direct) ptrof("hello"));    # -- written out
-puts("hello");                      # -- compile error: a literal is not a pointer
+puts(@(.direct) ptrof("hello\0"));  # -- written out, with C's terminating 0
+puts("hello");                      # -- compile error: an array, not a pointer
 ```
 :::
 

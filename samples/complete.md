@@ -21,7 +21,7 @@ None.
 | F90 | a `which` over a tagged union that holds no member yet: `when is Value.void` | **Holds** |
 | F91 | a build flag of your own: `--define` | **Holds** |
 | F92 | `break` at the end of a `when` leaves the `which`: kept | **Holds** |
-| F93 | the standard library: worked out with the compiler | **Deferred** |
+| F93 | the standard library: a separate project | **Deferred** |
 | F94 | ignoring the error of a call that returns nothing: `try;` | **Holds** |
 
 ## What it uses
@@ -39,7 +39,7 @@ None.
 | templates with kinds | `bigger` with `<@(.num) type T>` | yes |
 | objects | `Store`: private `drop` and `find`, public `put` and `get`, a `# .state` | yes |
 | errors | `&Error`, `try(Error e) { }`, `try;` | yes |
-| coroutines | `next_cmd` | yes |
+| coroutines | `next_cmd`, run on its state `cmds` | yes |
 | loops, labels | `label run::loop`, `break run` | yes, see F92 |
 | compile-time code | `# run if`, `# code`, `strof` | yes, see F91 |
 | tests | `# test`, `assert` | yes |
@@ -52,7 +52,7 @@ assigned, so the tagged union holds no member:
 ```hen
 ^Value v = store.get(Key(9));
 which typeof(v^)
-when is Value.sint then io.print("{v^.num}");
+when is Value.sint then io.print_sint(v^.num);
 when is Value.Text then io.print(v^.text);
 when is Value.void then io.print("none");    # -- required: v may hold nothing
 ;
@@ -97,12 +97,16 @@ which one to leave: `break run;`.
 
 ## F93: the standard library
 
-The program uses `io.print`, `\f"..."` strings and `mem.alloc`. The
+The program uses `io.print`, `io.print_sint` and `mem.alloc`. The
 manual names the `memory` and `io` modules, but does not say what is in
-them: how to read input, print a share of text, or format a number.
+them: how to read input, print a share of text, or write a number as text.
+[Format strings](../literal.md#format-strings) are made while compiling,
+so a number known only while running is printed by a procedure such as
+`io.print_sint`.
 
-**Deferred.** The standard library will be worked out with the
-compiler; it is not part of this manual.
+**Deferred.** The standard library is a project of its own, apart from
+the compiler and this manual. Until it exists, Hen programs use C
+libraries through [C import](../foreign.md).
 
 ## F94: ignoring an error
 

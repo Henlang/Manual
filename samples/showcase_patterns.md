@@ -198,7 +198,7 @@ proc show as (Value v) {
     which typeof(v)
     when is Value.sint then print_int(v.i);
     when is Value.real then print_real(v.r);
-    when is Value.bool then print_int(if v.b then 1 else 0);
+    when is Value.bool then print_int(if v.b then set 1 else set 0);
     when is Value.void then;
     ;
 }
@@ -283,7 +283,7 @@ type State as enum u008 { IDLE, CONNECTING, OPEN, CLOSED };
 proc step as (State s, bool ok) State {
     which s
     when IDLE then return CONNECTING;
-    when CONNECTING, OPEN then return if ok then OPEN else CLOSED;
+    when CONNECTING, OPEN then return if ok then set OPEN else set CLOSED;
     ;                                    # -- compile error: CLOSED is not handled
 }
 ```
@@ -426,9 +426,10 @@ proc lex as () {
         return Token{.kind = END};
     }
 
-    Token t = next_token(ptrof(src), countof(src));
+    next_token tokens;                                 # -- the coroutine's state
+    Token t = tokens(ptrof(src), countof(src));
     loop t.kind != END {
-        t = next_token(ptrof(src), countof(src));
+        t = tokens(ptrof(src), countof(src));
     }
 }
 ```
@@ -437,8 +438,8 @@ proc lex as () {
 ::::
 
 **Holds.** The pointer is passed in fresh on every call, so the
-coroutine never keeps it across a `yield`; only `i` is kept, in state
-that lives in `lex`, as `src` does
+coroutine never keeps it across a `yield`; only `i` is kept, in the state
+`tokens`, which lives in `lex`, as `src` does
 ([F36](stress_edge_cases.md#f36-a-share-across-a-yield)).
 
 ## F81: contracts

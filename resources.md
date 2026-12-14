@@ -65,7 +65,7 @@ the procedure around them:
 
 ```hen
 proc sopen as () %sint {
-    sint fd = os_open("port");
+    sint fd = os_open(@(.direct) ptrof("port" 0));
     return rsrc_acquire(fd);
 }
 
@@ -185,7 +185,7 @@ The compiler follows **variables**, so it cannot always tell that two
 resources are the same thing in the world:
 
 ```hen
-sint fd = os_open("log");
+sint fd = os_open(@(.direct) ptrof("log" 0));
 %sint a = rsrc_acquire(fd);
 %sint b = rsrc_acquire(fd);    # -- compile error: fd is already a resource
 ```
@@ -306,8 +306,9 @@ release after it will run. The resource's cell keeps its state across the
 `yield`.
 
 The state is a container, and follows the rules of
-[containers](#arrays-and-structs). It ends where the coroutine's name
-does, at the end of the scope that declares it. Every resource it may
+[containers](#arrays-and-structs). It is a
+[variable](procedure.md#where-the-state-lives), so it ends where that
+variable does, at the end of the scope that declares it. Every resource it may
 still hold there must be `.auto_rel`, which releases it if it is held.
 Otherwise it is a compile error, unless the compiler can see that the
 coroutine has finished.
@@ -320,6 +321,9 @@ proc reader as coroutine () sint {
     }
     sclose(f);
 }
+
+reader r;    # -- the state: f lives in it
+r();
 ```
 
 ### Arrays and structs
@@ -698,8 +702,8 @@ them: `!(.from={a, b})`.
 ```hen
 proc pick as (^[? sint] list, bool c) ^sint {
     if c then return ptr_offset(list, 0);
-    return c_global_item();          # -- a foreign procedure: tied to what?
-}                                    # -- compile error: write !(.from=list) or !(.from=_)
+    return c_global_item();          # -- a foreign procedure with no .from: tied to nothing
+}                                    # -- fine: filled in as !(.from=list)
 ```
 
 The same rule holds for [pointers](pointer.md#pointers-to-local-variables).
@@ -726,7 +730,7 @@ proc pass as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
 
 `yield` hands one back the same way. A coroutine that keeps a share in its
 state across a `yield` is held to the same rule: its state lives
-[where its name is declared](procedure.md#where-the-state-lives), and
+[where its variable is declared](procedure.md#where-the-state-lives), and
 that must be no higher than the owner. Until that state ends, the owner
 stays shared:
 
@@ -739,15 +743,15 @@ proc demo as () {
         return 0;
     }
 
-    walk(rsrc_share_ro(l));    # -- fine: walk's state lives here, as l does
-    mem.free(l);               # -- l released: walk's share ends
-    walk(rsrc_share_ro(l));    # -- compile error: l is used after it was released
+    walk w;                    # -- the state lives here, as l does
+    w(rsrc_share_ro(l));       # -- fine
+    mem.free(l);               # -- l released: the share in w ends
+    w(rsrc_share_ro(l));       # -- compile error: l is used after it was released
 }
 ```
 
-A coroutine declared at the top of a module has global state, which
-outlives any local owner: holding a share across its `yield` is a compile
-error.
+A state declared at the top of a module is global, and outlives any local
+owner: holding a share across a `yield` there is a compile error.
 
 A [foreign procedure](#foreign-procedures) has no body to read. Its
 `!(.from)` is written, and taken on trust:
@@ -757,7 +761,10 @@ A [foreign procedure](#foreign-procedures) has no body to read. Its
 # import label "first_item": proc first as (Raw<^[4 sint]> a) Raw<^sint> !(.from=a);
 ```
 
-Without it, the result of a foreign procedure depends on nothing.
+Without it, the result of a foreign procedure depends on nothing, for
+now: it is taken as `!(.from=_)`, and returning it is not an error. So
+`c_alloc(64)`, imported from C's `malloc` with no `.from`, can be
+returned freely.
 
 ### Growing a resource
 

@@ -48,7 +48,15 @@ struct and a struct it [inherits](struct.md#inheriting-a-struct) from.
 ```hen
 Dim d;
 Pos p = Pos(d);         # -- the Pos members of d
+Dim e = Dim(p);         # -- the other way: the members Pos lacks are 0
 ```
+
+Two structs are related when one [inherits](struct.md#inheriting-a-struct)
+the other, directly or through others. Members with the same names do not
+make two structs related. Converting to the base takes its members by
+name. Converting to a struct that inherits the source leaves the members
+the source lacks at `0`. Neither way happens by itself: write `Pos(d)` or
+`cast(d)`.
 
 Braces are different: they list a value's parts, and convert nothing:
 
@@ -69,6 +77,44 @@ with no check.
 s032 big = 300;
 s008 a = s008(big);              # -- aborts: 300 does not fit
 s008 b = @(.reduce) s008(big);   # -- keeps the low 8 bits: 44
+```
+
+### Between primitive types
+
+Some conversions between [primitive types](primitive_types.md) happen by
+themselves. They are the ones that cannot lose a value. Every other one
+needs `T( )` or `cast`.
+
+| From | To | By itself? |
+|------|----|------------|
+| an integer | a larger integer of the same sign | yes |
+| an unsigned integer | a larger signed integer | yes |
+| an integer | a real | yes |
+| a real | a larger real | yes |
+| a number written without a type, such as `5` | any number type its value fits | yes |
+| `0` or `1` | a bool | yes |
+| a bool | an integer | yes: `true` is `1`, `false` is `0` |
+| an integer | a smaller integer, or one of the other sign | no: [checked](#narrowing-is-checked) |
+| a real | an integer, or a smaller real | no: checked |
+| any other integer | a bool | no: `true` when it is not `0` |
+| a real | a bool | never: compare it, `r != 0.0` |
+| data | a number, or a number to data | no |
+| data | a real, or a real to data | only with [`.bits`](#keeping-the-bits-bits) |
+
+[Mixing number types](operator.md#mixing-number-types) in an operation
+follows the same rules.
+
+**Data and numbers.** [Raw data](primitive_types.md#raw-data) has no
+meaning of its own, so it never mixes with numbers by itself. A cast reads
+data as the unsigned number of its width: a `d008` becomes a number from
+`0` to `255`. A number cast to data is converted, checked, to the data's
+width first, keeping its sign, and then its bits are kept.
+
+```hen
+d008 c = 0c"A";
+u008 n = cast(c);      # -- 65
+d008 m = cast(-1);     # -- the bits of an s008 -1: 0xFF
+s032 bad = c;          # -- compile error: data is not a number
 ```
 
 ## cast
@@ -211,8 +257,3 @@ The sizes must match: `[4 u008]` for an `s032`, or it is a compile error.
   `coroutine ( )`.
 :::
 
-:::{admonition} To be written
-:class: todo
-
-- Casts between primitive types, and which are automatic.
-:::

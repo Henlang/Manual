@@ -55,7 +55,7 @@ if typeof(v) is Value.real then print_real(v.r);
 which typeof(v)
 when is Value.sint then print_int(v.i);
 when is Value.real then print_real(v.r);
-when is Value.bool then print_int(if v.b then 1 else 0);
+when is Value.bool then print_int(if v.b then set 1 else set 0);
 when is Value.void then;                 # -- no member yet
 ;
 ```

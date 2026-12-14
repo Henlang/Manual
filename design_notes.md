@@ -16,11 +16,16 @@ earlier spellings.
   procedure is `@(.thread)` and `@(.seal)`; resources go in through thread
   shares; nothing is promised yet. Safety is future work. See
   [Threads](procedure.md#threads).
-- **The standard library.** Worked out with the compiler, not in this
-  manual.
-- **A grammar.** Before writing the compiler, write the grammar down
-  (EBNF or similar). It shows the ambiguities that prose hides, such as
-  `<` and `>` in templates and where a `which` ends.
+- **The standard library.** A project of its own, apart from the compiler
+  and this manual. Until it exists, programs use C libraries.
+- **Importing C headers.** The compiler will read C headers directly, as
+  Zig does. The manual has no syntax for it yet: to be written first.
+- **`.nullterm`.** New (2026-12-14): marks data that ends in a `0`, filled
+  in for `"text\0"` and `"text" 0`, and checked on C imports that take a
+  string. The name is a placeholder until confirmed. See
+  [Marking a terminated string](foreign.md#marking-a-terminated-string-nullterm).
+- **Atomics.** `@(.atomic)` is not handled yet; it comes with threads,
+  memory ordering and compare-and-swap.
 
 ## Changes
 
@@ -128,3 +133,7 @@ current language.
 | `Anything`, type ids, `--project` | scrapped: [tagged unions](union.md#tagged-by-default) |
 | "Macro Automations" page | Procedure Automations |
 | `macro.md`, `void.md`, `range.md`, `complex_types.md` pages | Compile-Time Code, Primitive Types, Loops and Ranges, Structs |
+| a coroutine called by its name, its state kept beside the name | a state variable: `foo f; f();` |
+| format strings while running | made while compiling only; print run-time values with a procedure |
+| `if c then a else b` as a value | `if c then set a else set b` |
+| `0c` with the first character in the lowest byte | the highest byte (big-endian); `@(.LEnd)` for the other |

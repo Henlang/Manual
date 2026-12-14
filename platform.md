@@ -118,6 +118,7 @@ Instead of writing every option on the command line, list them in a
 ```
 
 `--owner` and `--project` [name the project](module.md#naming-a-project).
+`--module-path` adds a folder to [search for modules](module.md#finding-a-module).
 
 `--define` gives the code a constant of your own, for choosing code while
 compiling. With no value it is `true`:

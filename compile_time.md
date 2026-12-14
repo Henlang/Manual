@@ -58,6 +58,11 @@ offsetof(Bar.list.[5]);    # -- element 5 of the member list
 offsetof(Dim.Pos.x);       # -- x, through the inherited Pos
 ```
 
+`offsetof` is worked out while compiling and gives a `u064`, in bytes.
+An element's index must be known while compiling, and inside the array.
+A bit field that does not start on a byte has no byte offset: asking for
+one is a compile error.
+
 `offsetof` gives a number. [`ptr_offset`](pointer.md#pointer-arithmetic)
 gives a pointer.
 

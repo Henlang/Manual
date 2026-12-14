@@ -178,9 +178,43 @@ real r = 7;
 ^sint pi = ptrof(i);
 ^real pr = ptrof(r);
 
-pi^ = pr^;    # -- allowed: a real value can be converted to an integer value
-pi = pr;      # -- compiler error: the address of a real given to a pointer
-              # -- that expects an integer
+pi^ = pr^;          # -- compile error: a real into an integer needs a cast
+pi^ = cast(pr^);    # -- fine: the value is converted, checked
+pi = pr;            # -- compiler error: the address of a real given to a pointer
+                    # -- that expects an integer
+```
+
+Following a pointer gives a plain value, so the usual
+[conversion rules](cast.md#between-primitive-types) apply to it.
+
+## Elements and members through a pointer
+
+A `^` follows the pointer first. An index or a member name then works on
+the value it reaches:
+
+```hen
+[5 sint] a;
+^[5 sint] px = ptrof(a);
+px^[2] = 10;          # -- the third element of a
+px[2] = 10;           # -- compile error: px is a pointer, not an array
+
+type Book as struct { sint pages; };
+Book b;
+^Book pb = ptrof(b);
+pb^.pages = 300;      # -- the member of b
+pb.pages = 300;       # -- compile error: pb is a pointer, not a struct
+```
+
+To leave the `^` out, use [automatic dereference](#automatic-dereference):
+`^Book pb^` is read as `pb.pages`.
+
+`ptrof` takes the address of a member or an element as it does of a
+variable:
+
+```hen
+^sint pp = ptrof(b.pages);       # -- points at the member of b
+^sint pq = ptrof(pb^.pages);     # -- the same member, through pb
+^sint pe = ptrof(a[2]);          # -- points at one element
 ```
 
 ## Pointing at a value
@@ -404,12 +438,12 @@ it, and a mark is needed only without the first:
   keeps track of the answer.
 
 ```hen
-# import label "getenv": proc getenv as (@(.ro) Raw<^[data]> name) @(.ro) Raw<^[data]>;
+# import label "getenv": proc getenv as (@(.ro, .nullterm) Raw<^[data]> name) @(.ro) Raw<^[data]>;
 # import label "malloc": proc c_alloc as (u064 n) Raw<^void> !(.nullcheck);
 
 ^void m = c_alloc(64);       # -- checked: aborts if null
 
-@(.ro) ^[data] home = getenv("HOME");
+@(.ro) ^[data] home = getenv(@(.direct) ptrof("HOME" 0));
 home^[0];                    # -- compile error: home is unknown
 
 if home == 0 {
@@ -670,13 +704,4 @@ Raw<^sint> y;          # -- exactly a C pointer
 - [Resources and Ownership](resources.md) for pointers that own memory.
 - [Static Arrays](array.md)
 - [Attributes](attribute.md) for `.direct`.
-:::
-
-:::{admonition} To be written
-:class: todo
-
-- What a pointer holds before it is given an address.
-- Indexing through a pointer to an array: `px^[2]`, or `px[2]` as in C.
-- Struct members through a pointer: `pb^.name`, or `pb.name`.
-- Pointers to struct members.
 :::

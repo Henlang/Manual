@@ -146,16 +146,24 @@ needs to know how to tell two values apart, so the enum must give a
 **match procedure** with `# .match`.
 
 ```hen
-# import module "string" as string;
-
 type Book as struct {
     [20 data] name;
     sint id;
 };
 
+# -- ! Whether two names match exactly: the same length, the same bytes.
+# -- ! Each array carries its own length, so none is passed apart.
+proc compare as @(.pure) ([? data] a, [? data] b) bool {
+    if countof(a) != countof(b) then return false;
+    for 0..<countof(a) -> u064 i {
+        if a[i] != b[i] then return false;
+    }
+    return true;
+}
+
 type BookType as enum Book {
     # .match @(.pure) (Book, Book) bool {
-        return string.compare($1.name, $2.name);
+        return compare($1.name, $2.name);
     }
 
     ALFRED = {"alfred", 1},

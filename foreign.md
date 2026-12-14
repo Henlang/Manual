@@ -18,10 +18,10 @@ conversion:
 | `s008`, `s016`, `s032`, `s064` | `int8_t`, `int16_t`, `int32_t`, `int64_t` |
 | `u008`, `u016`, `u032`, `u064` | `uint8_t`, `uint16_t`, `uint32_t`, `uint64_t` |
 | `r032`, `r064` | `float`, `double` |
-| `^T` | `T *` |
-| `@(.ro) ^T` | `const T *` |
-| `^[data]` | `char *` |
-| `^void` | `void *` |
+| `Raw<^T>` | `T *` |
+| `@(.ro) Raw<^T>` | `const T *` |
+| `Raw<^[data]>` | `char *` |
+| `Raw<^void>` | `void *` |
 | `struct` | `struct`, laid out the same by default |
 | `@(.untag) union` | `union` |
 | `enum s032` | an `enum`, or an `int` of named values |
@@ -31,6 +31,79 @@ conversion:
 `sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
 they follow the platform, as `int` does. For a C library, use the sized
 type that matches the C declaration.
+
+### Pointers need the C layout
+
+A Hen pointer is [high-level](high_level_types.md). A pointer to an array
+whose length the type does not give, such as `^[? data]`, carries that
+length beside the address: it is two words, a pointer and a length, not
+C's one. Write a pointer that crosses to C with
+[`Raw`](high_level_types.md#raw-the-c-layout), which is exactly C's
+address. Its length is not kept, so nothing is checked through it while
+running.
+
+### Strings need a terminating zero
+
+Hen strings are not terminated by a `0`. A string keeps its length in its
+[hidden cell](high_level_types.md#the-hidden-cell), so it needs no
+terminator, and the compiler never adds one
+([Strings in arrays](array.md#strings-in-arrays)). C finds the end of a
+string by its `0`, so a string passed to C must end in one. There are two
+ways to write it, and both are fine:
+
+| Written | Holds |
+|---------|-------|
+| `"hey" 0` | the text, then a terminating `0`: Hen's shortcut |
+| `"hey\0"` | the text, with `\0` written as its last byte |
+| `"hey\0you"` | **not** terminated: the `0` is in the middle, and `you` follows it |
+
+The compiler sees both of the first two, and marks the string
+[`@(.nullterm)`](#marking-a-terminated-string-nullterm) wherever it is
+written. Only a `0` at the very end counts.
+
+A C procedure takes a **pointer**, so the string is passed through
+`ptrof`, or `@(.direct) ptrof` to point straight into the binary:
+
+```hen
+puts(ptrof("hello" 0));               # -- fine: a pointer to a copy on the stack
+puts(@(.direct) ptrof("hello" 0));    # -- fine: a pointer into the binary
+puts(@(.direct) ptrof("hello\0"));    # -- fine: the same, with \0 written in
+
+[data] greeting = "hello" 0;          # -- the text, then a terminating 0
+puts(ptrof(greeting));                # -- fine
+
+puts("hello");                        # -- compile error: an array, not a pointer
+puts(ptrof("hello"));                 # -- compile error: no terminating 0
+puts(ptrof("hello\0you"));            # -- compile error: the 0 is not at the end
+```
+
+`puts("hello")` gives `puts` an array, an `@(.ro) [? data]` holding the
+text and its length, where C wants a pointer. A string never becomes a
+pointer by itself: write `ptrof`.
+
+The `0` is only for C. Add it where a string crosses to a C procedure
+that expects one, and nowhere else.
+
+### Marking a terminated string: .nullterm
+
+`@(.nullterm)` says that the data ends in a `0`, and that the `0` is part
+of it. The compiler fills it in for `"text" 0` and for a string whose
+last byte is `\0`, wherever they are written, and `ptrof` keeps it. A
+`\0` anywhere else in a string does not make it terminated.
+
+On a C import, write it on each parameter that takes a C string, beside
+`Raw`. The compiler then checks every call: a pointer to data that is not
+`.nullterm` is a compile error, so C never reads on past the end.
+
+```hen
+# import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[data]> text) s032;
+```
+
+:::{admonition} Design note
+:class: design
+
+`.nullterm` is new. The name is a placeholder until it is confirmed.
+:::
 
 ## Importing a C procedure
 
@@ -44,16 +117,16 @@ The simplest import is the C declaration, written in Hen:
 
 ```hen
 # import label "abs": proc abs as (s032 n) s032;
-# import label "puts": proc puts as (@(.ro) Raw<^[data]> text) s032;
+# import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[data]> text) s032;
 
 s032 a = abs(-5);                      # -- 5
-puts(@(.direct) ptrof("hello"));
+puts(@(.direct) ptrof("hello\0"));
 ```
 
 The name in Hen does not have to be the C name:
 
 ```hen
-# import label "strlen": proc c_length as (@(.ro) Raw<^[data]> text) u064;
+# import label "strlen": proc c_length as (@(.ro, .nullterm) Raw<^[data]> text) u064;
 ```
 
 The library can be named with `from`:
@@ -65,10 +138,15 @@ The library can be named with `from`:
 `printf` and the other procedures with `...` take a [`Varg`](procedure.md#variable-arguments):
 
 ```hen
-# import label "printf": proc printf as (@(.ro) Raw<^[data]> format, Varg) s032;
+# import label "printf": proc printf as (@(.ro, .nullterm) Raw<^[data]> format, Varg) s032;
 
-printf(@(.direct) ptrof("%d items\n"), s032(3));
+printf(@(.direct) ptrof("%d items\n\0"), s032(3));
 ```
+
+The values after the named ones are passed as C passes them to `...`: a
+real smaller than `r064` becomes an `r064`, and an integer, bool or data
+smaller than 32 bits becomes an `s032` or a `u032`. A
+[resource](resources.md) cannot be passed in a `Varg`.
 
 :::{warning}
 The compiler cannot see into C. The declaration is what it believes, so it
@@ -228,9 +306,9 @@ Keep such a function plain, and wrap it in a small Hen procedure that
 checks the result:
 
 ```hen
-# import label "open": proc os_open as (@(.ro) Raw<^[data]> path, s032 flags) s032;
+# import label "open": proc os_open as (@(.ro, .nullterm) Raw<^[data]> path, s032 flags) s032;
 
-proc fopen as (@(.ro) ^[data] path) @(.rel_proc=sclose) %s032 &Error {
+proc fopen as (@(.ro, .nullterm) ^[data] path) @(.rel_proc=sclose) %s032 &Error {
     s032 fd = os_open(path, 0);
     if fd < 0 then return Error{fd};
     return rsrc_acquire(fd);    # -- a resource only once it is real
@@ -335,7 +413,7 @@ return code is what C code expects. Write one:
 ```hen
 proc save as (@(.ro) ^[data] path) &Error { ... }
 
-proc save_c as (@(.ro) Raw<^[data]> path) s032 {
+proc save_c as (@(.ro, .nullterm) Raw<^[data]> path) s032 {
     save(path) try(Error e) { return e.code; };
     return 0;
 }

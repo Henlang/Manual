@@ -171,6 +171,6 @@ A quick reference to every reserved word and symbol in this manual.
 | `_` as a member | unnamed member, or skip when destructuring | [Destructuring](destructuring.md) |
 | `var { }` `var ${ }` | destructuring, by order and by name | [Destructuring](destructuring.md) |
 | `` `+` `` | code string | [Literals](literal.md#code-strings) |
-| `"text" 0` | room for a terminating zero | [Static Arrays](array.md#strings-in-arrays) |
+| `"text" 0` | a terminating zero, marked `.nullterm` | [Static Arrays](array.md#strings-in-arrays) |
 | `?` in array brackets | length unknown | [Pointers](pointer.md#arrays-of-unknown-length) |
 | `5e10` | real with an exponent | [Literals](literal.md#exponents) |

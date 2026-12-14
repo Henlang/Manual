@@ -182,13 +182,15 @@ proc worker as coroutine (@(.share_rw) %Log log, sint id) sint {
 }
 
 @(.auto_rel) %Log log = log_open();
-worker(rsrc_share_rw(log), 1);
-worker(rsrc_share_rw(log), 2);             # -- two shares in one thread: aliases
+worker a;
+worker b;
+a(rsrc_share_rw(log), 1);
+b(rsrc_share_rw(log), 2);                  # -- two shares in one thread: aliases
 ```
 
 Parameters are passed in fresh on every call, so the coroutine keeps no
-share across the `yield`: the second call resumes with its own share and
-`id` 2 (F36). In one thread the shares never write at the same moment.
+share across the `yield`: each state starts with the share its call
+brings, and a later call resumes with its own (F36). In one thread the shares never write at the same moment.
 
 **Holds.** On real threads, the logger would be handed over with
 `rsrc_share_rw_thread` ([Threads](../procedure.md#threads)).

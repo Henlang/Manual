@@ -215,6 +215,20 @@ proc foo as (sint, real, data) bool {
 Parameters count from `1`. The return value is `0`.
 :::
 
+`$0` and `$-1` are variables of the procedure, and start at zero.
+Writing `$-1`, whole or one of its members, makes the procedure fail on
+that path: the end of the body, or a bare `return;`, then returns the
+error. `return v;` and `return Error{...};` say which themselves.
+
+```hen
+proc parse as (@(.ro) ^[? data] text) sint &Error {
+    if countof(text^) == 0 then $-1.code = 4;    # -- fails on this path
+    else then $0 = 1;
+}
+```
+
+`$-1` in a procedure that returns no error is a compile error.
+
 ### Named return value
 
 The return value can have a name. The code then uses it like a variable.
@@ -294,8 +308,12 @@ proc b as () {
 The same check covers [`loop` and `goto`](loop.md#loops-that-never-end).
 
 A possible endless call chain is a **warning**, since the compiler
-cannot always be sure. A chain with no condition at all, and a procedure
-marked [`@(.noreturn)`](#procedures-that-never-return), are not reported.
+cannot always be sure. A chain with no condition at all, as above, is
+reported too: each call is made on every way through its procedure, so
+nothing can stop it. A procedure that calls itself with an argument that
+changes, as ordinary recursion does, is not reported, and neither is a
+procedure marked [`@(.noreturn)`](#procedures-that-never-return).
+
 ## Nested procedures
 
 A procedure can be declared inside another procedure. Its name belongs to
@@ -411,6 +429,18 @@ defer sclose(f);
 consume(f);        # -- compile error: the deferred sclose(f) would use a dead f
 ```
 
+A resource that may or may not be held at the exit is a compile error
+too. Say what to do in the deferred statement itself:
+
+```hen
+defer if rsrc_active(x) then sclose(x);
+```
+
+At each exit, the deferred statements run first. Then the resources of the
+scopes being left are settled: an [`.auto_rel`](resources.md) resource is
+released after the deferred statements, and one still held is a compile
+error. A deferred release therefore counts as releasing the resource.
+
 When several calls are deferred, they run in **reverse** order: the last
 one deferred runs first. What is set up later usually depends on what was
 set up earlier, so it is undone first.
@@ -440,6 +470,15 @@ proc foo as () {
         if done then break outer;
     }
 }
+```
+
+The label is a name followed by a **space**. A name followed straight by
+`(` is a call:
+
+```hen
+defer sclose(f);       # -- defers the call sclose(f)
+defer check close();   # -- check is a label: close() runs at its end
+defer sclose (f);      # -- sclose is read as a label, and (f) as the statement
 ```
 
 On a loop, the deferred call runs **once**, when the loop ends, never at the
@@ -478,7 +517,9 @@ proc<()> handler = tidy;    # -- = : the variable can change later
 handler();
 ```
 
-Calling a `proc` variable that may hold no procedure is a compile error.
+A `proc` variable that was never given a procedure is null, as every
+variable starts at zero. Calling a `proc` variable that may hold no
+procedure is a compile error.
 The compiler must see it given a procedure on every path before the
 call: it never reaches the running program.
 
@@ -664,6 +705,10 @@ value and saves the procedure's state. The next call carries on from just
 after that `yield`. A `return` hands back its value and resets the state,
 so the call after it starts from the top again.
 
+The state is kept in a **variable**. The coroutine's name is its type: a
+variable of that type holds one state, and calling the variable runs the
+coroutine on it.
+
 ```hen
 proc count as coroutine (sint a, sint b) sint {
     yield 1;
@@ -671,6 +716,10 @@ proc count as coroutine (sint a, sint b) sint {
     yield 3;
     return 4;
 }
+
+count c;          # -- a state, empty: the next call starts at the top
+c(5, 6);          # -- 1
+c(5, 6);          # -- 2
 ```
 
 | Call | Gives | Then |
@@ -682,7 +731,7 @@ proc count as coroutine (sint a, sint b) sint {
 | 5th | `1` | starts again |
 
 Only the state inside is kept. The parameters are passed in fresh on
-every call: `count(5, 6)` then `count(7, 8)` resumes with `a` as 7.
+every call: `c(5, 6)` then `c(7, 8)` resumes with `a` as 7.
 
 A coroutine cannot be `@(.seal)`.
 
@@ -713,28 +762,40 @@ called from several threads. See [Threads](#threads).
 
 ### Where the state lives
 
-The name of a coroutine holds the procedure's address, like any other
-`proc`. The compiler keeps the state in hidden variables that go with that
-name, so the state lives **where the name is declared**.
+The state lives **where its variable is**, like any other variable. It
+holds only what the coroutine needs after a `yield`: where it waits, and
+the values it reads after waking up.
 
-| `proc foo as coroutine () {};` declared | Its state is |
-|------------------------------------------|--------------|
+| `foo f;` declared | The state is |
+|-------------------|--------------|
 | at the top of a module | global: one state, shared by every caller |
 | inside a procedure | local to that call of the procedure |
+| in memory a pointer leads to | wherever that memory is |
 
-### Copying a coroutine
+The coroutine itself is never called by its name: `foo();` is a compile
+error, since it names no state.
 
-To get the same logic with a separate state, bind a new name to it. You do
-not rewrite the code.
+A state is never given a value. `foo g = f;` and `f = g;` are compile
+errors: a state is not copied.
+
+### More than one state
+
+To run the same logic on a separate state, declare another variable. You
+do not rewrite the code.
 
 ```hen
 proc foo as coroutine () sint { yield 1; yield 2; return 3; };
-proc bar as foo;    # -- bar gets a copy of the state, not foo's own
 
-foo();    # -- 1
-foo();    # -- 2
-bar();    # -- 1: bar has its own state
+foo f;
+foo g;
+
+f();    # -- 1
+f();    # -- 2
+g();    # -- 1: g has its own state
 ```
+
+`proc bar as foo;` gives the same coroutine a second name: `bar h;` is a
+state of the same coroutine, as `foo h;` would be.
 
 ## Threads
 
@@ -772,10 +833,11 @@ Some forms make the kind of a value explicit. They work like a
 ```hen
 proc (() {});                    # -- this is a procedure
 proc (coroutine () {});          # -- this is a procedure, and a coroutine
-proc bar as coroutine (foo);     # -- foo is a coroutine: its state is copied too
+proc bar as coroutine (foo);     # -- foo is a coroutine: bar is another name for it
 ```
 
-The last line says outright what `proc bar as foo;` does under the hood.
+The last line says outright what `proc bar as foo;` does when `foo` is a
+coroutine.
 
 :::{seealso}
 - [Error Handling](error_handling.md) for `&Error` and `try`.
@@ -785,12 +847,4 @@ The last line says outright what `proc bar as foo;` does under the hood.
 - [Loops](loop.md#labels) for labels.
 - [Compile-Time Code](compile_time.md#running-a-procedure-run) for running a
   procedure at compile time.
-:::
-
-:::{admonition} To be written
-:class: todo
-
-- Calling a procedure pointer that was never given a procedure.
-- Whether parameters can be changed inside the procedure, and whether that
-  changes the caller's value.
 :::

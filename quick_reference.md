@@ -142,7 +142,7 @@ proc sum as (sint a, sint b) sint {
 proc zero as () sint then return 0;           # -- single statement
 proc twice as (sint) sint { $0 = $1 * 2; }    # -- $1 first parameter, $0 return
 
-sint x = sum(3, 4);
+sint x = # run sum(3, 4);    # -- at the top of a module: run while compiling
 ```
 
 | Kind | Written as | Rule |

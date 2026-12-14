@@ -20,7 +20,7 @@ proc total as (@(.share_ro) %^[64 u008] p) u064 {
 proc main as () s032 {
     %^[64 u008] a = filled(7);
     %^[64 u008] b = rsrc_share_ro(a);          # -- a second name, but only a owns it
-    io.print(\f"total: {total(b)}");     # -- b is already a share
+    io.print("total: "); io.print_u064(total(b));     # -- b is already a share
 
     if total(rsrc_share_ro(a)) == 0 {          # -- shared for the call
         mem.free(a);                        # -- every way out must release a

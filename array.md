@@ -132,6 +132,10 @@ outer index.
 y[2][5] = 0c"A";     # -- the 6th data of the 3rd array
 ```
 
+Each index reaches one level down: `y[2]` is the third array, a
+`[20 data]`, and `[5]` is an element of it. Each index is checked against
+its own array's length.
+
 ## Strings in arrays
 
 A string copied into an array does **not** bring a null terminator with it,
@@ -141,10 +145,16 @@ and the array does not make room for one.
 |------------|-------------|
 | `[data] s = "Hello World";` | 11 bytes: the text only |
 | `[data] s = "Hello World\0";` | 12 bytes: the `\0` is part of the string |
-| `[data] s = "Hello World" 0;` | 12 bytes: the text, then room for a terminating `0` |
+| `[data] s = "Hello World" 0;` | 12 bytes: the text, then a terminating `0` |
 
 The last form is Hen's way of asking for a terminator without writing it
 into the string. Only `0` can follow a string.
+
+The last two are marked
+[`@(.nullterm)`](foreign.md#marking-a-terminated-string-nullterm): the
+data ends in a `0`. A C procedure that takes a string asks for it.
+`"text" 0` works wherever a string does, `ptrof("text" 0)` too. A `\0`
+counts only as the last byte: `"hey\0you"` is not terminated.
 
 :::{tip}
 Add the terminator when the text goes to C code, or anywhere the length may
@@ -231,10 +241,4 @@ proc get as (Raw<^u064> n) Raw<^[? sint]> {
 - [Pointers](pointer.md) for pointing at an array.
 - [Ranges](loop.md#ranges)
 - [Variables](variable.md#uninitialized-variables) for `void{_}`.
-:::
-
-:::{admonition} To be written
-:class: todo
-
-- Reaching an element of an array of arrays (`y[2][5]`).
 :::

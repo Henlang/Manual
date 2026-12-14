@@ -141,6 +141,30 @@ Everything in a module is **private** unless it is exported. The one
 exception: when an exported label depends on something, such as a type in
 its signature, that is exported with it.
 
+## Finding a module
+
+The text after `# import module` says where the module is:
+
+| Written | Looked for |
+|---------|------------|
+| a path: `"./math"`, `"drivers/uart"`, `"math.hen"` | relative to the folder of the file that imports it |
+| a bare name: `"math"` | in the search paths only, in order |
+
+The search paths are the folders given with `--module-path`, in the order
+given, then the library folder that comes with the compiler. A file next
+to the importing one is **not** found by its bare name: write
+`"./math.hen"`. So a local file never hides a library module of the same
+name by accident.
+
+```text
+--module-path libs
+```
+
+A module is named by its path from the folder it was found in:
+`libs/util.hen`, found through `--module-path libs`, is `util`. The same
+file imported twice is one module, loaded once. A module that is not found
+is a compile error at the import.
+
 :::{note}
 `# import module` is one of the `# import` family of
 [compiler instructions](compiler_instructions.md#import). The others bring in
@@ -151,7 +175,6 @@ a source file, data, a file's contents, or a label from another binary.
 :class: todo
 
 - How a module is written.
-- Where the compiler looks for a module named by name only.
 :::
 
 :::{seealso}

@@ -56,7 +56,7 @@ if q == 0 {               # -- 0 is null
 ^sint p;
 p^ = 5;                         # -- compile error: p is null
 
-@(.ro) ^[data] home = getenv("HOME");
+@(.ro) ^[data] home = getenv(@(.direct) ptrof("HOME" 0));
 home^[0];                       # -- compile error: unknown
 
 if home == 0 { ptr_isnull(home); return; }

@@ -34,7 +34,7 @@ proc counter_size as (Counter c) u064 { return c.count; }
 
 # -- ! One name for several procedures. The call picks by type.
 proc show_text as (@(.ro) ^[data] text) { io.print(text); }
-proc show_count as (u064 n) { io.print(\f"{n}"); }
+proc show_count as (u064 n) { io.print_u064(n); }
 
 # macro procedure show { show_text, show_count };
 # macro procedure size { buffer_size, counter_size };

@@ -1,18 +1,18 @@
 # import module "io" as io;
 
-# import label "os_open": proc os_open as (@(.ro) Raw<^[data]> path) s032;
-# import label "os_write": proc os_write as (s032 fd, @(.ro) Raw<^[data]> text) s032;
+# import label "os_open": proc os_open as (@(.ro, .nullterm) Raw<^[data]> path) s032;
+# import label "os_write": proc os_write as (s032 fd, @(.ro, .nullterm) Raw<^[data]> text) s032;
 # import label "os_close": proc os_close as (s032 fd) s032;
 
 # -- ! Opens a file for writing. The caller owns it.
-proc fopen as (@(.ro) ^[data] path) @(.rel_proc=fclose) %s032 &Error {
+proc fopen as (@(.ro, .nullterm) ^[data] path) @(.rel_proc=fclose) %s032 &Error {
     s032 fd = os_open(path);
     if fd < 0 then return Error{fd};
     return rsrc_acquire(fd);
 }
 
 # -- ! Writes text. Shares the file, since writing changes it.
-proc fwrite as (@(.share_rw) %s032 f, @(.ro) ^[data] text) &Error {
+proc fwrite as (@(.share_rw) %s032 f, @(.ro, .nullterm) ^[data] text) &Error {
     if os_write(f, text) < 0 then return Error{-1};
 }
 
@@ -24,8 +24,8 @@ proc fclose as (%s032 f) &Error {
 }
 
 # -- ! Writes a short report.
-proc save as (@(.ro) ^[data] path, @(.ro) ^[data] header,
-              @(.ro) ^[data] body) &Error {
+proc save as (@(.ro, .nullterm) ^[data] path, @(.ro, .nullterm) ^[data] header,
+              @(.ro, .nullterm) ^[data] body) &Error {
     %s032 f = fopen(path) try(Error e) { return e; };
 
     fwrite(rsrc_share_rw(f), header) try(Error e) {
@@ -42,9 +42,9 @@ proc save as (@(.ro) ^[data] path, @(.ro) ^[data] header,
 }
 
 proc main as () s032 {
-    save(@(.direct) ptrof("report.txt"),
-         @(.direct) ptrof("Report\n"),
-         @(.direct) ptrof("all good\n")) try(Error e) {
+    save(@(.direct) ptrof("report.txt\0"),         # -- C needs the terminating 0
+         @(.direct) ptrof("Report\n\0"),
+         @(.direct) ptrof("all good\n\0")) try(Error e) {
         io.print("could not save the report");
         return 1;
     };

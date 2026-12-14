@@ -14,7 +14,11 @@ proc add as (sint a, sint b) sint { return a + b; }
 ```
 
 A test has a name and a block. It sees everything in its module, private
-labels too.
+labels too. A test stands at the top of a module, beside the code it
+tests: a `# test` inside a procedure is a compile error.
+
+The name is only text. `# test "add"` does not name the procedure `add`,
+and a test may share its name with anything.
 
 Tests are never part of the program. The compiler takes them out of the
 source and builds them as a separate unit, named after the file they came

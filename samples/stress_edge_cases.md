@@ -91,7 +91,7 @@ proc walk as coroutine (@(.share_rw) %^[? sint] list) sint {
 **Holds.** A parameter is passed in fresh on every call, so after the
 `yield`, `list` is the share from the new call: nothing is kept. A share
 kept in a local across a `yield` follows the scope rule: the coroutine's
-state lives where its name is declared. Declared in the owner's scope or
+state lives where its variable is declared. Declared in the owner's scope or
 below, the owner stays shared until that state ends. Declared at module level, the state is global, and
 holding a share there is a compile error
 ([What a result depends on](../resources.md#what-a-result-depends-on)).
@@ -189,12 +189,13 @@ proc demo as () {
         return 0;
     }
 
-    lines();
-    lines();
-}    # -- lines' state ends here, still holding f
+    lines l;
+    l();
+    l();
+}    # -- l ends here, still holding f
 ```
 
-The coroutine never reached `sclose(f)`. Its state is a container, and
+The coroutine never reached `sclose(f)`. Its state `l` is a container, and
 follows the container rules where it ends: each resource it may still
 hold is `.auto_rel`, or it is a compile error, unless the compiler can
 see that the coroutine has finished

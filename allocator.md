@@ -88,6 +88,10 @@ end of its scope, as if it were marked
 }    # -- buf freed first, then heap quits
 ```
 
+Only a variable declared with the call as its value takes it. Assigned to
+a variable that already exists, the result keeps that variable's own
+attributes.
+
 `.rel_proc` names a procedure of the same object, and it is called on the
 object that gave the memory. The memory is tied to that object: it
 cannot outlive it.
