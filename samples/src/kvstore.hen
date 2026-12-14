@@ -94,20 +94,20 @@ proc main as () s032 {
     @(.auto_rel) %^[? data] hello = text_of(@(.direct) ptrof("hello"));
 
     # run if declareof(LOG) {                                   # -- --define LOG in the command file
-        # code `io.print(\f"store: {strof(Store)}");`;
+        # code `io.print(ptrof(\f"store: {strof(Store)}"));`;
     }
 
     next_cmd cmds;                                             # -- the coroutine's state, empty
     label run::loop {
         Cmd c = cmds();
         which c.op
-        when PUT then store.put(c.key, {.num = bigger(c.num, 1)}) try(Error e) { io.print("full"); };
+        when PUT then store.put(c.key, {.num = bigger(c.num, 1)}) try(Error e) { io.print(ptrof("full")); };
         when GET {
             ^Value v = store.get(c.key);
             which typeof(v^)
             when is Value.sint then io.print_sint(v^.num);
             when is Value.Text then io.print(v^.text);
-            when is Value.void then io.print("none");            # -- a key never put
+            when is Value.void then io.print(ptrof("none"));            # -- a key never put
             ;                                              # -- every case named
         }
         when DEL then store.put(c.key, {.text = text_of(@(.direct) ptrof("gone"))}) try;

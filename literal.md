@@ -266,7 +266,7 @@ value, pass it to a procedure that writes it out.
 
 ```hen
 proc show as (sint n) {
-    io.print(\f"{n}");    # -- compile error: n is known only while running
+    io.print(ptrof(\f"{n}"));    # -- compile error: n is known only while running
     io.print_sint(n);     # -- fine
 }
 ```

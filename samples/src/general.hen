@@ -35,13 +35,13 @@ proc main as () s032 {
 
     for items -> Item it {
         which it.kind
-        when FRUIT { io.print(it.name); io.print(": fruit"); }
-        when TOOL { io.print(it.name); io.print(": tool"); }    # -- no fall-through
+        when FRUIT { io.print(it.name); io.print(ptrof(": fruit")); }
+        when TOOL { io.print(it.name); io.print(ptrof(": tool")); }    # -- no fall-through
         ;
     }
 
     sint average = divide(sum, 3) try 0;
 
-    io.print("total "); io.print_sint(sum); io.print(", average "); io.print_sint(average);
+    io.print(ptrof("total ")); io.print_sint(sum); io.print(ptrof(", average ")); io.print_sint(average);
     return 0;
 }

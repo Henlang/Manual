@@ -35,7 +35,7 @@ proc main as () {
         total = sum(total, i);
     }
 
-    if total > 50 then io.print("big");
+    if total > 50 then io.print(ptrof("big"));
 }
 ```
 

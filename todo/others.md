@@ -43,3 +43,17 @@ memberof(attrof(x), `.borrow`);    # -- whether x is marked .borrow
 
 `!( )` is now in the book as a [context](../attribute.md#context), with
 `.from` and `.nullcheck`. Open: what else goes in it.
+
+## Run-time templates
+
+A template is made from its source, once for each set of types, while
+compiling. A module's exported procedure cannot be a template for code
+that has only its declaration, so today it takes a pointer:
+`proc print as (@(.ro) ^[? data] text)`.
+
+A run-time template would work without the source: the call passes some
+internal state with each value, such as its type and length, and the
+procedure tracks what it was given. One compiled procedure would then
+take any array, as a template does.
+
+Open: what the state holds, how it is passed, and what it costs.

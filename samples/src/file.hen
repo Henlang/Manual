@@ -45,7 +45,7 @@ proc main as () s032 {
     save(@(.direct) ptrof("report.txt\0"),         # -- C needs the terminating 0
          @(.direct) ptrof("Report\n\0"),
          @(.direct) ptrof("all good\n\0")) try(Error e) {
-        io.print("could not save the report");
+        io.print(ptrof("could not save the report"));
         return 1;
     };
     return 0;

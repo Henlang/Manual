@@ -130,7 +130,7 @@ compiling. With no value it is `true`:
 
 ```hen
 # run if LOG {
-    # code `io.print("starting");`;
+    # code `io.print(ptrof("starting"));`;
 }
 ```
 

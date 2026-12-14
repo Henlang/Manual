@@ -54,7 +54,7 @@ assigned, so the tagged union holds no member:
 which typeof(v^)
 when is Value.sint then io.print_sint(v^.num);
 when is Value.Text then io.print(v^.text);
-when is Value.void then io.print("none");    # -- required: v may hold nothing
+when is Value.void then io.print(ptrof("none"));    # -- required: v may hold nothing
 ;
 ```
 

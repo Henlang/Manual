@@ -20,13 +20,13 @@ Braces hold any number of statements.
 sint x = math.random_sint();
 
 if x == 5 {
-    io.print("x is 5");
+    io.print(ptrof("x is 5"));
 }
 else if x == 12 {
-    io.print("x is 12");
+    io.print(ptrof("x is 12"));
 }
 else {
-    io.print("x is unknown");
+    io.print(ptrof("x is unknown"));
 }
 ```
 
@@ -41,11 +41,11 @@ else {
 sint x = math.random_sint();
 
 if x == 5 then
-    io.print("x is 5");
+    io.print(ptrof("x is 5"));
 else if x == 12 then
-    io.print("x is 12");
+    io.print(ptrof("x is 12"));
 else then
-    io.print("x is unknown");
+    io.print(ptrof("x is unknown"));
 ```
 
 It also fits on one line:

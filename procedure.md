@@ -155,6 +155,35 @@ This is different from C, where an array parameter is always passed as a
 pointer. In Hen, a pointer is always written as one.
 :::
 
+A copy needs a length known while compiling, so an array of **unknown**
+length, `[? T]`, cannot be passed by value. Either make the procedure a
+[template](template.md), so that each call gets its own procedure for
+the length it is given, or pass a pointer:
+
+```hen
+proc show as ([? data] text) {}                   # -- compile error: the length is unknown
+proc show as <@(.array) type T> (@(.ro) T text) {}    # -- fine: one show for each length
+proc show as (@(.ro) ^[? data] text) {}           # -- fine: a pointer, with its length in its cell
+
+show("hello");          # -- the template: made for a [5 data]
+show(ptrof(buf));       # -- the pointer
+```
+
+A template is made while compiling, once for each length it meets.
+Where the length is known only while the program runs, as through
+`p^` of a `^[? data]`, no instance can be made: that is a compile error,
+and the pointer form is the way.
+
+A template is made from its source, so it suits code in the same
+program. A procedure a module exports for others to call, such as
+`io.print`, takes the pointer:
+
+```hen
+proc print as (@(.ro) ^[? data] text) { ... }
+
+io.print(ptrof("done"));
+```
+
 Through a pointer, as in C, the procedure can change what the caller
 passed. Use [`.ro`](#constant-and-read-only-parameters) to stop it:
 

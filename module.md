@@ -14,7 +14,7 @@ reached through that name, with a dot.
 
 sint x = math.random_sint();
 
-io.print("done");
+io.print(ptrof("done"));
 ```
 
 ## Without a name
@@ -25,7 +25,7 @@ space as your own code, and are used without a prefix.
 ```hen
 # import module "io";
 
-print("done");
+print(ptrof("done"));
 ```
 
 :::{warning}
@@ -58,7 +58,7 @@ list:
 # import module "io" { read; } as io;
 
 io.read(buffer);
-io.print("done");    # -- compile error: print was not imported
+io.print(ptrof("done"));    # -- compile error: print was not imported
 ```
 
 Without a local name, the chosen labels join your own code's names, and

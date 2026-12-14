@@ -152,8 +152,8 @@ type Book as struct {
 };
 
 # -- ! Whether two names match exactly: the same length, the same bytes.
-# -- ! Each array carries its own length, so none is passed apart.
-proc compare as @(.pure) ([? data] a, [? data] b) bool {
+# -- ! A template, so each array keeps its length; none is passed apart.
+proc compare as @(.pure) <@(.array) type A, @(.array) type B> (A a, B b) bool {
     if countof(a) != countof(b) then return false;
     for 0..<countof(a) -> u064 i {
         if a[i] != b[i] then return false;

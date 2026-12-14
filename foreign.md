@@ -77,9 +77,9 @@ puts(ptrof("hello"));                 # -- compile error: no terminating 0
 puts(ptrof("hello\0you"));            # -- compile error: the 0 is not at the end
 ```
 
-`puts("hello")` gives `puts` an array, an `@(.ro) [? data]` holding the
-text and its length, where C wants a pointer. A string never becomes a
-pointer by itself: write `ptrof`.
+`puts("hello")` gives `puts` an array, the text and its length, where C
+wants a pointer. A string never becomes a pointer by itself: write
+`ptrof`.
 
 The `0` is only for C. Add it where a string crosses to a C procedure
 that expects one, and nowhere else.

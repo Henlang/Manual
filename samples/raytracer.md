@@ -49,9 +49,11 @@ proc between as (real lo, real hi) real { ... }       # -- in [lo, hi)
 # export label { unit; between; };
 
 # -- io
-proc print  as ([? data] text) { ... }                # -- to the standard output
-proc eprint as ([? data] text) { ... }                # -- to the standard error
-# export label { print; eprint; };
+proc print  as (@(.ro) ^[? data] text) { ... }       # -- to the standard output
+proc eprint as (@(.ro) ^[? data] text) { ... }       # -- to the standard error
+proc print_sint  as (sint n) { ... }                 # -- n in decimal
+proc eprint_sint as (sint n) { ... }
+# export label { print; eprint; print_sint; eprint_sint; };
 ```
 
 The `random` procedures are not pure: each call moves the generator on.

@@ -223,7 +223,7 @@ proc write_color as (Color c) {
     s032 r = @(.reduce) cast(256.0 * clamp(intensity, linear_to_gamma(c.x)));    # -- the fraction dropped
     s032 g = @(.reduce) cast(256.0 * clamp(intensity, linear_to_gamma(c.y)));
     s032 b = @(.reduce) cast(256.0 * clamp(intensity, linear_to_gamma(c.z)));
-    io.print_sint(r); io.print(" "); io.print_sint(g); io.print(" "); io.print_sint(b); io.print("\n");
+    io.print_sint(r); io.print(ptrof(" ")); io.print_sint(g); io.print(ptrof(" ")); io.print_sint(b); io.print(ptrof("\n"));
 }
 
 # -- The camera: an object, set up once from a View -----------------------
@@ -309,10 +309,10 @@ type View as struct {
     }
 
     # .public proc render as (@(.ro) ^World world) {
-        io.print("P3\n"); io.print_sint(width); io.print(" "); io.print_sint(height); io.print("\n255\n");
+        io.print(ptrof("P3\n")); io.print_sint(width); io.print(ptrof(" ")); io.print_sint(height); io.print(ptrof("\n255\n"));
 
         for 0..<height -> sint j {
-            io.eprint("\rScanlines remaining: "); io.eprint_sint(height - j); io.eprint(" ");
+            io.eprint(ptrof("\rScanlines remaining: ")); io.eprint_sint(height - j); io.eprint(ptrof(" "));
             for 0..<width -> sint i {
                 Color pixel = {0.0, 0.0, 0.0};
                 for 0..<samples {
@@ -321,7 +321,7 @@ type View as struct {
                 write_color(mul(sample_scale, pixel));
             }
         }
-        io.eprint("\rDone.                    \n");
+        io.eprint(ptrof("\rDone.                    \n"));
     }
 }
 

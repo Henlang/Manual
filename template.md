@@ -123,7 +123,7 @@ Several kinds combine, and a type of **any** of them is accepted:
 ```hen
 proc twice as <@(.plain) type T> (T x) Pair<T> { return {x, x}; }
 proc scale as <@(.num) type T> (T x) T { return x * 2; }
-proc first as <@(.array) type T> (T a) { ... }           # -- [4 sint], [n real], [? data], ...
+proc first as <@(.array) type T> (T a) { ... }           # -- [4 sint], [20 data], ...: a length known while compiling
 proc keep as <@(.base, .array, .res) type T> (T a) { ... }
 ```
 
