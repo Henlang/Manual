@@ -400,7 +400,7 @@ free_all(context.temp_allocator)
 :::{tab-item} Hen
 ```hen
 () {
-    var tmp = HeapArenaAllocator(4096);                # -- an object from the standard library
+    var tmp = make_arena(4096);                        # -- an allocator from the standard library
     %^[? data] s = format(rsrc_share_rw(tmp), name, id);
     # -- ...
 }    # -- tmp quits: everything from it, freed here

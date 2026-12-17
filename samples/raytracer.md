@@ -13,14 +13,14 @@ is a [resource](../resources.md), so ownership never comes up.
 ## The build
 
 ```text
-# -- raytracer.henbuild
+# -- raytracer.hencompile
 --owner=_
 --project=raytracer
 --redefine real=r064        # -- the book uses double
 ```
 
 ```console
-hen raytracer.henbuild raytracer.hen
+henc raytracer.hencompile raytracer.hen
 ./raytracer > image.ppm
 ```
 

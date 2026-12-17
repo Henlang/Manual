@@ -40,28 +40,40 @@ type byte as u008;   # -- a type name
 
 | Type | Meaning |
 |------|---------|
-| `s032`, `u008` | signed and unsigned integers, by bit width |
+| `s032`, `u008`, `s128`, `u128` | signed and unsigned integers, by bit width |
 | `b001` | boolean |
-| `r064` | real number |
+| `r064` | real number (only `r032` and `r064`) |
 | `d128` | raw data |
 | `sint`, `uint`, `real`, `bool`, `data` | platform defaults, such as `sint` = `s032` |
 | `void` | no type and no size |
 | `Error` | an error |
 | `uptr`, `%uptr` | an integer as big as a pointer; `%uptr` still owns the memory |
+| `Varg` | any number of arguments, with their count and types |
+| `Raw<Varg>` | C's `...` in a C declaration; the values without a count |
+
+Widths are 1 to 7 bits (sub-byte), or 8, 16, 32, 64 and 128 for integers
+(and `d128` for data); widths such as `u030` are not types, there is no
+`b128`, and reals have no sub-byte or 128-bit forms.
 
 ```hen
 type Pos as struct { sint x, y; };
 Pos p = {5};                  # -- too few values: y is 0
 type Mode as enum { READ, WRITE };    # -- enum sint by default
 
-type Value as union { sint i; real r; };    # -- tagged by default
+type Value as union { sint i; real r; };    # -- tagged by default (a hidden u016 tag)
 typeof(v) is Value.sint;      # -- which member it holds, read from the tag
 typeof(v) is Value.void;      # -- nothing set yet
 @(.untag) union { s032 a; s064 b; };        # -- untagged: no resources
+
+@(.untag) union { u032 word; [4 u008] bytes; } bits;
+[4 u008] parts = @(.trust) cast(bits);      # -- untagged: read a member on your word
 ```
 
-No two members of a union share a type. A tagged union may hold a
-resource.
+No two members of a union share a type. A union auto-casts to any member's
+type (member name optional); a tagged union checks the tag and aborts on a
+wrong member, while `@(.untag)` still needs `@(.trust) cast`. A tagged
+union may hold a resource. There is no `Raw<union>`: `@(.untag)` is the C
+layout.
 
 [Primitive Types](primitive_types.md) ·
 [Structs](struct.md) ·
@@ -72,8 +84,10 @@ resource.
 ```hen
 1_000_000    0xff    0b1010    0o17    0u00A9    # -- integers
 5.0    5.    5e10                               # -- reals
+true    false                                   # -- booleans (keywords)
 0c"A"                                           # -- text as numbers
 "\c[65]\c[0x42]\c[0u43]"                         # -- characters by number
+"line\nnext\t\"quoted\"\\"                      # -- escapes: \", \\, \n, \r, \t, \0
 "text"    \r"raw: no escapes"    \f"x is {x}"   # -- strings
 """block
 string"""
@@ -151,13 +165,14 @@ sint x = # run sum(3, 4);    # -- at the top of a module: run while compiling
 | seal | `@(.seal) () {}` | no globals, not even constants, unless passed in |
 | pure | `@(.pure) (sint) sint {}` | no global state; same input, same output |
 | coroutine | `coroutine () {}` | keeps its place between calls with `yield`; parameters come in fresh on every call |
-| thread | `@(.thread, .seal) () {}` | started by the platform; resources go in through thread shares |
+| thread | `@(.thread) () {}` | entry point run inside a thread started by the platform or a library (like `Runnable`); its own seal; reaches only parameters and `@(.atomic)` globals; resources go in through thread shares |
 
 ```hen
 sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
 sint z = x | clamp lo, hi | scale 0.5, $;    # -- commas; $ moves the value
 proc<(sint) bool> check = is_even;      # -- a procedure pointer
-proc show as (Varg v) { v.count; }      # -- any number of arguments; C's ...
+proc show as (Varg v) { v.count; }      # -- any number of arguments, inspected in Hen
+# import label "printf": proc printf as (Raw<Varg>) s032;    # -- C's ... in a declaration
 
 proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
 
@@ -218,7 +233,7 @@ py = 6;                 # -- x is now 6
 ```
 
 `^[? sint]` is an unknown length, `^void` is unknown memory, and
-`@(.trust) cast` tells the compiler what memory is. `^Interface` holds
+`@(.trust) cast` tells the compiler what memory is. `^Anything` holds
 any pointer with its type; the cast back is checked, and aborts if wrong.
 `ptr_offset(p, 1)` moves a pointer by one element; past the end, or
 misaligned, is an error. Nothing removes `.ro`. A pointer to a member of a
@@ -289,12 +304,7 @@ cannot fail; on a container, it releases each member with its own
 `(%)Conn`, followed member by member. Two resources swap with
 `{a, b} = {b, a};`.
 
-```hen
-ResourceHandle<^Node> h = rsrc_handle(node);    # -- names node: only compared
-```
-
-A handle names a resource, to compare; nothing is read or changed through
-it, and it ends when the owner moves or releases. A foreign signature is
+A foreign signature is
 in C's layout: a share given to a plain parameter passes the plain
 number. For a foreign procedure that may or may not release, share with
 `rsrc_share_rw_releasable(x)`, then call `rsrc_release(x)` or
@@ -323,7 +333,7 @@ layouts are written with `Raw`, and so are foreign signatures.
 # interrupt off begin;                 # -- a handler cannot run in between
 counter^.n = 0;
 # interrupt off end;
-@(.atomic) u032 ticks;                 # -- updated in one step, if the platform can
+@(.atomic) u032 ticks;                 # -- real atomic loads/stores (8/16/32/64-bit int/data)
 ```
 
 A resource shared with an `@(.interrupt)` procedure is touched only with
@@ -340,9 +350,10 @@ proc keep as <@(.base, .array, .res) type T> (T a) { ... }
 ```
 
 Only an attribute limits a placeholder, to kinds of types, such as
-`.plain`, `.num`, `.array`, `.res`, `.container` (objects included) or
-`.macro_obj`; several together accept any of them. Inside, `T is @(.res)
-type` tests the kind.
+`.plain`, `.num`, `.array`, `.arrptr`, `.res`, `.resptr`, `.container`
+(objects included), `.macro_obj`, `.proc` or `.procptr` (each optionally
+with a signature); several together accept any of them. Inside,
+`T is @(.res) type` tests the kind.
 [Templates](template.md)
 
 ## Casting
@@ -354,6 +365,7 @@ Pos m = @(.map) cast(d2);          # -- map unrelated structs by name and type
 r032 r = @(.bits) cast(x);         # -- keep the bits
 ^[10 sint] n = @(.trust) cast(p);  # -- state what unknown memory is
 [4 u008] b = cast(asm.LEnd(i));    # -- an integer as bytes, little endian
+s032 s = asm.shr(i, 1);            # -- asm.lshr fills with zeros, asm.ashr keeps the sign
 bool t = cast(42);                 # -- true: only 0 and 1 convert by themselves
 u008 c = @(.wrpv)(c + 1);          # -- wraps, in every build
 sint d = @(.ud0)(7 / y);           # -- 0 when y is 0
@@ -362,8 +374,10 @@ sint d = @(.ud0)(7 / y);           # -- 0 when y is 0
 `( )` runs something: a call, an `.init`, a conversion, grouping. `{ }`
 lists a value's parts, with no code run. `< >` makes a type from types.
 Signed and unsigned mix only where one type holds every value of both.
-Overflow and division by zero are checked in debug builds, not in
-release; build flags turn each on or off.
+Overflow is checked in every build, unless the optimizer proves it is not
+needed; division by zero and narrowing casts are checked in debug builds
+by default. `--release` selects the release defaults (division and
+narrowing checks off), and the build flags turn each check on or off.
 
 [Casting](cast.md)
 
@@ -377,6 +391,7 @@ typeof(x) is @(.num) type;    # -- its kind of type
 declareof(x);                 # -- whether x is visible here
 defineof(x);                  # -- and defined in this module, or by --define
 consistof(attrof(x), ".const");    # -- whether x is a constant
+strof(sint)        # -- built-in types: "hen.sint"
 strof(x)           # -- the full name: owner.project.module.x
 
 # run setup();                     # -- run while compiling
@@ -388,18 +403,27 @@ strof(x)           # -- the full name: owner.project.module.x
 }
 
 cdstr s = `sint y = 2;`;           # -- a code string, known while compiling
+cdstr op = `+`;
+sint x = # code \f`5 {op} 4`;      # -- format code string: { } filled with cdstrs
 # code s;                          # -- insert it here
 ```
 
-`# code` inserts a code string. A `# run if` is resolved while compiling
-and disappears, leaving only the `# code` of the branch taken: what it
-declares is visible afterwards.
+`# code` inserts any code string, whole: a statement, declaration,
+expression or block. A format code string, `\f` before a code string, fills
+`{ }` holes with compile-time `cdstr`s (`\{` for a literal `{`); `cdstr(v)`
+makes one from a compile-time value. `# run` runs any logic while
+compiling, then disappears, leaving only the `# code` of the path taken:
+what it declares is visible afterwards.
 [Compile-Time Code](compile_time.md) · [Literals](literal.md#code-strings)
 
 ## Tests and asserts
 
 ```hen
 # test "add" {                     # -- built apart, as op.test from op.hen
+    assert(add(2, 3) == 5);
+}
+
+# test "add" in "calc" {            # -- grouped into the suite "calc"
     assert(add(2, 3) == 5);
 }
 
@@ -420,13 +444,13 @@ block. It talks to the compiler.
 # import binary "logo.png";      # -- embed a file as data
 # import data "Hi" as greeting;  # -- embed a string, named
 # import label "foo": proc foo as (sint);    # -- from an external binary
-# feature USE_R080_TYPE;         # -- turn on a feature
+# feature NAME;                  # -- request a feature
 # print "hello";                 # -- print while compiling
 # error "unsupported";           # -- stop compiling
 ```
 
 ```text
-# -- project.henbuild, given as: hen project.henbuild main.hen
+# -- project.hencompile, given as: henc project.hencompile main.hen
 --owner=com.example
 --project=graphics
 --define LOG
@@ -449,6 +473,7 @@ type Dim as struct {
 
 # macro object Page {
     %^[? data] text;                 # -- private
+    .procedure show { show_text, Page.show_hex };    # -- one member name, several procedures
 
     # .state {
         .init (sint n) { text = @(.trust) cast(mem.alloc(n)); }
@@ -465,8 +490,9 @@ use(Page(32));                     # -- made inside an expression
 ```
 
 An object is a resource: its `.quit` runs at the end of the scope, or on
-`rsrc_release(p)`. No inheritance, no polymorphism. Allocators are
-objects. Procedures behind one name are all of one kind.
+`rsrc_release(p)`. A macro object is closed: internal resources are
+acquired and released inside it and never move out. No inheritance, no
+polymorphism. Procedures behind one name are all of one kind.
 [Procedure Automations](automation.md) · [Object Automations](object.md)
 
 :::{seealso}

@@ -480,8 +480,13 @@ How long a mark lasts:
 - **Assigning the pointer again drops its mark.** The new value is known,
   as from `ptrof`, or unknown again and needs a mark of its own.
 - **A copy carries the mark,** until either is assigned again.
-- **A member can be marked,** `ptr_notnull(n^.next)`. The mark lasts until
-  the member, or anything holding it, is written.
+- **Any pointer place can be marked,** not only a variable: a struct or
+  object member (`ptr_notnull(n^.next)`, `ptr_notnull(n.p)`) or an array
+  element (`ptr_isnull(a[2])`). The mark lasts until that place, or
+  anything holding it, is written. Writing the holder drops the marks it
+  holds. The rules are the same as for a pointer variable.
+- **Containers get no marker of their own:** each member or element is
+  marked exactly, on its own.
 - **A mark is for what the compiler cannot know.** One that contradicts
   what it does know is a compile error.
 
@@ -617,12 +622,13 @@ copy it out: `s064 x = m.value;`.
 ### Comparing pointers
 
 Two pointers can be subtracted and compared. The difference is counted in
-**bytes**.
+**bytes**, and is signed.
 
 | Written as | Gives |
 |------------|-------|
-| `p - q` | how far apart they are, always an `s064` |
-| `p < q` | whether `p` comes first, always a `bool` |
+| `p - q` | the signed byte distance, always an `s064`; negative when `q > p` |
+| `p == q`, `p != q` | whether they are the same pointer, a `bool` |
+| `p < q`, `p <= q`, `p > q`, `p >= q` | which comes first, a `bool` |
 
 ```hen
 s064 distance = end - start;
@@ -644,6 +650,11 @@ uptr n = cast(p);                # -- the address as a number
 u032 m = cast(p);                # -- compile error: needs .reduce
 u032 k = @(.reduce) cast(p);     # -- fine: you asked for it
 ```
+
+A number has no length, so it cannot become a `^[n T]` or a `^[? T]` by a
+cast: that is a compile error. The same holds for an `Anything`. Only a
+`Raw<^[? T]>`, wrapped in `Raw`, may be made from a number or an `Anything`
+for unknown-length memory, and you own the risk.
 
 For read-only memory it is always a compile error: the way back would
 give a writable pointer. A pointer that owns memory becomes a

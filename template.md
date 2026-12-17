@@ -24,8 +24,9 @@ Box<sint> x;
 Box<real> y;
 ```
 
-A template can also be used once, without a name, though this is rarely
-useful:
+A type template can also be used once, without a name, anywhere a type can
+stand (at the top of a module, in a procedure, as a field, in a union),
+though this is rarely useful:
 
 ```hen
 <type T> struct { T a; } <sint> x;
@@ -35,8 +36,7 @@ A template can have several placeholders:
 
 ```hen
 type Either as <T, G> union { T; G; sint; };
-
-<type T, type K, type G> () {}
+type Triple as <type T, type K, type G> struct { T a; K b; G c; };
 ```
 
 Rules about the type are checked once it is filled in. No two members of
@@ -50,6 +50,19 @@ A struct template is written the same way as a union template:
 :::{note}
 Enums cannot be templates.
 :::
+
+## Restrictions and limits
+
+An unnamed template **procedure** literal, `<type T> () {}` in a body, is
+a compile error: procedure templates need a name. An unnamed template
+type is fine, as above.
+
+A template procedure cannot be placed in a
+[`# macro procedure`](automation.md) automation.
+
+The implementation limits are 16 template placeholders, 64 places in a
+destructuring, and 256 `when` arms in a `which`; going past one is a
+compile error.
 
 ## Default values
 
@@ -98,7 +111,9 @@ accepts any type.
 |---------|---------|
 | `<@(.base) type T>` | base types only: no pointers, no arrays, no resource markers |
 | `<@(.array) type T>` | arrays only: `[n T]`, `[? T]` |
+| `<@(.arrptr) type T>` | pointers to arrays only: `^[n T]`, `^[? T]` and their `Raw` forms |
 | `<@(.res) type T>` | [resources](resources.md) only: `%` types, implicit ones, objects, and `Raw<%T>` |
+| `<@(.resptr) type T>` | resource pointers only: `%^T` and `Raw<%^T>` |
 | `<@(.ptr) type T>` | pointers only: `^T` and `Raw<^T>` |
 | `<@(.sint) type T>` | signed integers only: `s008` to `s064`, and `sint` |
 | `<@(.uint) type T>` | unsigned integers only: `u008` to `u064`, and `uint` |
@@ -112,8 +127,11 @@ accepts any type.
 | `<@(.union) type T>` | unions only |
 | `<@(.enum) type T>` | enums only |
 | `<@(.macro_obj) type T>` | [objects](object.md) only: types declared with `# macro object` |
-| `<@(.proc) type T>` | procedure types and procedure pointers |
-| `<@(.raw) type T>` | `Raw<T>` only |
+| `<@(.proc) type T>` | procedure values or non-pointer procedure types (not `proc<...>`) |
+| `<@(.procptr) type T>` | procedure pointers only: `proc<...>` |
+| ``<@(.proc=`(sint) sint`) type T>`` | a procedure of that signature, as a code string |
+| ``<@(.procptr=`(sint) sint`) type T>`` | a procedure pointer of that signature, as a code string |
+| `<@(.raw) type T>` | only types explicitly written `Raw<T>` |
 
 `.container` takes in objects too. Their private fields stay private:
 a template reaches only what is `# .public`.

@@ -32,7 +32,7 @@ starts at `0`.
 
 A variable at the top of a module is set before the program starts, so its
 value must be known while compiling. To use a procedure, run it while
-compiling with [`# run`](compile_time.md#running-a-procedure-run):
+compiling with [`# run`](compile_time.md#running-code-run):
 
 ```hen
 sint x = # run foo();
@@ -69,8 +69,10 @@ default, so `var` gives them their hidden cell too.
 
 One rule covers values and types alike:
 
-- **`as`** binds a name **permanently**. It is a constant.
-- **`=`** binds a name that **can change later**. It is a variable.
+- **`as`** binds a name to a specific value permanently. Use it to make a
+  constant.
+- **`=`** assigns a value to a variable name. The value can be changed
+  later.
 
 ```hen
 sint x as 10;

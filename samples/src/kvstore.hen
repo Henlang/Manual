@@ -22,8 +22,9 @@ var SLOTS as 16;
 
 # -- ! Gives a copy of the text in a new block, released with mem.free.
 proc text_of as (@(.ro) ^[? data] s) @(.rel_proc=mem.free) %^[? data] {
-    %^[? data] t = @(.trust) cast(mem.alloc(countof(s^)));
-    for 0..<countof(s^) -> u064 i then t^[i] = s^[i];
+    u064 n = countof(s^);
+    %^[n data] t = @(.trust) cast(mem.alloc(n));
+    for 0..<n -> u064 i then t^[i] = s^[i];
     return t;
 }
 
@@ -37,7 +38,7 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
 
     # .state {
         .init () {
-            slots = @(.trust) cast(mem.alloc(SLOTS * sizeof(Slot)));
+            slots = @(.trust) cast(mem.alloc_zero(SLOTS, sizeof(Slot)));
         }
 
         .quit () {

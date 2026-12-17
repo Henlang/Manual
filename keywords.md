@@ -40,7 +40,6 @@ A quick reference to every reserved word and symbol in this manual.
 | `return` | return a value from a procedure | [Procedures](procedure.md#when-return-is-needed) |
 | `rsrc_acquire` | mark a number as a new resource | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_active` | whether a name holds a resource | [Resources](resources.md#acquiring-and-releasing) |
-| `rsrc_handle` | name a resource, to compare; nothing is read or changed through it | [Resources](resources.md#handles) |
 | `rsrc_leak` | mark a resource as never released, on purpose | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_release` | mark a resource as released, giving back its plain number | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_share_ro` | share a resource, to read | [Resources](resources.md#sharing) |
@@ -52,6 +51,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `strof` | the name of a type or variable, as a string | [Compile-Time Code](compile_time.md#strof) |
 | `struct` | group of members | [Structs](struct.md) |
 | `then`   | single statement `if`, `loop`, `for` or procedure | [Control Flow](control_flow.md#single-statement-form) |
+| `true`, `false` | boolean literals | [Primitive Types](primitive_types.md#booleans) |
 | `try`    | handle an error | [Error Handling](error_handling.md#handling-an-error-try) |
 | `type` | declare a type name | [Variables and Constants](variable.md#type-names) |
 | `typeof` | type of a value | [Compile-Time Code](compile_time.md#asking-about-types) |
@@ -81,9 +81,9 @@ A quick reference to every reserved word and symbol in this manual.
 | `dNNN` | raw data | [Primitive Types](primitive_types.md#raw-data) |
 | `void` | no type and no size | [void](primitive_types.md#void) |
 | `Varg` | any number of arguments, with their count and types | [Procedures](procedure.md#variable-arguments) |
+| `Raw<Varg>` | C's `...` in a C declaration; the values without their count | [Procedures](procedure.md#variable-arguments) |
 | `proc`, `proc<()>` | procedure pointer | [Procedures](procedure.md#procedure-pointers) |
 | `Error` | built-in error struct (high-level) | [Error Handling](error_handling.md#the-error-type) |
-| `ArrayView` | a view into an array | [High-Level Types](high_level_types.md) |
 | `<type T>`, `Box<sint>` | template | [Templates](template.md) |
 | `&Error` | may return an error | [Error Handling](error_handling.md#returning-an-error) |
 | `sint`, `uint`, `real`, `bool`, `data` | type defaults (not built in) | [Platforms and Features](platform.md#type-defaults) |
@@ -93,9 +93,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `^^[data]` | pointer to a pointer | [Pointers](pointer.md#pointer-to-a-pointer) |
 | `Raw<T>` | a type in C's layout, with no hidden cell | [High-Level Types](high_level_types.md#raw-the-c-layout) |
 | `%sint`, `%^void` | resource: must be released | [Resources](resources.md#marking-a-resource-) |
-| `ResourceHandle<T>` | a handle: names a resource | [Resources](resources.md#handles) |
-| `Interface`, `^Interface` | a pointer to any type, with that type's name; cast back, checked | [High-Level Types](high_level_types.md#interface) |
-| `HeapAllocator`, `StackAllocator`, `HeapArenaAllocator` | allocators from the standard library: objects | [Allocators](allocator.md#allocators-in-the-standard-library) |
+| `Anything`, `^Anything` | a pointer to any type, with that type's name; cast back, checked | [High-Level Types](high_level_types.md#anything) |
 
 ## Compiler instructions
 
@@ -107,8 +105,8 @@ A quick reference to every reserved word and symbol in this manual.
 | `# import file` | insert a source file | [Compiler Instructions](compiler_instructions.md#import-file) |
 | `# import data` | embed a string as data | [Compiler Instructions](compiler_instructions.md#import-data) |
 | `# import binary` | embed a file as data | [Compiler Instructions](compiler_instructions.md#import-binary) |
-| `# code` | insert a code string | [Compile-Time Code](compile_time.md#generating-code-code) |
-| `# test` | a test, built apart from the program | [Tests and Asserts](testing.md) |
+| `# code` | insert any code string during compile time | [Compile-Time Code](compile_time.md#generating-code-code) |
+| `# test` | a test, built apart from the program; `in "suite"` groups it | [Tests and Asserts](testing.md) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
 | `# feature` | request a feature | [Platforms and Features](platform.md#features) |
 | `# interrupt off begin;`, `# interrupt off end;` | no interrupt handler runs in between | [Compiler Instructions](compiler_instructions.md#interrupt) |
@@ -118,7 +116,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
 | `# export label` | send labels out of the module, optionally under another name with `as` | [Compiler Instructions](compiler_instructions.md#export) |
-| `# run` | run code while compiling; `# run if`, `# run which` choose code | [Compile-Time Code](compile_time.md#running-a-procedure-run) |
+| `# run` | run any logic while compiling; choose code with `# code` | [Compile-Time Code](compile_time.md#running-code-run) |
 | `# inherit` | place another struct's members inside this one | [Structs](struct.md#inheriting-a-struct) |
 | `# macro procedure` | procedure automation: one name, several procedures | [Procedure Automations](automation.md) |
 | `# macro object` | object automation: data, its procedures, and its states | [Object Automations](object.md) |
@@ -141,6 +139,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `->` | the variable of a `for` loop | [Loops](loop.md#for) |
 | `.init` `.cond` `.next` | the named parts of a `loop` | [Loops](loop.md#setup-condition-and-step-named-parts) |
 | `.init` `.quit` | in a `# .state`: an object's initializer and quitter | [Object Automations](object.md#states-init-and-quit) |
+| `.procedure` | in an object: a macro procedure member | [Object Automations](object.md#macro-procedures-in-an-object) |
 | `::` | attach a label to a loop or block | [Loops](loop.md#naming-a-loop) |
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |

@@ -20,6 +20,19 @@ tests: a `# test` inside a procedure is a compile error.
 The name is only text. `# test "add"` does not name the procedure `add`,
 and a test may share its name with anything.
 
+### Suites
+
+Tests can be grouped into suites with `in "name"`:
+
+```hen
+# test "add" in "calc" {
+    assert(add(2, 3) == 5);
+}
+```
+
+A test without `in` is not in a suite. A suite can hold any number of
+tests, and the suite name is stored with the test metadata.
+
 Tests are never part of the program. The compiler takes them out of the
 source and builds them as a separate unit, named after the file they came
 from: the tests in `op.hen` become the unit `op.test`. Nothing is written
@@ -28,15 +41,15 @@ of them.
 
 ## Running tests
 
-Tests run as in Zig. `hen test op.hen` builds the unit `op.test` and runs
+Tests run as in Zig. `henc test op.hen` builds the unit `op.test` and runs
 every test in it, each on its own. It prints the name of each test that
 fails, with the message of the `assert` that stopped it, and a summary of
 how many passed. The command exits with `0` when all pass, and with a
 failure code otherwise, so a build script can stop on it.
 
 ```console
-hen test op.hen
-hen test op.hen --filter "add"    # -- only the tests whose names contain "add"
+henc test op.hen
+henc test op.hen --filter "add"    # -- only the tests whose names contain "add"
 ```
 
 ## assert

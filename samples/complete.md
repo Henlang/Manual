@@ -41,7 +41,7 @@ None.
 | errors | `&Error`, `try(Error e) { }`, `try;` | yes |
 | coroutines | `next_cmd`, run on its state `cmds` | yes |
 | loops, labels | `label run::loop`, `break run` | yes, see F92 |
-| compile-time code | `# run if`, `# code`, `strof` | yes, see F91 |
+| compile-time code | `# run`, `# code`, `strof` | yes, see F91 |
 | tests | `# test`, `assert` | yes |
 
 ## F90: a tagged union that holds nothing
@@ -97,7 +97,8 @@ which one to leave: `break run;`.
 
 ## F93: the standard library
 
-The program uses `io.print`, `io.print_sint` and `mem.alloc`. The
+The program uses `io.print`, `io.print_sint`, `mem.alloc_zero` and
+`mem.free`. The
 manual names the `memory` and `io` modules, but does not say what is in
 them: how to read input, print a share of text, or write a number as text.
 [Format strings](../literal.md#format-strings) are made while compiling,

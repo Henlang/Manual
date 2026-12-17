@@ -231,11 +231,8 @@ was translated from something else.
 
 ## feature
 
-Requests a feature that is not on by default.
-
-```hen
-# feature USE_R080_TYPE;
-```
+Requests a feature that is not on by default, written `# feature NAME;`.
+Hen has no requested features at present.
 
 Only some features come as a `USE_` request with a matching `HAS_` test;
 not every feature has both.
@@ -263,8 +260,10 @@ See [Pointers](pointer.md#pointing-at-a-fixed-address).
 
 ## run
 
-Runs code while compiling, and can give a value. In front of an `if` or
-a `which`, it chooses which code goes into the program.
+Runs any logic while compiling, and can give a value. `# run` goes in
+front of any code: a call, an expression, an `if`, a `which` or a `loop`.
+Inside compile-time `if`/`which`/`loop`, `# code` chooses which code goes
+into the program.
 
 ```hen
 # run foo();
@@ -275,12 +274,13 @@ sint x = # run foo();
 }
 ```
 
-See [Running a procedure](compile_time.md#running-a-procedure-run).
+See [Running code](compile_time.md#running-code-run).
 
 ## code
 
-Inserts a [code string](literal.md#code-strings) where it is written.
-Inside a `# run if` or `# run which`, only the branch taken inserts.
+Inserts any [code string](literal.md#code-strings) into the current source
+during compile time. Inside a `# run` `if` or `which`, only the branch
+taken inserts.
 
 ```hen
 # code `yield 5;`;
@@ -302,7 +302,13 @@ unit and are never part of the program.
 # test "add" {
     assert(add(2, 3) == 5);
 }
+
+# test "add" in "calc" {
+    assert(add(2, 3) == 5);
+}
 ```
+
+A test can be put in a suite with `in "name"`.
 
 See [Tests and Asserts](testing.md).
 
@@ -369,8 +375,8 @@ Stops compilation and reports a message.
 ```
 
 :::{tip}
-Put `# error` in a [`# run if`](#run) to reject a configuration you do not
-support, with a clear message, at build time.
+Put `# error` inside a compile-time [`# run`](#run) `if` to reject a
+configuration you do not support, with a clear message, at build time.
 :::
 
 ## unused

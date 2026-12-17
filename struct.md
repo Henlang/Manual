@@ -58,7 +58,8 @@ with padding between members where needed. Attributes change that.
 
 ## Bit fields
 
-Hen has [types smaller than a byte](primitive_types.md#sub-byte-integers).
+Hen has [types smaller than a byte](primitive_types.md#sub-byte-integers):
+integers, booleans and data.
 When several of them sit next to each other in a struct, the compiler
 squeezes them into as few bytes as it can, and does the bit work for you.
 

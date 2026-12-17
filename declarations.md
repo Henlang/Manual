@@ -66,10 +66,10 @@ it never mixes with the type:
 | pointer to an array of 10 integers | `int (*p)[10];` | `^[10 sint] p;` |
 | pointer to a pointer to bytes | `char **argv;` | [`^^[? data] argv;`](pointer.md#pointer-to-a-pointer) |
 | array of 3 arrays of 4 integers | `int m[3][4];` | `[3 [4 sint]] m;` |
-| procedure returning a pointer | `int *f(void);` | `proc f as () ^sint;` |
+| procedure returning a pointer | `int *f(void);` | `proc f as () ^sint { ... }` |
 | pointer to a procedure | `int (*fp)(int, int);` | `proc<(sint, sint) sint> fp;` |
 | array of 4 procedure pointers | `void (*handlers[4])(void);` | `[4 proc<()>] handlers;` |
-| procedure returning a procedure pointer | `int (*get(void))(int);` | `proc get as () proc<(sint) sint>;` |
+| procedure returning a procedure pointer | `int (*get(void))(int);` | `proc get as () proc<(sint) sint> { ... }` |
 | pointer to a procedure that returns a pointer to an array | `int (*(*fp)(int))[10];` | `proc<(sint) ^[10 sint]> fp;` |
 | pointer to an array of 5 procedure pointers, each returning a pointer to bytes | `char *(*(*x)[5])(void);` | `^[5 proc<() ^[? data]>] x;` |
 
@@ -85,7 +85,7 @@ void (*signal(int sig, void (*func)(int)))(int);
 The same in Hen:
 
 ```hen
-proc signal as (sint sig, proc<(sint)> func) proc<(sint)>;
+proc signal as (sint sig, proc<(sint)> func) proc<(sint)> { ... }
 ```
 
 Read left to right: `signal` is a procedure taking a `sint` and a procedure
@@ -101,7 +101,7 @@ handler_t signal(int sig, handler_t func);
 
 ```hen
 type Handler as proc<(sint)>;
-proc signal as (sint sig, Handler func) Handler;
+proc signal as (sint sig, Handler func) Handler { ... }
 ```
 
 ## Bytes: one, or many?

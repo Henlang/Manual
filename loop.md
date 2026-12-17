@@ -37,12 +37,12 @@ the range stops.
 @(.step=2) 0..20;    # -- 0, 2, 4 ... 20
 ```
 
-`.iterate` gives a procedure that takes the current value and gives the
+`.iter` gives a procedure that takes the current value and gives the
 next one, as a [code string](literal.md#code-strings). Use it for sequences
 a single step cannot describe:
 
 ```hen
-@(.iterate=`(sint) sint { return $1 * 2; }`) 1..64;    # -- 1, 2, 4 ... 64
+@(.iter=`(sint) sint { return $1 * 2; }`) 1..64;    # -- 1, 2, 4 ... 64
 ```
 
 With a custom step, a range may never land exactly on its end. The stop
@@ -86,19 +86,25 @@ for n..m -> sint i {
 ### Using an existing variable
 
 Without a type after `->`, the loop assigns to a variable that already
-exists, instead of declaring a new one:
+exists, instead of declaring a new one. This works over an array too:
 
 ```hen
 sint c;
 
 for n..m -> c {
 }
+
+[data] text = "hello";
+data ch;
+
+for text -> ch {
+    # -- ch is each character in turn
+}
 ```
 
 ### Over an array
 
-Give an array, or an [`ArrayView`](high_level_types.md), instead of a range,
-and the loop goes through its elements.
+Give an array instead of a range, and the loop goes through its elements.
 
 ```hen
 [data] x = "hello";
@@ -171,7 +177,7 @@ for @(.step=2) 1..10 {
     # -- 1, 3, 5, 7, 9
 }
 
-for @(.iterate=`(sint) sint { return $1 + 3; }`) 1..20 {
+for @(.iter=`(sint) sint { return $1 + 3; }`) 1..20 {
     # -- 1, 4, 7 ... 19
 }
 ```
@@ -195,8 +201,9 @@ loop x < 20 {
 
 ### Running at least once
 
-`@(.atleast_once)` runs the body once before the condition is first
-tested, like C's `do { } while`.
+`@(.atleast_once)` runs the loop once without looking at `.cond` or
+updating `.next`: the first pass is just the body. After that, it goes on
+like any other loop.
 
 ```hen
 @(.atleast_once) loop x < 20 {
@@ -206,8 +213,7 @@ tested, like C's `do { } while`.
 
 ### Setup, condition and step: named parts
 
-A `loop` has up to three parts. Each can be given by name, as a
-[code string](literal.md#code-strings):
+A `loop` has up to three parts. Each can be given by name, as actual code:
 
 | Name | Part | Runs |
 |------|------|------|
@@ -216,12 +222,33 @@ A `loop` has up to three parts. Each can be given by name, as a
 | `.next` | step | at the end of each pass |
 
 ```hen
+loop
+    .init
+        sint x;
+        sint y = 100;
+    .cond
+        x < 20 and
+        y > 10
+    .next
+        x++;
+        y--;
+{
+}
+```
+
+A part can also be given as a [code string](literal.md#code-strings):
+
+```hen
 loop .init `sint x;` .cond `x < 20` .next `x++;` {
 }
 ```
 
 The `=` after the name can be left out: ``.cond = `x < 20` `` and
-``.cond `x < 20` `` are the same.
+``.cond `x < 20` `` are the same. With actual code, `.init` and `.next`
+take statements and `.cond` takes exactly one expression, written without
+backticks. When actual code is used, the condition must be written
+explicitly as `.cond`; the unnamed-condition shortcut is only allowed with
+the code-string/code-expression form.
 
 A part without a name is the **condition**, so only the other parts need
 naming. These all loop while `x < 20`:
@@ -236,9 +263,6 @@ loop .cond `x < 20` {
 loop .init `sint x = 15` x < 21 {
 }
 ```
-
-Once a part is given by name, it must be a code string. The code inside is
-regular Hen code; the final `;` in it can be left out.
 
 Variables declared in `.init` belong to the loop. They are gone once the
 loop ends. A part can hold several statements:

@@ -34,7 +34,7 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
 DECLARATION_KEYWORDS = ('type', 'var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'declareof', 'defineof', 'attrof', 'consistof', 'alignof', 'offsetof', 'countof', 'ptrof', 'strof', 'rsrc_share_rw_releasable', 'rsrc_share_rw_thread', 'rsrc_share_ro_thread', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_handle', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'declareof', 'defineof', 'attrof', 'consistof', 'alignof', 'offsetof', 'countof', 'ptrof', 'strof', 'rsrc_share_rw_releasable', 'rsrc_share_rw_thread', 'rsrc_share_ro_thread', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
                   'ptr_offset', 'ptr_notnull', 'ptr_isnull')
 
@@ -52,8 +52,7 @@ BUILTIN_MODULES = ('asm',)
 TYPE_DEFAULTS = ('sint', 'uint', 'real', 'bool', 'data')
 
 # High-level types: built-in equivalents of the low-level types.
-HIGH_LEVEL_TYPES = ('ArrayView', 'Interface', 'Error',
-                    'ResourceHandle', 'Raw')
+HIGH_LEVEL_TYPES = ('ArrayView', 'Anything', 'Error', 'Abort', 'Raw')
 
 # Feature words of a compiler instruction: # import module, # line set ...
 INSTRUCTION_SUBWORDS = ('module', 'file', 'data', 'binary', 'label',
@@ -119,6 +118,8 @@ class HenLexer(RegexLexer):
             (r'\\f"', String.Affix, 'format-string'),
             (r'(0c)(")', bygroups(String.Affix, String.Char), 'string'),
             (r'"', String.Double, 'string'),
+            (r'(?s)(\\f)(```.*?```)', bygroups(String.Affix, String.Backtick)),  # format block code string
+            (r'(\\f)(`[^`\n]*`)', bygroups(String.Affix, String.Backtick)),    # format code string
             (r'(?s)```.*?```', String.Backtick),  # block code string
             (r'`[^`\n]*`', String.Backtick),     # code string: `+`
             (r'0x[0-9A-Fa-f_]+', Number.Hex),
@@ -149,7 +150,6 @@ class HenLexer(RegexLexer):
             # -- symbols ----------------------------------------------------
             (r'\$\$', Name.Variable.Magic),          # $$: the value given to a parameter
             (r'\$-?\d+', Name.Variable.Magic),   # $-1 error, $0 return, $1 parameter
-            (r'\$[A-Za-z_]\w*', Name.Variable.Magic),  # $x: a member target
             (r'\$(?=\{)', Punctuation),       # var ${ }: targeted destructuring
             (r'\$', Name.Variable.Magic),           # $ in a pipe step: where the value goes
             (r'\.\.\.', Operator),              # rest of an array: ...
@@ -171,7 +171,7 @@ class HenLexer(RegexLexer):
         ],
 
         # Attribute values are ordinary code: numbers, strings, even a
-        # procedure for .iterate. Parentheses nest.
+        # procedure for .iter. Parentheses nest.
         'attribute': [
             (r'\)', Name.Decorator, '#pop'),
             (r'\(', Punctuation, 'attribute-value'),

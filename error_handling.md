@@ -195,9 +195,9 @@ cannot carry on from. These all abort:
 | Cause | See |
 |-------|-----|
 | an error nobody handles | [above](#handling-an-error-try) |
-| integer overflow, in a debug build | [Operators](operator.md#integer-overflow) |
-| dividing by zero, in a debug build | [Operators](operator.md#division) |
-| losing data in a `cast` to a smaller type, in a debug build | [Operators](operator.md#going-to-a-smaller-type) |
+| integer overflow, in any build, unless the optimizer proves it is not needed | [Operators](operator.md#integer-overflow) |
+| dividing by zero, when division checks are on (debug builds by default) | [Operators](operator.md#division) |
+| losing data in a `cast` to a smaller type, when narrowing checks are on (debug builds by default) | [Operators](operator.md#going-to-a-smaller-type) |
 | a `which` that gives a value and matches nothing | [Control Flow](control_flow.md#choosing-a-value-set) |
 | an index outside an array | [Static Arrays](array.md#reading-elements) |
 | a resource that breaks a rule the compiler could not check, through its [hidden cell](high_level_types.md#the-hidden-cell): used after it is released or moved | [Resources](resources.md#how-hen-treats-ownership) |
@@ -205,7 +205,16 @@ cannot carry on from. These all abort:
 
 An abort does not run deferred calls or `.auto_rel` releases:
 the program's state cannot be trusted after one. By default it prints the
-cause, the message and where it happened, then stops.
+cause, the message and where it happened to standard error, then stops:
+
+```text
+hen: abort: <cause>: <message>
+    at <file>:<line>:<column>
+  in <innermost procedure>
+  ...
+```
+
+The `in ...` lines are the call stack, innermost first.
 
 A program can replace that with its own **abort handler**, as in Zig. Only
 the module with `main` can have one, and it never returns:
@@ -217,10 +226,17 @@ proc on_abort as @(.abort, .noreturn) (Abort a) {
 }
 ```
 
-`Abort` tells the handler the cause (overflow, division by zero, index,
-resource, unhandled error), the message, and where. The operating system
-takes back memory and files after an abort, but not the state of hardware,
-such as a held lock: putting that right is the handler's job.
+`Abort` has three fields:
+
+| Field | Type | Holds |
+|-------|------|-------|
+| `cause` | `u032` | what went wrong: a `HenTirAbort` number, such as unhandled error `2`, index `3`, resource `4`, overflow `19`, division by zero `20`, narrowing cast `21` |
+| `message` | `^[? data]` | text saying what happened |
+| `where` | `^[? data]` | where it happened: the file, line and column |
+
+The operating system takes back memory and files after an abort, but not
+the state of hardware, such as a held lock: putting that right is the
+handler's job.
 
 :::{seealso}
 - [Procedures](procedure.md#parameters-and-return-values)

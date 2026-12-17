@@ -39,9 +39,15 @@ element type.
 Inside the braces, a dot and an index in brackets names the element to set.
 
 - `.[4]=5` sets one element. Indexes start at `0`, so this is the fifth.
-- `.[3..9]=void{_}` sets a [range](loop.md#ranges) of elements.
+- `.[3..9]=void{_}` sets a [range](loop.md#ranges) of elements. Its ends
+  may be known only while running, as `{ .[lo..hi] = v }`; bounds are
+  checked while running.
 - `...` stands for **all the remaining elements**. It takes a value, here
   `void{_}`.
+
+An array can be filled from a range whose ends are known only while the
+program runs, as `[n sint] a = lo..hi`; its bounds are checked at run
+time.
 
 :::{note}
 Elements you do not mention are zero-initialized, the same as any

@@ -103,7 +103,7 @@ on the resource type, where the resource comes from, or beside `.auto_rel`
 on the variable:
 
 ```hen
-proc sopen as () @(.rel_proc=sclose) %sint;
+proc sopen as () @(.rel_proc=sclose) %sint { ... }
 
 @(.auto_rel) %sint port = sopen();    # -- sclose runs at the end of the scope
 
@@ -123,7 +123,7 @@ send its error, above all while the procedure is already leaving with
 another one. Call it yourself, and handle the error there:
 
 ```hen
-proc fclose as (%File f) &Error;
+proc fclose as (%File f) &Error { ... }
 
 @(.auto_rel) %File f = fopen("log");    # -- compile error: fclose can fail
 %File g = fopen("log");
@@ -275,7 +275,7 @@ On a [`Raw`](high_level_types.md#raw-the-c-layout) type there is no cell,
 so an uncertain state is a compile error.
 
 When the condition is worked out while compiling, with
-[`# run`](compile_time.md#running-a-procedure-run), there is only one path,
+[`# run`](compile_time.md#running-code-run), there is only one path,
 and nothing is needed.
 
 `break`, `continue` and `goto` are paths too: jumping past a release is the
@@ -606,6 +606,17 @@ owner's, and not to a place above the owner in ownership.
 - **Never** into a module variable, into data that outlives the owner, or
   out through an export.
 
+A `@(.share_rw)` member holds a writable share the same way, and can be
+assigned a share and passed on to a `.share_rw` parameter:
+
+```hen
+type Holder as struct { @(.share_rw) ^Conn p; };
+
+Holder h;
+h.p = rsrc_share_rw(a);
+send(h.p);    # -- forwarded to a .share_rw parameter
+```
+
 ```hen
 proc bad as () @(.share_ro) %^sint {
     %^[? sint] l = make_list(4);
@@ -624,7 +635,6 @@ type TreeNode as struct {
     [8 %^TreeNode] children;
     u008 count;
     @(.share_ro) %^TreeNode parent;    # -- a share of the node that owns this one
-    ResourceHandle<^TreeNode> wanted;  # -- see Building with handles
 };
 
 %^TreeNode c = p^.children[0];         # -- compile error: c still holds a share of p
@@ -650,8 +660,8 @@ not a copy of an address, so it is always checked:
 The last row is never a memory error: the share reaches a real, live
 item. It may be the wrong one, which is the program's own logic, as when
 C reuses an array slot. Keep links up to date when a place is reused, or
-keep a [handle](#handles) beside the share and compare it before
-trusting the share.
+compare the resource's address, cast to `uptr`, before trusting the share;
+you own the risk.
 
 ### When shares end
 
@@ -894,55 +904,6 @@ happens.
 What the cell holds, and how, is not part of the language. Only what it
 does is. See [High-Level Types](high_level_types.md#the-hidden-cell).
 
-
-## Handles
-
-A **handle** says **which** resource, and nothing more. It is a high-level
-type, `ResourceHandle<T>`, made with `rsrc_handle` from an owner or a
-share, and copied, stored and passed freely. On its own it has no access:
-
-```hen
-ResourceHandle<^TreeNode> h = rsrc_handle(node);
-
-if h == rsrc_handle(other) then show("same node");    # -- fine: compared
-h^;                                                   # -- compile error: a handle has no access
-```
-
-A handle refers to the owner's **place**, not to the number in it. Once
-the owner moves or releases, the handle cannot be used, even to compare:
-a compile error when the compiler can see it, an abort while running
-otherwise.
-
-Nothing is read or changed through a handle. `rsrc_share_ro(h)`,
-`rsrc_share_rw(h)`, and any cast from a handle, are compile errors.
-
-A link that needs to reach what it names is a [share](#where-a-share-can-go).
-A handle is for naming something without a way in: remembering which item
-was selected, or checking that a [side-by-side
-link](#links-between-things-side-by-side) still reaches the same item.
-
-### Building with handles
-
-A handle also suits code that makes something and lets the owner decide
-where it goes:
-
-```hen
-proc sibling_for as (@(.share_ro) %^TreeNode c, sint v) %^TreeNode {
-    %^TreeNode n = make_node(v);
-    n^.wanted = rsrc_handle(c^.parent);    # -- which parent it belongs under
-    return n;
-}
-
-# -- back in the scope that owns the nodes
-%^TreeNode n = sibling_for(rsrc_share_ro(nodes[2]), 5);
-for 0..<count -> u064 i {
-    if rsrc_handle(nodes[i]) == n^.wanted {
-        add_child(rsrc_share_rw(nodes[i]), n);    # -- the owner places it
-        break;
-    }
-}
-if rsrc_active(n) then free_node(n);              # -- no parent found
-```
 
 ## Resources at module level
 

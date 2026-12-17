@@ -10,17 +10,8 @@ Core features
 : Everything the language provides by default.
 
 Requested features
-: Extras that you ask the compiler for, with `# feature`.
-
-```hen
-# feature USE_R080_TYPE;
-
-r080 x = 40.5;    # -- the 80-bit real is now available
-```
-
-| Type   | Size     | Notes                                           |
-|--------|----------|-------------------------------------------------|
-| `r080` | 10 bytes | requested feature: `# feature USE_R080_TYPE;`   |
+: Extras that you ask the compiler for, with `# feature NAME;`. Hen has no
+  requested features at present.
 
 :::{warning}
 A platform may not support every feature, **core or requested**. On a 16-bit
@@ -43,9 +34,9 @@ for the platform it is compiling for.
 ```
 
 :::{note}
-The example uses [`# run if`](compile_time.md#generating-code-code)
-so that `x` is still visible afterwards. A regular `if` can test a feature
-enum as well, but anything declared inside its braces stays inside them.
+The example uses [`# run`](compile_time.md#generating-code-code) so that
+`x` is still visible afterwards. A regular `if` can test a feature enum as
+well, but anything declared inside its braces stays inside them.
 :::
 
 ## Predefined values
@@ -97,7 +88,7 @@ in the code. That way one module cannot quietly mean something different by
 `sint` from the next.
 
 ```console
-hen --redefine sint=s064 main.hen
+henc --redefine sint=s064 main.hen
 ```
 
 :::{important}
@@ -138,11 +129,23 @@ A name that is not defined does not exist: test for it with
 [`declareof(LOG)`](compile_time.md#whether-a-name-exists-declareof-and-defineof).
 
 ```console
-hen project.henbuild main.hen
+henc project.hencompile main.hen
 ```
 
-A command file ends in `.henbuild`. A `# --` comment in it runs to the
+A command file ends in `.hencompile`. A `# --` comment in it runs to the
 end of the line.
+
+### Optimization and checks
+
+The compiler command is `henc`. `-O0` is the default optimization level;
+`-O1`, `-O2` and `-O3` choose one, and a bare `-O` means `-O2`.
+
+`--release` selects the release check defaults: overflow stays checked
+(unless the optimizer proves it unnecessary), while division-by-zero and
+narrowing checks are off. Debug builds check all three. The flags
+`--overflow-check` / `--no-overflow-check`, `--div0-check` /
+`--no-div0-check` and `--narrow-check` / `--no-narrow-check` override the
+defaults. See [Checks in each build](operator.md#checks-in-each-build).
 
 :::{seealso}
 - [Primitive Types](primitive_types.md) for the sized types.

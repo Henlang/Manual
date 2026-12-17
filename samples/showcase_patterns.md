@@ -20,7 +20,7 @@ None.
 
 | # | Finding | Verdict |
 |---|---------|---------|
-| F65 | an interface: `^Interface` keeps the type's name, and the cast back is checked | **Holds** |
+| F65 | type erasure: `^Anything` keeps the type's name, and the cast back is checked | **Holds** |
 | F66 | a procedure pointer type writes `.share_rw`, `.share_ro` and `!(.from)`; a definition has them filled in | **Holds** |
 | F69 | a tagged union that holds a resource | **Holds** |
 | F70 | a `which` that forgets an enum value or union member: a compile error | **Holds** |
@@ -35,7 +35,7 @@ None.
 | F86 | errors with a default value | **Holds** |
 | F87 | a swap | **Holds** |
 
-## F65: an interface
+## F65: type erasure
 
 A table of procedures, and a pointer to whatever implements them.
 
@@ -66,23 +66,23 @@ struct file_operations {
 :::{tab-item} Hen
 ```hen
 type Writer as struct {
-    ^Interface self;
-    proc<(^Interface, @(.ro) ^[? data]) sint> write;
+    ^Anything self;
+    proc<(^Anything, @(.ro) ^[? data]) sint> write;
 };
 
-proc file_write as (^Interface self, @(.ro) ^[? data] text) sint {
+proc file_write as (^Anything self, @(.ro) ^[? data] text) sint {
     ^File f = cast(self);              # -- checked while running: self must hold a File
     ...
 }
 
-Interface i = {ptrof(log_file)};       # -- records File's type id, filled in by the compiler
+Anything i = {ptrof(log_file)};       # -- records File's type id, filled in by the compiler
 Writer w = {ptrof(i), file_write};
 ```
 :::
 
 ::::
 
-**Holds.** An [`Interface`](../high_level_types.md#interface) erases the
+**Holds.** An [`Anything`](../high_level_types.md#anything) erases the
 type for the code in between, but keeps a type id: a hash of its
 [`strof`](../compile_time.md#strof) name. The cast back is written by
 hand, and checked while running by comparing ids. The id is filled in by

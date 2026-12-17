@@ -6,6 +6,7 @@ A literal is a value written directly in the source code.
 
 | Literal            | Example           | Type(s)                      |
 |--------------------|-------------------|------------------------------|
+| Boolean            | `true`, `false`   | booleans                     |
 | Negative integer   | `-42`             | signed integers              |
 | Integer            | `50`              | signed and unsigned integers |
 | Hexadecimal        | `0xFF`            | integers                     |
@@ -18,6 +19,8 @@ A literal is a value written directly in the source code.
 | Block string       | `"""Hello"""`     | data                         |
 | Raw string         | `\r"C:\path"`     | data                         |
 | Format string      | `\f"x is {x}"`    | data                         |
+| Code string        | `` `sint x;` ``   | `cdstr`                      |
+| Format code string | `` \f`{op} 4` ``  | `cdstr`                      |
 
 ## Integer literals
 
@@ -184,6 +187,28 @@ The closing `]` marks where the number ends, so ordinary text can follow
 straight after it, as in `\c[65]lrick`.
 :::
 
+### Escape sequences
+
+In a plain or format string, normal or block, these escapes are recognized:
+
+| Escape | Means |
+|--------|-------|
+| `\"` | a double quote |
+| `\\` | a backslash |
+| `\n` | a line break (also in block strings) |
+| `\r` | a carriage return |
+| `\t` | a tab |
+| `\0` | a NUL byte; at the end of a string it makes it terminated (`.nullterm`) |
+| `\c[...]` | a [character by its number](#character-from-escape-sequence) |
+| `\{` | a literal `{` |
+| `\}` | a literal `}` |
+
+A `\` at the end of a line in a block string removes that line break. `\{`
+and `\}` give literal braces in every non-raw string: plain, format and
+format code, normal or block. In a format code string, `\{` is not a hole
+start. Raw strings ignore every escape. Any other `\x` is a compile error
+naming these escapes.
+
 ### Block strings
 
 Three double quotes make a block string. The text is stored **as is**,
@@ -298,6 +323,19 @@ x is {x}
 """
 ```
 
+## Summary of string prefixes
+
+Each prefix works on a normal string and on a block string.
+
+| Prefix | Kind          | Escapes | `{ }` |
+|--------|---------------|---------|-------|
+| none   | plain string  | yes     | plain text |
+| `\f`   | format string | yes     | replaced by a value known while compiling |
+| `\r`   | raw string    | no      | plain text |
+
+A code string takes the `\f` prefix too: `\f` before `` `...` `` or a block
+code string makes a [format code string](#format-code-strings).
+
 ## Code strings
 
 Text between backticks is a **code string**. It holds Hen code: a single
@@ -311,7 +349,7 @@ cdstr s = `sint x = 40;`;
 A code string exists only while compiling. It is not a value the running
 program can work with, like a normal string: it tells the compiler about
 code. A `cdstr` must be known while compiling, and a procedure that gives
-one can only be [run while compiling](compile_time.md#running-a-procedure-run).
+one can only be [run while compiling](compile_time.md#running-code-run).
 
 A code string over several lines goes between three backticks, the way a
 [block string](#block-strings) goes between three quotes:
@@ -323,30 +361,42 @@ A code string over several lines goes between three backticks, the way a
 ```
 ````
 
+### Format code strings
+
+Put `\f` before a code string to make a **format code string**, whose
+`{expr}` holes are filled with compile-time `cdstr`s:
+
+```hen
+proc pick_op as (bool plus) cdstr {
+    if plus then return `+`;
+    return `-`;
+}
+
+var PLUS as true;
+cdstr op = # run pick_op(PLUS);
+sint x = # code \f`5 {op} 4`;    # -- 5 + 4
+```
+
+Every `{` in a format code string starts a hole; write `\{` and `\}` for
+literal braces. Text outside holes is kept as written. The block form is
+`\f` followed by three backticks.
+
+### Converting a value to code: cdstr
+
+`cdstr(v)` makes a code string from a value known while compiling: an
+integer as decimal text, a real as its shortest round-trip text, a bool as
+`true` or `false`, and a `cdstr` unchanged. A string, any other value, or a
+value known only while running, is a compile error. See
+[Converting a value to code](compile_time.md#converting-a-value-to-code-cdstr).
+
 | Used for | Example |
 |----------|---------|
-| the procedure of [`.iterate`](loop.md#changing-the-step) | `` @(.iterate=`(sint) sint { return $1 + 2; }`) 0..20; `` |
+| the procedure of [`.iter`](loop.md#changing-the-step) | `` @(.iter=`(sint) sint { return $1 + 2; }`) 0..20; `` |
 | the code [`# code`](compile_time.md#generating-code-code) inserts | `` # code `yield 5;`; `` |
 
 ```hen
-@(.iterate=`(sint) sint { return $1 + 2; }`) 0..20;
+@(.iter=`(sint) sint { return $1 + 2; }`) 0..20;
 ```
-
-## Summary of string prefixes
-
-Each prefix works on a normal string and on a block string.
-
-| Prefix | Kind          | Escapes | `{ }` |
-|--------|---------------|---------|-------|
-| none   | plain string  | yes     | plain text |
-| `\f`   | format string | yes     | replaced by a value known while compiling |
-| `\r`   | raw string    | no      | plain text |
-
-:::{admonition} To be written
-:class: todo
-
-- The full list of escape sequences.
-:::
 
 :::{seealso}
 - [Ranges](loop.md#ranges) for `1..20`.

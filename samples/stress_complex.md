@@ -25,7 +25,7 @@ None.
 | F98 | a struct that holds a share of its own member, then moved | **Holds** |
 | F99 | a coroutine given a share of one logger on each call | **Holds** |
 | F100 | a template that does one thing for resources, another for plain values: `T is @(.res) type` | **Holds** |
-| F101 | a plugin, built apart, handed an `Interface`: trusted plugins only | **Holds** |
+| F101 | a plugin, built apart, handed an `Anything`: trusted plugins only | **Holds** |
 | F102 | a syntax tree built in an arena object | **Holds** |
 | F103 | returning an object that holds a share of another | **Holds** |
 
@@ -61,21 +61,21 @@ array slot ([Links between things side by side](../resources.md#links-between-th
 **Holds.** Updating links when a place is reused is the program's job:
 set a stale edge to `0`.
 
-## F101: a plugin and an Interface
+## F101: a plugin and `Anything`
 
 ```hen
-proc plugin_entry as (^Interface host) { ... }    # -- in a library built apart
+proc plugin_entry as (^Anything host) { ... }    # -- in a library built apart
 ```
 
 Inside one program the compiler sees every full name, so two types
 [cannot share one](../module.md#naming-a-project). A plugin built apart
 could declare a type with the same full name as the host's, and its cast
-back from the `Interface` would pass.
+back from `Anything` would pass.
 
 **Holds**, for plugins you trust. A plugin built from the same
 declaration, by importing the module that declares the type, gets the
 same type id, so the cast back works across the two binaries
-([Interface](../high_level_types.md#interface)). Guarding against a
+([Anything](../high_level_types.md#anything)). Guarding against a
 plugin you do not trust is not Hen's job: load only verified plugins.
 
 ## F103: returning an object that holds a share
@@ -129,7 +129,7 @@ type Entry as struct {
     %sint conn;                            # -- the cached resource
     @(.share_rw) ^Entry newer;
     @(.share_rw) ^Entry older;
-    ResourceHandle<%sint> id;              # -- to tell a reused place apart
+    uptr id;                               # -- the resource's address, to tell a reused place apart
 };
 
 %^[64 Entry] pool = @(.trust) cast(mem.alloc(64 * sizeof(Entry)));
@@ -143,10 +143,10 @@ proc evict as (@(.share_rw) ^Entry e^) {
 
 The map and the list hold shares of `pool`, the common owner. A share
 kept somewhere else still reaches the place after it is reused. Comparing
-the stored `id` with the one in the place tells whether it is still the
-same entry ([Handles](../resources.md#handles)).
+the stored `id` (the resource's address cast to `uptr`) with the one in
+the place tells whether it is still the same entry; you own the risk.
 
-**Holds**, with a handle where a stale share could be kept.
+**Holds**, comparing the address for a reused place.
 
 ## F98: a struct that points into itself
 
@@ -219,6 +219,6 @@ proc parse as (@(.share_rw) Arena a, @(.ro) ^[? data] src) ^Expr {
 Every node is a share of the arena's block, so the tree cannot outlive
 `tmp`, and nothing in it is released one by one. The union holds no
 resource, only shares, so it needs no tag rules
-([Allocators](../allocator.md#writing-an-allocator)).
+([Allocators](../allocator.md)).
 
 **Holds.**

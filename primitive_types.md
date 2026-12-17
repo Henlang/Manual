@@ -26,21 +26,27 @@ a given platform.
 
 ### Signed
 
-| Type   | Size    |
-|--------|---------|
-| `s008` | 1 byte  |
-| `s016` | 2 bytes |
-| `s032` | 4 bytes |
-| `s064` | 8 bytes |
+| Type   | Size     |
+|--------|----------|
+| `s008` | 1 byte   |
+| `s016` | 2 bytes  |
+| `s032` | 4 bytes  |
+| `s064` | 8 bytes  |
+| `s128` | 16 bytes |
 
 ### Unsigned
 
-| Type   | Size    |
-|--------|---------|
-| `u008` | 1 byte  |
-| `u016` | 2 bytes |
-| `u032` | 4 bytes |
-| `u064` | 8 bytes |
+| Type   | Size     |
+|--------|----------|
+| `u008` | 1 byte   |
+| `u016` | 2 bytes  |
+| `u032` | 4 bytes  |
+| `u064` | 8 bytes  |
+| `u128` | 16 bytes |
+
+The 128-bit integers, `s128` and `u128`, support 128-bit literals up to
+the signed 128-bit range, arithmetic, shifts, comparisons and data
+conversions. There is no `b128`.
 
 ### The size of an address: uptr
 
@@ -116,6 +122,9 @@ Also known as decimal or floating point numbers.
 | `r032` | 4 bytes |
 | `r064` | 8 bytes |
 
+Reals have no sub-byte widths. They are only `r032` and `r064`: there is
+no `r080` or `r128`.
+
 ## Raw data
 
 Data types hold bytes with no meaning attached. String and character
@@ -128,6 +137,16 @@ Data types hold bytes with no meaning attached. String and character
 | `d032` | 4 bytes  |
 | `d064` | 8 bytes  |
 | `d128` | 16 bytes |
+
+### Sub-byte data
+
+Written `d00n`, where `n` is `1` to `7`. They work as values and as bit
+fields in structs.
+
+| Type   | Size    |
+|--------|---------|
+| `d007` | 7 bits  |
+| `d002` | 2 bits  |
 
 ## void
 
@@ -168,8 +187,7 @@ chosen and how to change them.
 ## Platform support
 
 Not every platform supports every type. On a 16-bit embedded system, `s064`
-may not exist. Some types, such as the 80-bit real `r080`, are extras you
-have to request.
+may not exist.
 
 :::{warning}
 Using a type the target platform does not support is a compile error.

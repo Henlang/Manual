@@ -29,6 +29,25 @@ taken from the struct:
 var { x; y } = foo();    # -- x and y are real
 ```
 
+**Separators.**
+
+- With explicit types, `,` after a name continues the same type and `;`
+  ends the group: `var { sint x, y, z; } = f();` declares three `sint`
+  variables, and `var { real r, s; } = f();` two `real`s. Mixing `,` and
+  `;` is allowed only when every item has an explicit type.
+- With types omitted, items use `,` or `;` as separators; use one style in
+  a list.
+- A trailing `,` or `;` before `}` is always allowed.
+- Either every item has a type, or none does; mixing typed and untyped
+  items is a compile error.
+
+```hen
+var { real x; real y } = foo();    # -- two real items
+var { real x, y } = foo();         # -- the same: , continues real
+var { x, y } = foo();              # -- no types: , style
+var { x; y } = foo();              # -- no types: ; style
+```
+
 The variables are matched to the members **by order**, not by name. These
 names do not need to match the struct's:
 
@@ -134,22 +153,29 @@ only while the program runs:
 ## Targeted destructuring
 
 `var ${ }` picks members **by name**. Each variable names the member it
-takes, with `$`:
+takes, with `:`:
 
 ```hen
 type Pos as struct { bool a; bool b; real x; real y; sint z; };
 
-var ${ real r $x; real s $y } = foo();    # -- r from x, s from y
+var ${ real r:x; real s:y } = foo();    # -- r from x, s from y
 real sum = r + s;
 ```
 
 The order does not matter:
 
 ```hen
-var ${ real r $y; real s $x } = foo();    # -- r from y, s from x
+var ${ real r:y; real s:x } = foo();    # -- r from y, s from x
 ```
 
-The form is `<your name> $<member name>`.
+The same separator and explicit-type rules apply; either all items have a
+type or none do, and untyped items may use `,` or `;`:
+
+```hen
+var ${ r:x, s:y } = foo();
+```
+
+The form is `<your name>:<member name>`.
 
 | | Basic `var { }` | Targeted `var ${ }` |
 |-|-----------------|---------------------|
@@ -158,7 +184,7 @@ The form is `<your name> $<member name>`.
 | Works with unnamed members | yes | no |
 
 :::{important}
-In targeted destructuring every variable must have a `$` target, and `_`
+In targeted destructuring every variable must have a `:` target, and `_`
 cannot be used. The members must be named in the struct's definition.
 :::
 

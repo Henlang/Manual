@@ -76,6 +76,10 @@ context is removed wherever the compiler can do without it.
 ## Raw: the C layout
 
 `Raw<T>` is `T` with no hidden cell: exactly the bytes C would have.
+`Raw<Varg>` is C's `...` in a C signature
+([Variable arguments](procedure.md#variable-arguments)). There is no
+`Raw<union>`: mark the union [`@(.untag)`](union.md#leaving-the-tag-out)
+for the C layout.
 
 ```hen
 Raw<^void> p;           # -- a plain C pointer
@@ -133,37 +137,30 @@ Some high-level types have no C form:
 
 | Type | Is |
 |------|----|
-| `ArrayView` | a view into an array: `pos` and `len` |
 | `Error` | an error, with a hidden "was returned" flag; see [Error Handling](error_handling.md) |
-| `ResourceHandle<T>` | which resource, to compare; see [Handles](resources.md#handles) |
-| `Interface` | a pointer to a value of any type, with the name of that type; see [Interface](#interface) |
-
-```hen
-[data] s = "Hello World";
-ArrayView v = s;    # -- auto conversion: a view of the whole array
-```
+| `Anything` | a pointer to a value of any type, with the name of that type; see [Anything](#anything) |
 
 A [coroutine](procedure.md#coroutines) is a high-level procedure.
 
-### Interface
+### Anything
 
-An `Interface` holds a pointer to a value of any type, and a **type id**
-for that type. Use `^Interface` where C
+An `Anything` holds a pointer to a value of any type, and a **type id**
+for that type. Use `^Anything` where C
 would use `void *` for "whatever implements this": the type is erased for
 the code in between, but not lost.
 
 ```hen
 type Writer as struct {
-    ^Interface self;
-    proc<(^Interface, @(.ro) ^[? data]) sint> write;
+    ^Anything self;
+    proc<(^Anything, @(.ro) ^[? data]) sint> write;
 };
 
-proc file_write as (^Interface self, @(.ro) ^[? data] text) sint {
+proc file_write as (^Anything self, @(.ro) ^[? data] text) sint {
     ^File f = cast(self);    # -- checked while running: self must hold a File
     ...
 }
 
-Interface i = {ptrof(log_file)};    # -- the type id of File is filled in
+Anything i = {ptrof(log_file)};    # -- the type id of File is filled in
 Writer w = {ptrof(i), file_write};
 ```
 
@@ -184,8 +181,13 @@ it imports the module that declares the type. Hen does not protect a
 program from a plugin it should not trust: load only plugins you have
 verified.
 
-When the value is a [resource](resources.md), the pointer is a share,
-with every rule of a share: it cannot reach above the owner.
+A resource, or a value that holds one, does not go into an `Anything`:
+convert it to `Raw<>` first, and own the risk.
+
+A number or an `Anything` is an address with no length, so casting it to
+`^[n T]` or `^[? T]` is a compile error. Only `Raw<^[? T]>`, wrapped in
+`Raw`, may be made from a number or an `Anything` for unknown-length
+memory, with the programmer owning the risk.
 
 ## var
 

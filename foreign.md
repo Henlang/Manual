@@ -26,7 +26,7 @@ conversion:
 | `@(.untag) union` | `union` |
 | `enum s032` | an `enum`, or an `int` of named values |
 | `proc<(sint) sint>` | `int (*)(int)` |
-| `Varg` | `...` |
+| `Raw<Varg>` | `...` |
 
 `sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
 they follow the platform, as `int` does. For a C library, use the sized
@@ -99,12 +99,6 @@ On a C import, write it on each parameter that takes a C string, beside
 # import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[data]> text) s032;
 ```
 
-:::{admonition} Design note
-:class: design
-
-`.nullterm` is new. The name is a placeholder until it is confirmed.
-:::
-
 ## Importing a C procedure
 
 [`# import label`](compiler_instructions.md#import-label) brings in a
@@ -135,18 +129,21 @@ The library can be named with `from`:
 # import label "cos" from "libm": proc cos as (r064 x) r064;
 ```
 
-`printf` and the other procedures with `...` take a [`Varg`](procedure.md#variable-arguments):
+`printf` and the other procedures with `...` take
+[`Raw<Varg>`](procedure.md#variable-arguments) in a C declaration:
 
 ```hen
-# import label "printf": proc printf as (@(.ro, .nullterm) Raw<^[data]> format, Varg) s032;
+# import label "printf": proc printf as (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
 
 printf(@(.direct) ptrof("%d items\n\0"), s032(3));
 ```
 
-The values after the named ones are passed as C passes them to `...`: a
-real smaller than `r064` becomes an `r064`, and an integer, bool or data
-smaller than 32 bits becomes an `s032` or a `u032`. A
-[resource](resources.md) cannot be passed in a `Varg`.
+Write `Raw<Varg>` for C's `...` in a C import declaration or a C procedure
+pointer type; a bare `Varg` there is a compile error. The values after
+the named ones are passed as C passes them to `...`: a real smaller than
+`r064` becomes an `r064`, and an integer, bool or data smaller than 32
+bits becomes an `s032` or a `u032`. A [resource](resources.md) cannot be
+passed in a `Varg` or as C varargs.
 
 :::{warning}
 The compiler cannot see into C. The declaration is what it believes, so it

@@ -68,8 +68,9 @@ Pos r = Pos{.x = v};    # -- only x given; y is 0
 ### Narrowing is checked
 
 A cast to a smaller type is checked. If the value does not fit, the
-program [aborts](error_handling.md#aborts) in a debug build, as for
-[overflow](operator.md#integer-overflow); with a constant, it is a compile
+program [aborts](error_handling.md#aborts) in a debug build; a release
+build leaves the check off by default (`--narrow-check` turns it on,
+`--no-narrow-check` off). With a constant, it is a compile
 error. `@(.reduce)` says the loss is meant: the value is cut down
 with no check.
 
@@ -171,7 +172,10 @@ match, check that they do.
 ### Keeping the bits: .bits
 
 `@(.bits) cast` keeps the bits exactly as they are; only their type
-changes. Both types must be the same size, or it is a compile error.
+changes. Both types must be the same size, or it is a compile error. It
+works for records, arrays and pointers of the same size, not only
+scalars. A scalar `.bits` cast folds while compiling, including in a
+typed constant at the top of a module.
 
 ```hen
 s032 x = 25;
@@ -202,14 +206,19 @@ uptr n = cast(p);                 # -- the address as a number: safe
 ^sint q = @(.trust) cast(n);      # -- and back: you vouch for it
 ```
 
-### Back from an Interface
+A number or an `Anything` is an address with no length, so casting it to
+`^[n T]` or `^[? T]` is a compile error. Only `Raw<^[? T]>`, wrapped in
+`Raw`, may be made from a number or an `Anything` for unknown-length
+memory, with the programmer owning the risk.
 
-A `^Interface` is cast back to the pointer it holds. The type is
-[checked while running](high_level_types.md#interface): a wrong one
+### Back from `Anything`
+
+A `^Anything` is cast back to the pointer it holds. The type is
+[checked while running](high_level_types.md#anything): a wrong one
 aborts.
 
 ```hen
-^File f = cast(self);    # -- self is a ^Interface
+^File f = cast(self);    # -- self is a ^Anything
 ```
 
 ## To the C layout: Raw

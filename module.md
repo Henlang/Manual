@@ -88,13 +88,16 @@ dots for the folders and no extension: `drivers/uart.hen` is the module
 
 Every name you declare has a **full name**: who owns the code, the
 project, the module, then the name. [`strof`](compile_time.md#strof)
-gives it, and an [`Interface`](high_level_types.md#interface) relies on
+gives it, and an [`Anything`](high_level_types.md#anything) relies on
 it to tell types apart:
 
 ```text
 com.example.graphics.drivers.uart.Port
 └── owner ─┘ └─ project┘ └─ module ─┘ └name┘
 ```
+
+Built-in types live under the owner `hen`: `strof(sint)` gives
+`"hen.sint"`.
 
 The owner and the project are given in the
 [command file](platform.md#a-command-file):

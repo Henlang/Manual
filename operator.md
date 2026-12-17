@@ -142,13 +142,14 @@ x = asm.ror(x, 2);       # -- rotate right
 The module also has the other common instructions.
 
 On a signed number, `asm.shr` keeps the sign, as the arithmetic shift of
-almost every CPU and C compiler does. `.zerofill` asks for the other kind,
-which fills with zeros:
+almost every CPU and C compiler does. `asm.ashr` always keeps the sign and
+`asm.lshr` always fills with zeros, whatever the type:
 
 ```hen
 s032 i = -8;
-asm.shr(i, 1);                # -- -4: the sign is kept
-@(.zerofill) asm.shr(i, 1);    # -- 2147483644: zeros come in from the left
+asm.shr(i, 1);      # -- -4: the sign is kept
+asm.lshr(i, 1);     # -- 2147483644: zeros come in from the left
+asm.ashr(i, 1);     # -- -4, even on an unsigned type
 ```
 
 Every `asm` procedure is [pure](procedure.md#pure-procedures), so they can
@@ -229,7 +230,8 @@ sint i = cast(2.7);        # -- a real into an integer
 ```
 
 In a debug build, the compiler adds a check that aborts if the cast loses
-data. `@(.reduce) cast(big)` says the loss is meant: the value is cut down
+data. A release build leaves the check off by default. `@(.reduce) cast(big)`
+says the loss is meant: the value is cut down
 with no check. See [Casting](cast.md#narrowing-is-checked).
 
 ## Division
@@ -250,7 +252,7 @@ sint c = 7 / 0;    # -- compile error
 sint d = 7 / y;    # -- aborts in a debug build if y is 0
 ```
 
-A release build does not check by default, as with overflow; there,
+A release build does not check division by zero by default; there,
 dividing by zero does whatever the hardware does, which is usually a
 crash. The [build flags](#checks-in-each-build) turn the check on or off.
 
@@ -263,9 +265,10 @@ sint d = @(.ud0)(7 / y);    # -- 0 when y is 0
 
 ## Integer overflow
 
-An integer overflows when a result does not fit in its type. A debug
-build checks, and the program [aborts](error_handling.md) when a check
-fails; a release build does not, by default.
+An integer overflows when a result does not fit in its type. Every build
+checks, and the program [aborts](error_handling.md) when a check fails. A
+release build keeps the check too, unless the optimizer proves it is not
+needed.
 
 To **wrap** on purpose, carrying on from the other end of the range the
 way the hardware does, mark the expression with `@(.wrpv)`. It wraps in
@@ -281,8 +284,23 @@ counter = @(.wrpv)(counter + 1);    # -- 0, in every build
 
 | Check | Debug build | Release build |
 |-------|-------------|---------------|
-| overflow | on; `--no-overflow-check` turns it off | off; `--overflow-check` turns it on |
+| overflow | on; `--no-overflow-check` turns it off | on, unless the optimizer proves it is not needed; `--no-overflow-check` turns it off |
 | division by zero | on; `--no-div0-check` turns it off | off; `--div0-check` turns it on |
+| narrowing cast | on; `--no-narrow-check` turns it off | off; `--narrow-check` turns it on |
+
+`--release` selects the release defaults. It is independent of `-O`:
+`-O0` is the default, `-O1` to `-O3` choose an optimization level, and a
+bare `-O` means `-O2`. The check flags override the defaults, and the last
+flag given wins.
+
+`MIN / -1` on a signed integer overflows, so it belongs to overflow, not
+to division by zero.
+
+Every other check stays on in release builds too: unhandled errors, `which`
+matches, indexes, `ptr_offset`, union members, null checks, shift widths,
+range steps, `Varg` types, `Anything` casts, short array copies,
+destructuring, and the resource rules. `@(.wrpv)`, `@(.ud0)`, `@(.reduce)`
+and `--no-assert` are unchanged.
 
 `@(.wrpv)` and `@(.ud0)` are not checks: they say what the answer is, so
 they are the same in every build, whatever the flags.

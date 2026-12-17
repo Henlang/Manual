@@ -12,20 +12,16 @@ earlier spellings.
 
 ## Still to do
 
-- **Threads.** Kept simple: the platform starts threads; a thread
-  procedure is `@(.thread)` and `@(.seal)`; resources go in through thread
-  shares; nothing is promised yet. Safety is future work. See
+- **Threads.** Kept simple: the platform or a library starts threads;
+  `@(.thread)` marks the procedure run inside a thread (the thread's entry
+  point, like Java's `Runnable`), its own seal; it reaches only its
+  parameters and `@(.atomic)` globals; resources go in through thread
+  shares; safety for other sharing is future work. See
   [Threads](procedure.md#threads).
 - **The standard library.** A project of its own, apart from the compiler
   and this manual. Until it exists, programs use C libraries.
 - **Importing C headers.** The compiler will read C headers directly, as
   Zig does. The manual has no syntax for it yet: to be written first.
-- **`.nullterm`.** New (2026-12-14): marks data that ends in a `0`, filled
-  in for `"text\0"` and `"text" 0`, and checked on C imports that take a
-  string. The name is a placeholder until confirmed. See
-  [Marking a terminated string](foreign.md#marking-a-terminated-string-nullterm).
-- **Atomics.** `@(.atomic)` is not handled yet; it comes with threads,
-  memory ordering and compare-and-swap.
 
 ## Changes
 
@@ -98,7 +94,7 @@ current language.
 | `@(.once) loop` | `@(.atleast_once) loop` |
 | `@(.LEnd) [s008]({s032(50)})` (proposed) | `cast(asm.LEnd(x))` |
 | `varg` read through `ptrof(v)` | `Varg`: `.count`, `.types`, `.get<T>(i)` |
-| `hen @build.txt` | `hen project.henbuild` |
+| `hen @build.txt`, `hen project.henbuild` | `henc project.hencompile` |
 | `v is real`, `when is sint` on a tagged union | `typeof(v) is Value.real`, `when is Value.sint` |
 | `test "name" { }` | `# test "name" { }` |
 | `# include` | `# import` |
@@ -120,8 +116,8 @@ current language.
 | `# .method add(c);` (alias) | `# .method proc add as () { }`; a plain call inside an automation always goes outside; `Coloring.add()` for its own |
 | `# .operator` in object automations | none: use procedures, such as `vec_add(a, b)` |
 | `# inherit` and `@(.override)` on object automations | removed: reuse by holding a member; `# inherit` is for structs only |
-| allocators inheriting a built-in allocator | `# macro allocator`, then scrapped: allocators are objects |
-| `# macro allocator`, `# .handler`, `# .event`, the `Allocator` type | scrapped: an allocator is a `# macro object` |
+| allocators inheriting a built-in allocator | `# macro allocator`, then scrapped: allocators belong to the separate standard library project |
+| `# macro allocator`, `# .handler`, `# .event`, the `Allocator` type | scrapped: allocators belong to the separate standard library project |
 | `u064 n = @(.reduce) cast(p)` | `uptr n = cast(p);` |
 | `!(.require=len > 0)` (proposed), `` !(.req=`...`) `` | `` !(.require=`len > 0`) ``, on parameters and on the result |
 | `type Meters as @(.distinct) r064;` (proposed) | `@(.distinct) type Meters as r064;` |
@@ -137,3 +133,5 @@ current language.
 | format strings while running | made while compiling only; print run-time values with a procedure |
 | `if c then a else b` as a value | `if c then set a else set b` |
 | `0c` with the first character in the lowest byte | the highest byte (big-endian); `@(.LEnd)` for the other |
+| `Interface`, `^Interface` | `Anything`, `^Anything` |
+| `ResourceHandle<T>`, `rsrc_handle` type | scrapped: compare a resource's address cast to `uptr`, on your own risk |

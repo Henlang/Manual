@@ -55,7 +55,7 @@ Page p = Page(5);    # -- the .init that takes a sint
 | the `.init`s of an object differ in their parameters | the values given pick one, as in a [procedure automation](automation.md#matching-a-call) |
 | only the `.quit` of the `.init` that ran is run | an object set up one way is taken down the same way |
 | a `.quit` cannot be called by hand | it runs at the end of the scope, or on `rsrc_release` |
-| a `.quit` must release every resource the fields hold | the compiler checks it, as for any [resource](resources.md#every-resource-must-be-released) |
+| a `.quit` must release every resource the fields hold | the compiler checks it, as for any [resource](resources.md#every-resource-must-be-released); a macro object cannot leak a resource |
 
 Several states are written as several `# .state` blocks.
 
@@ -137,33 +137,42 @@ a.bar(rsrc_share_rw(c));
 Passing an object moves it, as for any resource. Without
 `@(.share_rw)`, `bar` would take `c` over, and quit it at its end.
 
-## Returning an object
+## Macro procedures in an object
 
-An object can be returned, as any resource is: it moves to the caller.
-When it holds a share of something, it cannot go **above** what that
-share was made from. Returning it to the same level is fine. When the
-share came from a parameter, the result is tied to it with
-[`!(.from)`](resources.md#what-a-result-depends-on), filled in from the
-`.init` it was made with:
+A [macro procedure](automation.md) can be defined within a macro object
+with `.procedure`, giving one member name to several procedures:
 
 ```hen
-# macro object Parser
-{
-    @(.share_rw) ^Lexer lex;
-
-    # .state {
-        .init (@(.share_rw) ^Lexer l) { lex = l; }
-        .quit () {}
-    }
+# macro object A {
+    .procedure baz { baz1, baz2, A.baz1 }
 }
-
-proc make_parser as (@(.share_rw) ^Lexer l) Parser {    # -- !(.from=l), filled in
-    return Parser(l);
-}
-
-Lexer lx = Lexer("1 + 2");
-Parser p = make_parser(ptrof(lx));    # -- fine: p lives no longer than lx
 ```
+
+The listed names are the procedures a call picks from, by its parameters.
+A procedure of the object itself is written with the object's name first,
+as `A.baz1`. The macro procedure is a member like any other, private
+unless marked [`# .public`](#public-and-private).
+
+## Returning an object
+
+An object can be returned, as any resource is: it moves to the caller. It
+owns what is inside it and hands none of it out.
+
+## A closed object
+
+A macro object is a **closed state**:
+
+- A resource held in an object's fields is internal: it is acquired in the
+  object (`.init` or one of its procedures) and released inside it.
+- No procedure of the object may return an owned resource or a container
+  holding one, nor a pointer/share into internal state; no `ptr_offset`
+  into internal fields and no `!(.from)` result tied to an internal
+  resource.
+- `rsrc_leak` is not allowed on an internal resource.
+- `.quit` must leave every resource field released or empty; it may not
+  leave a resource held or leak it.
+- External resources passed in by the caller are not internal, and may be
+  returned or handled as usual.
 
 An object that holds only what it owns, with no shares, is tied to
 nothing, and can be returned anywhere.

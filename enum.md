@@ -44,6 +44,18 @@ Feeling f = Feeling.BLUE;
 Two enums can use the same labels, as `Color` and `Feeling` do. The type on
 the left decides which one is meant.
 
+## Casting to the base type
+
+An enum is its base type. A cast converts an enum value to its base type,
+and a value of the base type back to the enum, both while compiling and
+while the program runs:
+
+```hen
+Color c = RED;
+sint n = cast(c);     # -- the base type's number
+Color d = cast(n);    # -- back to the enum
+```
+
 ## Enumerating literals
 
 An enum can list plain values instead of labels.

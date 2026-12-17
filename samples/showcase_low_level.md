@@ -19,7 +19,7 @@ None.
 |---|---------|---------|
 | F75 | a device register at a fixed address | **Holds** |
 | F76 | reading a packed network header | **Holds** |
-| F77 | bit tricks: `asm.shr` keeps the sign, `.zerofill` fills with zeros | **Fluency** |
+| F77 | bit tricks: `asm.shr` keeps the sign, `asm.lshr` fills with zeros | **Fluency** |
 | F78 | flags in the spare bits of a pointer: `uptr`, or `%uptr` when it owns | **Holds** |
 | F79 | Duff's device | **Holds** |
 | F80 | a string literal passed as a pointer: `@(.direct) ptrof(...)`, kept | **Holds** |
@@ -50,7 +50,11 @@ void uart_send(uint8_t b) {
 type UartStatus as struct {
     b001 rx_ready;
     b001 tx_empty;
-    u030 _;
+    u007 _;    # -- unnamed bit fields pad the register to 32 bits
+    u007 _;
+    u007 _;
+    u007 _;
+    u002 _;
 };
 
 type Uart as struct {
@@ -157,7 +161,8 @@ shifts and masks are longer, and code full of them, such as hashing,
 compression or graphics, reads slowly.
 
 **Fluency.** `asm.shr` on a signed number keeps the sign, the standard
-behaviour; `@(.zerofill)` fills with zeros instead
+behaviour; `asm.lshr` fills with zeros instead, and `asm.ashr` always
+keeps the sign
 ([The asm module](../operator.md#bitwise-operations-the-asm-module)).
 Hen gives bitwise operations no symbols: they stay in the `asm`
 module.

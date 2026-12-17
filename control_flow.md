@@ -236,7 +236,7 @@ program compiles**:
 
 | Construct      | What it does | See |
 |----------------|--------------|-----|
-| `# run if`    | resolved while compiling, then **disappears**: only the `# code` of the branch taken is left | [Compile-Time Code](compile_time.md#generating-code-code) |
+| `# run`       | resolved while compiling, then **disappears**: only the `# code` of the path taken is left | [Compile-Time Code](compile_time.md#generating-code-code) |
 
 :::{seealso}
 [Error Handling](error_handling.md) for `try`.

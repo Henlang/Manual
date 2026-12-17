@@ -19,7 +19,7 @@ The categories follow a
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void{_}` |
 | Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
-| Data race | two threads touching the same memory | threads come from the platform, and Hen does not check them yet ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
+| Data race | two threads touching the same memory | Hen does not start threads; `@(.atomic)` globals are updated atomically, a thread procedure reaches only its parameters and `@(.atomic)` globals, and other sharing is left to the program's design ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
 
 ## What the compiler tracks
 
@@ -126,14 +126,17 @@ instead, and needs no block:
 ticks++;
 ```
 
-The [platform's predefined values](platform.md#predefined-values) say how wide an atomic value can
-be. An `@(.atomic)` type the platform cannot update in one step is a
-compile error.
+`@(.atomic)` globals of integer or data widths 8, 16, 32 or 64 bits emit
+real atomic loads and stores (sequentially consistent). Any other width is
+a compile error on this platform.
 
 ## What is not covered
 
-Threads are not designed yet. Until they are, sharing memory between
-threads is left to the program's design.
+Hen does not start threads: a library does. A procedure marked `@(.thread)`
+is the entry point run inside a thread (like Java's `Runnable`); it may
+reach only its parameters and `@(.atomic)` globals, and resources reach it
+only through thread shares. Data races on other shared memory are left to
+the program's design.
 
 :::{seealso}
 - [Resources and Ownership](resources.md)

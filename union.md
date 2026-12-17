@@ -1,7 +1,11 @@
 # Unions
 
 A union holds **one** of its members at a time. All members share the same
-storage.
+storage. Because every member has a different type, a union value converts
+implicitly to any of its member types; writing the member's name is
+optional. For a tagged union the tag is checked like member access and a
+wrong member aborts while running; for an `@(.untag)` union the rules are
+those of reading a member (see [Leaving the tag out](#leaving-the-tag-out)).
 
 No two members of a union may have the same type, tagged or not: a
 compile error. No member may be `void` either: `void` is how a tagged
@@ -32,15 +36,23 @@ union {    # -- short form
 
 ## Tagged by default
 
-A union is **tagged**: the compiler adds a hidden field, as small as
-possible, that records which member was last assigned, if any. That lets
-the compiler catch reading the wrong member.
+A union is **tagged**: the compiler adds a hidden `u016` tag that records
+which member was last assigned, if any. That lets the compiler catch
+reading the wrong member.
+
+The tag is `0` when nothing is set (`void`). A member's id is `1` plus how
+many of the union's member types sort before its own by type name, so
+reordering the members keeps every id the same.
 
 ### Which member it holds
 
 `typeof(v)` is always the union's own type. Which member it holds is
 asked through the union's name: `Value.sint` is "a `Value` holding its
-`sint`". Inside the branch, that member is read with no further check:
+`sint`". Inside the branch, that member is read with no further check.
+The value can auto-cast to the member's type, with or without the member
+name (`v` or `v.r` where a `real` is expected). A tagged union checks its
+tag like member access, and aborts while the program runs on a wrong
+member:
 
 ```hen
 type Value as union { sint i; real r; bool b; };
@@ -137,6 +149,20 @@ largest member, like a C union, and keeping track is up to you.
     sint _;
 } x;
 ```
+
+There is no `Raw<union>`: use `@(.untag)` for the C layout. A member is
+written as usual. An `@(.untag)` union follows the same rules as reading a
+member: it needs `@(.trust) cast`, so an implicit auto-cast without trust
+is a compile error:
+
+```hen
+@(.untag) union { u032 word; [4 u008] bytes; } bits;
+bits.word = 0x04030201;
+[4 u008] parts = @(.trust) cast(bits);    # -- bytes of the member, on your word
+```
+
+Casting to a tagged union gives a union holding nothing (`void`) until a
+member is set. An expected type that names no member is a compile error.
 
 :::{warning}
 In an untagged union, writing one member overwrites the others. Only read

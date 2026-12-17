@@ -45,14 +45,17 @@ proc foo as () {
 };
 ```
 
-### Declaring only the signature
+A [template](template.md) procedure must be named: an unnamed template
+procedure literal, `<type T> () {}` in a body, is a compile error.
 
-Leave out the braces to declare what a procedure looks like without giving
-its code.
+### Declaring a signature
 
-```hen
-proc foo as (sint, sint) sint;
-```
+A bodyless procedure declaration, `proc y as (...);`, is allowed only in a
+[`# import label`](foreign.md#importing-a-c-procedure) declaration, for a
+procedure that comes from outside Hen; anywhere else it is a compile
+error. Inside Hen, declare the procedure with its body. A procedure type is
+named with `type` and `proc<...>` (see
+[Procedure pointers](#procedure-pointers)).
 
 ## Parameters and return values
 
@@ -91,13 +94,29 @@ foo(2);    # -- x is 1, y is 2
 As with [templates](template.md#default-values), the values in a call fill
 the parameters **without** a default first.
 
-To set particular parameters, name them with a dot:
+A parameter can be left unnamed and still have a default:
+
+```hen
+proc foo as (sint = 5) {}
+proc bar as (sint _ = 5) {}    # -- the same: _ is unnamed
+```
+
+To set particular parameters, name them with a dot, or by number: `$1` is
+the first parameter, `$2` the second, and so on. `$0` is the return value,
+so `.$0` is a compile error.
 
 ```hen
 proc bar as (sint x, sint y = 2, sint z) {}
 
-bar(.x=4, .z=0);    # -- y is 2
+bar(.x=4, .z=0);       # -- y is 2
+bar(.$1=4, .$3=0);     # -- the same call, by number
 ```
+
+Defaults and parameter names work the same in a `proc<...>` type, and
+whatever the procedure behind it: written in Hen, imported from a foreign
+procedure, or reached through a procedure pointer. A default expression is
+evaluated at the call site, so it can use globals and call procedures that
+are known only while the program runs.
 
 ### Constant and read-only parameters
 
@@ -156,7 +175,8 @@ pointer. In Hen, a pointer is always written as one.
 :::
 
 A copy needs a length known while compiling, so an array of **unknown**
-length, `[? T]`, cannot be passed by value. Either make the procedure a
+length, `[? T]`, is always a compile error by value: take a pointer,
+`@(.ro) ^[? T]`. Either make the procedure a
 [template](template.md), so that each call gets its own procedure for
 the length it is given, or pass a pointer:
 
@@ -536,10 +556,16 @@ just like a function pointer in C. `^proc` is never needed.
 | `proc x;` | a procedure with an unknown signature |
 | `proc<()> x;` | a procedure that takes and returns nothing |
 | `proc<(sint, data) bool> x;` | a procedure with that signature |
+| `proc<coroutine ()> x;` | a coroutine with that signature |
 
 The signature goes between `<` and `>`, as a type given to a
 [template](template.md) does: `proc<(sint) bool>` is a procedure of that
 signature, and a signature such as `()` is written `proc<()>`.
+
+A signature may give parameters defaults and names, as a procedure's own
+parameters do: `proc<(sint = 5, sint data)>`. A call through the pointer
+uses them, whatever procedure it holds: one written in Hen, a foreign
+procedure, or another procedure pointer.
 
 ```hen
 proc<()> handler = tidy;    # -- = : the variable can change later
@@ -557,13 +583,14 @@ A signature can be named with `type`. This is C's
 
 ```hen
 type ProcPtr as proc<(sint, data)>;
+type Same as typeof(sum);        # -- the type of an existing procedure
 ```
 
 ### Shares and .from in a procedure pointer type
 
 A call through a procedure pointer has no body for the compiler to read.
-So a **declaration**, such as a procedure pointer type or a signature
-without braces, writes out its `.share_rw`, `.share_ro` and
+So a **declaration**, such as a procedure pointer type or a foreign
+import, writes out its `.share_rw`, `.share_ro` and
 [`!(.from)`](resources.md#what-a-result-depends-on). A **definition** can
 leave them to the compiler, which fills them in from the body:
 
@@ -632,8 +659,28 @@ proc show as (Varg v) {
 }
 ```
 
-Passed to a C procedure such as `printf`, it becomes a plain `...`: C
-gets only the values.
+`Raw<Varg>` is C's `...`: write it in a C import declaration or a C
+procedure pointer type:
+
+```hen
+# import label "printf": proc printf as (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
+```
+
+A C import written with a bare `Varg` is a compile error. `Raw<Varg>` is
+also a value type: a raw pointer to the values given, without their count.
+Cast a `Varg` to `Raw<Varg>` to drop the count; casting the other way is a
+compile error, since the count is lost.
+
+Both `Varg` and `Raw<Varg>` must be the **last** parameter of a procedure
+definition, a procedure pointer type or a C import declaration. In any
+earlier place it is a compile error. A Hen procedure may take `Raw<Varg>`
+(and any other `Raw`), but it is less safe and not recommended unless
+importing the C ABI.
+
+Values given at a C call site are passed as C's `...`: a real smaller
+than `r064` becomes an `r064`, and an integer, bool or data smaller than
+32 bits becomes an `s032` or a `u032`. A `Varg` parameter is not forwarded
+as C varargs.
 
 ## Kinds of procedure
 
@@ -762,6 +809,11 @@ c(5, 6);          # -- 2
 Only the state inside is kept. The parameters are passed in fresh on
 every call: `c(5, 6)` then `c(7, 8)` resumes with `a` as 7.
 
+A coroutine may return `T &Error`: `yield` hands back `T` as a success
+result, and an error can only be returned, never yielded. Any return, a
+value or an error, resets the state, so the next call starts from the top
+again.
+
 A coroutine cannot be `@(.seal)`.
 
 `coroutine` and `yield` are keywords. `coroutine` is written in front of
@@ -823,20 +875,25 @@ f();    # -- 2
 g();    # -- 1: g has its own state
 ```
 
-`proc bar as foo;` gives the same coroutine a second name: `bar h;` is a
-state of the same coroutine, as `foo h;` would be.
+A coroutine's name is its type; declare another state with the same
+coroutine name (`foo h;`) to run the same logic on a separate state.
 
 ## Threads
 
-Hen does not start threads: the platform does. A procedure meant to run
-on a thread is marked `@(.thread)`, and handed to the platform's own way
-of starting one. A thread procedure must also be `@(.seal)`, so
-everything it touches comes in through its parameters.
+Hen does not start threads: the platform or a library does. `@(.thread)`
+marks the procedure that is run inside a thread — the thread's entry
+point, like a `Runnable` in Java — and it is handed to the platform's or
+library's own way of starting one. `@(.thread)` is its own seal: no
+separate `@(.seal)` is needed. A thread procedure may reach only its
+parameters and `@(.atomic)` globals; any other global is a compile error,
+and resources reach it only through thread shares.
 
 ```hen
 # import module "os" as os;          # -- the platform's module
 
-proc worker as @(.thread, .seal) (@(.share_rw_thread) %Log log, sint id) {
+proc log_line as @(.seal) (@(.share_rw) %Log log, sint id) { ... }
+
+proc worker as @(.thread) (@(.share_rw_thread) %Log log, sint id) {
     log_line(rsrc_share_rw(log), id);
 }
 
@@ -850,23 +907,20 @@ A resource reaches a thread only through a **thread share**:
 
 :::{warning}
 Hen does not yet promise anything about data races between threads. A
-thread share marks where a resource crosses into a thread, but the rules
-that would make that safe are future work.
+thread share marks where a resource crosses into a thread, and
+`@(.atomic)` globals are updated in one step, but the rules that would
+make other sharing safe are future work.
 :::
 
 ## Writing the kind out
 
-Some forms make the kind of a value explicit. They work like a
-[cast](cast.md).
+Procedure types name signatures only: an optional `coroutine` kind goes
+before the parameters, with no body:
 
 ```hen
-proc (() {});                    # -- this is a procedure
-proc (coroutine () {});          # -- this is a procedure, and a coroutine
-proc bar as coroutine (foo);     # -- foo is a coroutine: bar is another name for it
+type a as proc<()>;              # -- this is a procedure
+type b as proc<coroutine ()>;    # -- this is a procedure, and a coroutine
 ```
-
-The last line says outright what `proc bar as foo;` does when `foo` is a
-coroutine.
 
 :::{seealso}
 - [Error Handling](error_handling.md) for `&Error` and `try`.
@@ -874,6 +928,6 @@ coroutine.
 - [Attributes](attribute.md) for `.pure` and `.seal`.
 - [Control Flow](control_flow.md) for `then`.
 - [Loops](loop.md#labels) for labels.
-- [Compile-Time Code](compile_time.md#running-a-procedure-run) for running a
+- [Compile-Time Code](compile_time.md#running-code-run) for running a
   procedure at compile time.
 :::

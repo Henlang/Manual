@@ -98,7 +98,7 @@ check happens then, and a bad index [aborts](../error_handling.md#aborts).
 | Returning a pointer to a local | not caught (a warning at best) | compile error | compile error |
 | Changing memory while others read it | not caught | compile error: many readers or one writer | allowed in one thread: shares are aliases; a copy an alias may have made stale is a compile error, unless `@(.snap)` |
 | Resizing while others look at it | not caught | compile error | allowed: other shares follow the new block; one past its new end aborts; inside a `for` over it, a compile error |
-| Integer overflow, release build | undefined for signed | wraps | unchecked by default; `--overflow-check` checks it, `@(.wrpv)(m + n)` wraps |
+| Integer overflow, release build | undefined for signed | wraps | checked, unless the optimizer proves it is not needed; `@(.wrpv)(m + n)` wraps |
 | Resource released on only some paths | not caught | allowed: a hidden flag decides at the end of the scope | allowed: the hidden cell keeps its state; by the end of its scope it must be certain |
 | Handing a resource to C | by convention only | `unsafe` code | explicit: `rsrc_share_ro`, `rsrc_share_rw`, `rsrc_release` or `rsrc_leak`; exports in `Raw` types |
 

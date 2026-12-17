@@ -20,7 +20,9 @@ It is a name only: the compiler picks the procedure while compiling, and
 nothing is added to the program.
 
 Every procedure behind one name must be of the same kind: all regular,
-all `@(.seal)`, or all `@(.pure)`. Mixing them is a compile error.
+all `@(.seal)`, or all `@(.pure)`. Mixing them is a compile error. A
+[template](template.md) procedure cannot be in the list: templates need a
+name.
 
 ## Matching a call
 

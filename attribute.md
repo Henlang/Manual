@@ -61,7 +61,7 @@ Each attribute is explained on the page for its topic.
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
 | `.interrupt` | boolean | On a procedure: it [handles an interrupt](memory_safety.md#interrupts), and uses only the shares it is given. |
-| `.atomic` | boolean | On a type: read and written [in one step](memory_safety.md#atomic-types). A compile error where the platform cannot. |
+| `.atomic` | boolean | On a type: read and written [in one step](memory_safety.md#atomic-types). Atomic globals are integer or data widths 8, 16, 32 or 64 bits; other widths are a compile error. |
 
 ### Casting
 
@@ -79,7 +79,7 @@ Each attribute is explained on the page for its topic.
 |-----------|-------|---------|
 | `.seal` | boolean | No global variables unless passed in. See [Seal procedures](procedure.md#seal-procedures). |
 | `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
-| `.thread` | boolean | Runs on a thread the platform starts; must be `.seal` too. See [Threads](procedure.md#threads). |
+| `.thread` | boolean | Marks the procedure run inside a thread (the thread's entry point, like Java's `Runnable`); is its own seal and can reach only its parameters and `@(.atomic)` globals. See [Threads](procedure.md#threads). |
 | `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
 
 ### Types and layout
@@ -89,7 +89,6 @@ Each attribute is explained on the page for its topic.
 | `.pack` | boolean | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
 | `.align` | number | On a struct: the boundary it starts on, in bytes. On a pointer: the alignment of what it points at, filled in for a [packed member](pointer.md#past-the-end-and-misaligned); never removed. |
 | `.untag` | boolean | On a union: [no hidden tag](union.md#tagged-by-default). |
-| `.zerofill` | boolean | On `asm.shr` of a signed number: fill with zeros instead of [keeping the sign](operator.md#bitwise-operations-the-asm-module). |
 | `.distinct` | boolean | On `type`: a [new type](variable.md#distinct-types), not only a new name. |
 | `.LEnd` | boolean | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
 | `.BEnd` | boolean | On `0c`: big-endian order, the default. |
@@ -99,9 +98,9 @@ Each attribute is explained on the page for its topic.
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
 | `.step` | number | The fixed [step](loop.md#changing-the-step) of a range. |
-| `.iterate` | code string | A procedure that gives a range's next value. |
+| `.iter` | code string | A procedure that gives a range's next value. |
 | `.atleast_once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
-| `.limit` | integer | On a `# run loop`: the most times it may [go round](compile_time.md#repeating-code-run-loop) while compiling. |
+| `.limit` | integer | On a `# run` `loop`: the most times it may [go round](compile_time.md#generating-code-code) while compiling. |
 
 ### Strings
 
@@ -115,7 +114,9 @@ Each attribute is explained on the page for its topic.
 |-----------|-------|---------|
 | `.base` | boolean | The placeholder accepts [base types](template.md#kinds-of-types) only: no pointers, arrays or resources. |
 | `.array` | boolean | Arrays only. |
+| `.arrptr` | boolean | Pointers to arrays only. |
 | `.res` | boolean | Resources only. |
+| `.resptr` | boolean | Resource pointers only. |
 | `.ptr` | boolean | Pointers only. |
 | `.sint` | boolean | Signed integers only. |
 | `.uint` | boolean | Unsigned integers only. |
@@ -129,8 +130,9 @@ Each attribute is explained on the page for its topic.
 | `.union` | boolean | Unions only. |
 | `.enum` | boolean | Enums only. |
 | `.macro_obj` | boolean | Objects only: `# macro object` types. |
-| `.proc` | boolean | Procedure types and procedure pointers. |
-| `.raw` | boolean | `Raw<T>` only. |
+| `.proc` | boolean, code string | Procedure values or non-pointer procedure types; with a code string, procedures of that signature. |
+| `.procptr` | boolean, code string | Procedure pointers only; with a code string, procedure pointers of that signature. |
+| `.raw` | boolean | Only types explicitly written `Raw<T>`. |
 
 :::{admonition} To be written
 :class: todo

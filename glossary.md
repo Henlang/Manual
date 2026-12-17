@@ -24,7 +24,7 @@ Built-in type
 
 Command file
 : A file that lists compiler options, one per line, given to the compiler
-  as `hen project.henbuild`. See [Platforms](platform.md#a-command-file).
+  as `henc project.hencompile`. See [Platforms](platform.md#a-command-file).
 
 Type default
 : A name such as `sint` or `real` that the compiler maps to a built-in type
@@ -48,6 +48,11 @@ Raw
 : A type in the plain layout C uses, with no hidden cell: `Raw<^sint>`.
   Still tracked while compiling. See
   [Raw: the C layout](high_level_types.md#raw-the-c-layout).
+
+Anything
+: A pointer to a value of any type, with a type id for that type; cast
+  back to the pointer it holds, checked while running. See
+  [Anything](high_level_types.md#anything).
 
 Initializer
 : A type's name and braces, `Pos{1, 2}`: a value of that type made from
@@ -148,9 +153,8 @@ Owner, share
   [Sharing](resources.md#sharing).
 
 Allocator
-: Something that hands out memory and reacts to what happens to it,
-  through its own procedures. An [object](object.md), written by you or
-  given by the standard library. See [Allocators](allocator.md).
+: Something that hands out memory and takes it back. Allocators are
+  defined in the separate standard library project, not by this manual.
 
 Constant
 : A name bound with `as`: its value never changes. A pointer bound with
@@ -209,7 +213,8 @@ Procedure table
   system can call them without knowing which driver it is.
 
 Variable arguments
-: Any number of arguments of any type, taken with `Varg`, like C's `...`.
+: Any number of arguments of any type, taken with `Varg`, like C's `...`;
+  `Raw<Varg>` is C's `...` in a C declaration.
 
 Coroutine
 : A procedure that saves its state at each `yield` and carries on from

@@ -8,8 +8,7 @@ costs nothing in the finished program.
 | Name constants and types | [`as`](variable.md#constants), [`type`](variable.md#type-names) |
 | Ask about a type or a value | [`sizeof`, `typeof`, `alignof`, `countof`, `offsetof`](#asking-about-types) |
 | Test a type | [`is`](#testing-types-is) |
-| Run a procedure | [`# run`](#running-a-procedure-run) |
-| Choose which code is compiled | [`# run if` and `# code`](#generating-code-code) |
+| Run logic and choose code | [`# run` and `# code`](#generating-code-code) |
 | Give several procedures one name | [Procedure Automations](automation.md) |
 | Test code, and check it with `assert` | [Tests and Asserts](testing.md) |
 
@@ -69,8 +68,9 @@ gives a pointer.
 ### strof
 
 `strof` gives the name of a type or a variable as a string, worked out
-while compiling. A built-in type gives its own name. Anything you declare
-gives its [full name](module.md#naming-a-project): its owner, the
+while compiling. A built-in type lives under the owner `hen`, so
+`strof(sint)` gives `"hen.sint"`. Anything you declare gives its
+[full name](module.md#naming-a-project): its owner, the
 project, the module, then the name, so that two things named alike in
 different places never match:
 
@@ -79,7 +79,7 @@ type Apple as struct {};
 sint x;
 Apple a;
 
-strof(sint);     # -- "sint"
+strof(sint);     # -- "hen.sint"
 strof(Apple);    # -- "com.example.graphics.shapes.Apple"
 strof(x);        # -- "com.example.graphics.shapes.x"
 strof(a);        # -- "com.example.graphics.shapes.a"
@@ -87,7 +87,7 @@ strof(a);        # -- "com.example.graphics.shapes.a"
 
 A string from `strof` carries the `.strof` attribute. Only `strof` can
 give it: writing `.strof` by hand is a compile error. An
-[`Interface`](high_level_types.md#interface) records a hash of this name
+[`Anything`](high_level_types.md#anything) records a hash of this name
 as its type id.
 
 ## Testing types: is
@@ -209,36 +209,41 @@ when is real {};
 `typeof(v) is Value.sint`, is read from its tag while the program runs.
 `typeof(v)` itself is always the union's type.
 
-## Running a procedure: run
+## Running code: run
 
-`# run` runs code while compiling.
+`# run` runs any logic while compiling. The block is not part of the
+syntax: `# run` simply goes in front of the code, whether a call, an
+expression, an `if`, a `which` or a `loop`:
 
 ```hen
 # run bar();
-```
+# run foo();
 
-`# run` can also give a value. At the top of a module, values must be
-known while compiling, so this is the only way to set a module variable
-with a procedure:
-
-```hen
 sint x = # run foo();    # -- foo runs while compiling
 sint y = foo();          # -- compile error at the top of a module
+
+# run if declareof(x) {
+    # code `x = 5;`;
+} else {
+    # code `sint x;`;
+}
+
+# run which MODE
+    when FAST { # code `sint level = 0;`; }
+    else      { # code `sint level = 2;`; }
 ```
 
-The procedure must be one the compiler can resolve completely.
-
-`# run` is a demand. Without it, the compiler may still run a simple
-procedure while compiling, on its own.
-
-In front of an `if` or a `which`, `# run` runs it while compiling, to
-choose which code goes into the program: see
-[Generating code](#generating-code-code).
+At the top of a module, values must be known while compiling, so `# run`
+is the only way to set a module variable with a procedure. The procedure
+must be one the compiler can resolve completely. `# run` is a demand.
+Without it, the compiler may still run a simple procedure while compiling,
+on its own.
 
 ## Generating code: code
 
-`# code` **inserts code** into the program, where it is written. The code
-is a [code string](literal.md#code-strings), a `cdstr`: written between
+`# code` inserts any code string into the current source during compile
+time, where it is written. The code is a
+[code string](literal.md#code-strings), a `cdstr`: written between
 backticks, or held in a `cdstr` known while compiling.
 
 ```hen
@@ -248,14 +253,8 @@ cdstr s = `x += 2;`;
 # code s;
 ```
 
-On its own, `# code` always inserts. To choose which code goes in, run an
-`if` or a `which` while compiling, and put `# code` inside it.
-
-### Choosing code: run if
-
-`# run` in front of an `if` runs the `if` while compiling. Only the branch
-taken is part of the program; the other is dropped, as if it had never
-been written:
+On its own, `# code` always inserts. To choose which code goes in, run
+an `if` or a `which` while compiling, and put `# code` inside it:
 
 ```hen
 # run if declareof(x) {
@@ -265,28 +264,28 @@ been written:
 }
 ```
 
-The condition must be something the compiler can resolve completely: a
-constant, a [feature enum](platform.md#feature-enums), an
-[`is` test](#testing-types-is), or a procedure it can run.
-
-The dropped branch is read, so a typo in it is still an error, but it is
+A compile-time `if` runs while compiling; only the code on the path taken
+is inserted. A branch not taken is dropped, as if it had never been
+written. The branch is read, so a typo in it is still an error, but it is
 not checked any further: it may name things that do not exist on this
-platform. As in Zig, the compiler works out compile-time code whenever
-it is needed, in whatever order that takes.
+platform. As in Zig, the compiler works out compile-time code whenever it
+is needed, in whatever order that takes.
 
-`# run if` does not branch while the program runs. The compiler resolves
-it, and the `if` **disappears**, braces and all. What is left is the
-`# code` of the branch taken, and its code is inserted where the
-`# run if` stood. So anything the chosen code declares is still visible
-afterwards, unlike in a regular [`if` block](control_flow.md#scope). The
-example above, with `x` not yet declared, leaves only:
+The `if` **disappears**, braces and all. What is left is the `# code` of
+the branch taken, inserted where the `# run if` stood. So anything the
+chosen code declares is still visible afterwards, unlike in a regular
+[`if` block](control_flow.md#scope). The example above, with `x` not yet
+declared, leaves only:
 
 ```hen
 sint x;
 ```
 
-Tests combine with `and` and `not`, and generated code mixes freely with
-regular code. Other compiler instructions work inside a branch too:
+The condition of a compile-time `if` must be something the compiler can
+resolve completely: a constant, a [feature enum](platform.md#feature-enums),
+an [`is` test](#testing-types-is), or a procedure it can run. Tests
+combine with `and` and `not`, and generated code mixes freely with regular
+code:
 
 ```hen
 sint a = 1;
@@ -308,6 +307,26 @@ y += a;    # -- the y declared above
 }
 ```
 
+A compile-time `loop` must say how many times it may go round at most,
+with `.limit`; going past it is a compile error, so a mistake cannot keep
+the compiler running forever:
+
+```hen
+# run .limit 25 loop x < 20 {
+    # code `sum += x;`;
+    x++;
+}
+```
+
+`which` works the same way, with the same `when` and `else` as a regular
+[`which`](control_flow.md#which-and-when):
+
+```hen
+# run which MODE
+    when FAST { # code `sint level = 0;`; }
+    else      { # code `sint level = 2;`; }
+```
+
 Several lines of code go in a block code string:
 
 ````hen
@@ -319,39 +338,13 @@ Several lines of code go in a block code string:
 }
 ````
 
-### Repeating code: run loop
+### Format code strings
 
-`# run` in front of a `loop` repeats it while compiling, inserting its
-`# code` once each time round. It must say how many times it may go
-round at most, with `.limit`; going past it is a compile error, so a
-mistake cannot keep the compiler running forever:
+`# code` inserts only a whole statement, declaration, expression or block.
+A partial placement, such as `5 # code op 4`, is a parse error.
 
-```hen
-# run .limit 25 loop x < 20 {
-    # code `sum += x;`;
-    x++;
-}
-```
-
-### Choosing by value: run which
-
-`which` works the same way, with the same `when` and `else` as a regular
-[`which`](control_flow.md#which-and-when):
-
-```hen
-# run which MODE
-    when FAST { # code `sint level = 0;`; }
-    else      { # code `sint level = 2;`; }
-```
-
-### Part of an expression
-
-`# code` can insert **part** of a statement, such as an operator. To
-choose it, let a procedure give the `cdstr`, and run it while compiling:
-
-A code string does not have to be whole: it may open a block or a string
-that a later `# code` closes. What matters is that the code is whole
-once everything is inserted.
+To build code from pieces, use a **format code string**: `\f` before a
+code string, with `{expr}` holes whose values are compile-time `cdstr`s:
 
 ```hen
 proc pick_op as (bool plus) cdstr {
@@ -359,8 +352,37 @@ proc pick_op as (bool plus) cdstr {
     return `-`;
 }
 
+var PLUS as true;
 cdstr op = # run pick_op(PLUS);
-sint x = 5 # code op 4;    # -- 5 + 4 when PLUS is true, 5 - 4 otherwise
+sint x = # code \f`5 {op} 4`;    # -- 5 + 4
+```
+
+The block form is `\f` followed by three backticks. In a format code string
+every `{` starts a hole; write `\{` and `\}` for literal braces (they are
+not hole starts). Text outside holes is kept as written.
+`# code <format code string>` works as a statement, as an expression
+(`sint x = # code \f`...`;`), and at the top of a module.
+
+### Converting a value to code: cdstr
+
+`cdstr(v)` makes a code string from a value known while compiling:
+
+- integer: decimal text (`cdstr(100)` is `` `100` ``, `cdstr(-7)` is `` `-7` ``);
+- real: the shortest text that reads back the same (`cdstr(2.5)` is `` `2.5` ``);
+- bool: `cdstr(true)` is `` `true` ``;
+- cdstr: returned unchanged (`cdstr(op)` where `op` is a `cdstr`);
+- string or any other value: compile error (write the code text in
+  backticks, e.g. `` `"hello"` ``, instead);
+- a value not known while compiling, such as a procedure parameter: a
+  compile error.
+
+`cdstr(x)` converts `x`'s **value** (`var x as 100; cdstr(x)` is `` `100` ``);
+to splice the name `x`, write `` `x` ``.
+
+```hen
+var x as 100;
+cdstr s = \f`{cdstr(x)} + 1`;    # -- 100 + 1
+sint y = # code \f`{`x`} = {s};`;    # -- x = 100 + 1
 ```
 
 ### Safer than the C preprocessor
