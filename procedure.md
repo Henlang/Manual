@@ -640,6 +640,39 @@ FileOps uart = {.read = uart_read, .write = uart_write};
 uart.read(buffer, 16);
 ```
 
+## Calling conventions
+
+A procedure and a procedure type have a calling convention:
+
+- **`"hen"`** — the default (it may be written explicitly). Hen's own
+  calling convention.
+- **`"C"`** — the target platform's C ABI (Microsoft x64 on Windows
+  x86-64).
+
+Write it after `as` on a procedure declaration, or on a procedure type:
+
+```hen
+proc sum_pair as @(.callconv("C")) (Pair p) s032;
+type AddFn as @(.callconv("C")) proc<(s032, s032) s032>;
+```
+
+`# import label` and `# export label` procedures are `"hen"` unless marked
+`@(.callconv("C"))` too.
+
+A procedure and a procedure pointer may meet only when both have the same
+calling convention: assigning, passing or casting between `"hen"` and `"C"`
+is a compile error. Mark both sides `@(.callconv("C"))` (or neither). Only
+`"C"` and `"hen"` are accepted; any other string is a compile error.
+
+The parenthesized form is only for `.callconv(...)`; other attributes use
+their existing `.name = value` form.
+
+Under `"C"` the platform C ABI applies to records by value. On Windows x64
+a record of 1, 2, 4 or 8 bytes is passed and returned in an integer
+register; any other record is passed as a pointer to a caller-made copy,
+and returned through a hidden pointer. Scalar and pointer arguments already
+match C.
+
 ## Variable arguments
 
 `Varg` takes any number of arguments of any type, like C's `...`. It

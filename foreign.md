@@ -32,6 +32,17 @@ conversion:
 they follow the platform, as `int` does. For a C library, use the sized
 type that matches the C declaration.
 
+### Calling convention
+
+`# import label` and `# export label` procedures are `"hen"` by default.
+Mark them `@(.callconv("C"))` for the target platform's C ABI (Microsoft
+x64 on Windows x86-64). A procedure and a procedure pointer may meet only
+when both have the same convention. Under `"C"`, records by value follow
+the C ABI: on Windows x64 a record of 1, 2, 4 or 8 bytes goes in an integer
+register; any other record is passed as a pointer to a caller-made copy and
+returned through a hidden pointer. See
+[Calling conventions](procedure.md#calling-conventions).
+
 ### Pointers need the C layout
 
 A Hen pointer is [high-level](high_level_types.md). A pointer to an array
@@ -103,7 +114,8 @@ On a C import, write it on each parameter that takes a C string, beside
 
 [`# import label`](compiler_instructions.md#import-label) brings in a
 procedure from a C library. The string is its name in the binary, and the
-declaration after the colon is how Hen sees it.
+declaration after the colon is how Hen sees it. To generate Hen declarations
+from C headers automatically, use [`heni`](heni.md).
 
 ### One to one
 

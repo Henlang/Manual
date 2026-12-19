@@ -83,6 +83,64 @@ safe to lay over a hardware register.
 A bit field has no address of its own, so `ptrof(f.mode)` is a compile
 error.
 
+### Bit-field blocks
+
+A **bit-field block** gives its allocation unit explicitly:
+
+```hen
+type Bits as struct {
+    u008 a;
+    u032 {
+        u003 b;
+        u005 c;
+    };
+};
+
+type Reg as struct {
+    u032 {
+        u003 b;
+        u005 c;
+    } x;
+};
+```
+
+- The outer type is the storage unit: an integer or data type of 8, 16, 32
+  or 64 bits. It sets the unit's width and alignment.
+- Each entry is a sub-byte type (1 to 7 bits) and a name. The sum of widths
+  may be less than the outer width (the rest is padding); more is a compile
+  error. Entries are laid out from the low bits up, in declaration order.
+- The `;` after the closing `}` and after each entry is required.
+- The block name `x` is optional. When written, `x` is the whole storage
+  value (for example `r.x = 0x12345678`); without a name there is no storage
+  name.
+- Fields are accessed directly, never through the block name: `bits.b`,
+  `bits.c` (not `bits.x.b`). `bits.x` is the whole unit.
+- `@(.pack)` on the enclosing struct lowers the unit's alignment to 1, as C
+  packed bit fields do; the unit still occupies the outer type's width.
+- Initialize either the storage or the fields (some or all), never both.
+  The rest start at `0`. In a struct, bit-field members are ordinary
+  struct members and take the dot like any other member:
+  `Reg r = { .b = 2, .c = 3 }`, `Reg r = { .x = 0x2a }`. In a standalone
+  block's own initializer the fields are written without dots:
+  `x = { b = 2, c = 2 }`.
+
+A standalone block declares its storage and field names as variables in the
+same scope, inside a procedure:
+
+```hen
+u032 {
+    u003 b;
+    u005 c;
+} x = { b = 2, c = 2 };
+# or: ... x = 0x2a;
+x = 0x12345678;   # the whole storage
+b = 1;            # a field; the other bits are kept
+```
+
+A standalone block requires the storage name `x`; an unnamed standalone
+block is an error. A standalone block at the top of a module is not made
+yet.
+
 ## Naming a struct
 
 `type` gives a struct a name. See [Type names](variable.md#type-names).

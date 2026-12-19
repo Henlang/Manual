@@ -81,6 +81,7 @@ Each attribute is explained on the page for its topic.
 | `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
 | `.thread` | boolean | Marks the procedure run inside a thread (the thread's entry point, like Java's `Runnable`); is its own seal and can reach only its parameters and `@(.atomic)` globals. See [Threads](procedure.md#threads). |
 | `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
+| `.callconv` | string | Calling convention of a procedure or procedure type: `"hen"` (default) or `"C"`. See [Calling conventions](procedure.md#calling-conventions). |
 
 ### Types and layout
 
@@ -124,7 +125,7 @@ Each attribute is explained on the page for its topic.
 | `.num` | boolean | Any number: `.sint`, `.uint` and `.real`. |
 | `.bool` | boolean | Booleans only. |
 | `.data` | boolean | Data types only. |
-| `.plain` | boolean | Any type that is not a resource. |
+| `.not(...)` | kinds | Takes the kinds inside away: `.not(.res)` is any type that is not a resource; `.num, .not(.sint)` a number that is not signed. Only on a template placeholder and in `is @(...) type`; anywhere else it is a compile error. |
 | `.container` | boolean | Structs, unions and arrays. |
 | `.struct` | boolean | Structs only. |
 | `.union` | boolean | Unions only. |

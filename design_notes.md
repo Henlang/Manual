@@ -20,8 +20,6 @@ earlier spellings.
   [Threads](procedure.md#threads).
 - **The standard library.** A project of its own, apart from the compiler
   and this manual. Until it exists, programs use C libraries.
-- **Importing C headers.** The compiler will read C headers directly, as
-  Zig does. The manual has no syntax for it yet: to be written first.
 
 ## Changes
 

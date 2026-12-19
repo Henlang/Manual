@@ -151,6 +151,9 @@ as a name. The same goes for every word that belongs to one compiler
 instruction.
 :::
 
+Imported procedures use Hen's calling convention (`"hen"`) unless marked
+[`@(.callconv("C"))`](procedure.md#calling-conventions), the target C ABI.
+
 :::{warning}
 The compiler cannot see inside the binary. The declaration after the colon
 is what it believes, so make sure it matches the real label.
@@ -207,6 +210,9 @@ type My as struct {};
     My _;
 };
 ```
+
+Exported procedures use Hen's calling convention (`"hen"`) unless marked
+[`@(.callconv("C"))`](procedure.md#calling-conventions), the target C ABI.
 
 When an exported feature has no C equivalent, such as a procedure that can
 return an [error](error_handling.md), Hen generates wrapper structs for C.

@@ -121,7 +121,8 @@ accepts any type.
 | `<@(.num) type T>` | any number: short for `.sint, .uint, .real` |
 | `<@(.bool) type T>` | booleans only: `bool`, and the `b` types |
 | `<@(.data) type T>` | data only: `data`, and the `d` types |
-| `<@(.plain) type T>` | any type that is not a resource, implicit ones included |
+| `<@(.not(.res)) type T>` | any type that is not a resource, implicit ones included |
+| `<@(.num, .not(.sint)) type T>` | `.not(...)` takes kinds away: a number that is not signed. With only `.not(...)`, any type but those. |
 | `<@(.container) type T>` | structs, unions, arrays and objects: anything with members or elements |
 | `<@(.struct) type T>` | structs only |
 | `<@(.union) type T>` | unions only |
@@ -139,7 +140,7 @@ a template reaches only what is `# .public`.
 Several kinds combine, and a type of **any** of them is accepted:
 
 ```hen
-proc twice as <@(.plain) type T> (T x) Pair<T> { return {x, x}; }
+proc twice as <@(.not(.res)) type T> (T x) Pair<T> { return {x, x}; }
 proc scale as <@(.num) type T> (T x) T { return x * 2; }
 proc first as <@(.array) type T> (T a) { ... }           # -- [4 sint], [20 data], ...: a length known while compiling
 proc keep as <@(.base, .array, .res) type T> (T a) { ... }

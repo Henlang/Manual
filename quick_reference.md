@@ -67,6 +67,10 @@ typeof(v) is Value.void;      # -- nothing set yet
 
 @(.untag) union { u032 word; [4 u008] bytes; } bits;
 [4 u008] parts = @(.trust) cast(bits);      # -- untagged: read a member on your word
+
+type Bits as struct { u032 { u003 b; u005 c; }; };    # -- bit-field block: 32-bit unit
+Bits bits;
+bits.b = 1;                          # -- fields are reached directly
 ```
 
 No two members of a union share a type. A union auto-casts to any member's
@@ -171,6 +175,8 @@ sint x = # run sum(3, 4);    # -- at the top of a module: run while compiling
 sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
 sint z = x | clamp lo, hi | scale 0.5, $;    # -- commas; $ moves the value
 proc<(sint) bool> check = is_even;      # -- a procedure pointer
+proc sum_pair as @(.callconv("C")) (Pair p) s032;    # -- C calling convention
+type AddFn as @(.callconv("C")) proc<(s032, s032) s032>;
 proc show as (Varg v) { v.count; }      # -- any number of arguments, inspected in Hen
 # import label "printf": proc printf as (Raw<Varg>) s032;    # -- C's ... in a declaration
 
@@ -344,13 +350,13 @@ and `rsrc_share_ro_thread`; thread safety is not promised yet.
 ## Templates
 
 ```hen
-proc twice as <@(.plain) type T> (T x) Pair<T> { return {x, x}; }
+proc twice as <@(.not(.res)) type T> (T x) Pair<T> { return {x, x}; }
 proc scale as <@(.num) type T = sint> (T x) T { return x * 2; }
 proc keep as <@(.base, .array, .res) type T> (T a) { ... }
 ```
 
 Only an attribute limits a placeholder, to kinds of types, such as
-`.plain`, `.num`, `.array`, `.arrptr`, `.res`, `.resptr`, `.container`
+`.not(.res)`, `.num`, `.array`, `.arrptr`, `.res`, `.resptr`, `.container`
 (objects included), `.macro_obj`, `.proc` or `.procptr` (each optionally
 with a signature); several together accept any of them. Inside,
 `T is @(.res) type` tests the kind.
