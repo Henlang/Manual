@@ -96,7 +96,7 @@ current language.
 | `v is real`, `when is sint` on a tagged union | `typeof(v) is Value.real`, `when is Value.sint` |
 | `test "name" { }` | `# test "name" { }` |
 | `# include` | `# import` |
-| `# import file data` | `# import binary` |
+| `# import file data`, `# import binary`, `# import data` | `[_ data] x = # embed "file";` |
 | `# redefine` | `--redefine` on the command line, type defaults only |
 | `0..20 of (.step=2)` | `@(.step=2) 0..20` |
 | `loop sint x 'x < 20' x++ { }` | named parts: `.init`, `.cond`, `.next` |

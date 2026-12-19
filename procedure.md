@@ -656,7 +656,7 @@ proc sum_pair as @(.callconv("C")) (Pair p) s032;
 type AddFn as @(.callconv("C")) proc<(s032, s032) s032>;
 ```
 
-`# import label` and `# export label` procedures are `"hen"` unless marked
+`# import label` and `# export` procedures are `"hen"` unless marked
 `@(.callconv("C"))` too.
 
 A procedure and a procedure pointer may meet only when both have the same

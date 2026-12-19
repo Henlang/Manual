@@ -447,11 +447,10 @@ block. It talks to the compiler.
 ```hen
 # import module "io" as io;      # -- use a module
 # import file "logic.henx";      # -- insert source code
-# import binary "logo.png";      # -- embed a file as data
-# import data "Hi" as greeting;  # -- embed a string, named
 # import label "foo": proc foo as (sint);    # -- from an external binary
 # feature NAME;                  # -- request a feature
 # print "hello";                 # -- print while compiling
+[_ data] logo = # embed "logo.png";    # -- a file's bytes, as data
 # error "unsupported";           # -- stop compiling
 ```
 

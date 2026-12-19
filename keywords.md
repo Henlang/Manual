@@ -103,8 +103,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `# -- !` | documentation comment | [Comments](comment.md#documentation-comments) |
 | `# import module` | use a module, whole or only chosen labels: `{ sin; cos as cosine; }` | [Modules](module.md#choosing-what-to-import) |
 | `# import file` | insert a source file | [Compiler Instructions](compiler_instructions.md#import-file) |
-| `# import data` | embed a string as data | [Compiler Instructions](compiler_instructions.md#import-data) |
-| `# import binary` | embed a file as data | [Compiler Instructions](compiler_instructions.md#import-binary) |
+| `# embed` | a file's contents as data | [Compiler Instructions](compiler_instructions.md#embed) |
 | `# code` | insert any code string during compile time | [Compile-Time Code](compile_time.md#generating-code-code) |
 | `# test` | a test, built apart from the program; `in "suite"` groups it | [Tests and Asserts](testing.md) |
 | `# line set` | set the line number | [Compiler Instructions](compiler_instructions.md#line) |
@@ -115,7 +114,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `# unused` | a parameter or variable left unused on purpose | [Compiler Instructions](compiler_instructions.md#unused) |
 | `# address` | literal memory address | [Compiler Instructions](compiler_instructions.md#address) |
 | `# import label` | a label from an external binary | [Compiler Instructions](compiler_instructions.md#import-label) |
-| `# export label` | send labels out of the module, optionally under another name with `as` | [Compiler Instructions](compiler_instructions.md#export) |
+| `# export` | send labels out of the module, optionally under another name with `as` | [Compiler Instructions](compiler_instructions.md#export) |
 | `# run` | run any logic while compiling; choose code with `# code` | [Compile-Time Code](compile_time.md#running-code-run) |
 | `# inherit` | place another struct's members inside this one | [Structs](struct.md#inheriting-a-struct) |
 | `# macro procedure` | procedure automation: one name, several procedures | [Procedure Automations](automation.md) |

@@ -34,7 +34,7 @@ type that matches the C declaration.
 
 ### Calling convention
 
-`# import label` and `# export label` procedures are `"hen"` by default.
+`# import label` and `# export` procedures are `"hen"` by default.
 Mark them `@(.callconv("C"))` for the target platform's C ABI (Microsoft
 x64 on Windows x86-64). A procedure and a procedure pointer may meet only
 when both have the same convention. Under `"C"`, records by value follow
@@ -355,7 +355,7 @@ Hen cannot see into C, so this one risk stays with the C code.
 
 ## Exporting to C
 
-[`# export label`](compiler_instructions.md#export) makes a Hen label
+[`# export`](compiler_instructions.md#export) makes a Hen label
 available to C. Types it depends on are exported with it. An exported
 signature is written with [`Raw`](high_level_types.md#raw-the-c-layout)
 types wherever a pointer or a resource is involved, and is generated
@@ -364,7 +364,7 @@ exactly as written; a high-level type there is a compile error.
 ```hen
 proc add as (s032 a, s032 b) s032 { return a + b; }
 
-# export label add;
+# export add;
 ```
 
 ```c
@@ -375,9 +375,9 @@ int32_t add(int32_t a, int32_t b);    /* what C sees */
 inside a module, and C names prefixed, as C libraries do:
 
 ```hen
-# export label add as mylib_add;
+# export add as mylib_add;
 
-# export label {
+# export {
     log_open as mylib_log_open;
     log_close as mylib_log_close;
 };
@@ -413,7 +413,7 @@ to open and one to close, so that C has a clear rule to follow:
 proc log_open as () @(.rel_proc=log_close) Raw<%s032> { ... }
 proc log_close as (Raw<%s032> log) { ... }
 
-# export label { log_open; log_close; };
+# export { log_open; log_close; };
 ```
 
 **Errors.** C has no `&Error`. The generated wrapper works, but a plain
@@ -427,7 +427,7 @@ proc save_c as (@(.ro, .nullterm) Raw<^[data]> path) s032 {
     return 0;
 }
 
-# export label save_c as save;    # -- C sees save, returning a code
+# export save_c as save;    # -- C sees save, returning a code
 ```
 
 **Templates and coroutines.** They cannot be exported: C has neither.
@@ -447,12 +447,12 @@ proc bar as () Raw<%^void> {
     return Raw(foo());    # -- still tracked here; C gets a plain pointer
 }
 
-# export label bar;
+# export bar;
 ```
 
 :::{seealso}
 - [Compiler Instructions](compiler_instructions.md#import-label) for
-  `# import label` and `# export label`.
+  `# import label` and `# export`.
 - [Resources and Ownership](resources.md#foreign-procedures) for the rules.
 - [Memory Safety](memory_safety.md) for `@(.reduce)` and `@(.trust)`.
 :::

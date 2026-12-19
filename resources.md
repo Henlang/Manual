@@ -1035,7 +1035,7 @@ proc bar as () Raw<%^void> {
     return Raw(foo());    # -- the C layout: a plain pointer; still tracked here
 }
 
-# export label bar;
+# export bar;
 ```
 
 `Raw<%^void>` reaches C as a plain pointer, and `Raw<%sint>` as a plain

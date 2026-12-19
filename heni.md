@@ -97,7 +97,7 @@ Generated modules contain normal Hen declarations using `# import label` and
 - callbacks as `@(.callconv("C")) proc<...>`;
 - object-like macro constants (`var NAME as 7;`, strings as
   `[data] NAME as "...";`);
-- `# export label { ... };` listing the module's declarations.
+- `# export { ... };` listing the module's declarations.
 
 C types map to Hen as follows:
 

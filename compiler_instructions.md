@@ -9,8 +9,9 @@ for their topic, linked from each entry.
 | Instruction  | Purpose | Features |
 |--------------|---------|----------|
 | `# --`       | [comment](comment.md) | |
-| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `data`, `binary`, `label` |
-| [`# export`](#export)     | send labels out of the module | `label` |
+| [`# import`](#import)     | bring in something from outside the current code | `module`, `file`, `label` |
+| [`# export`](#export)     | send labels out of the module | |
+| [`# embed`](#embed)       | a file's contents, as data | |
 | [`# line`](#line)         | line management | `set` |
 | [`# feature`](#feature)   | request a [feature](platform.md#features) | |
 | [`# print`](#print)       | print a message while compiling | |
@@ -33,8 +34,6 @@ instruction does. Each of those has its own table below.
 |-------------------|-----------|
 | [`# import module`](#import-module) | a [module](module.md), under a local name |
 | [`# import file`](#import-file)     | the contents of another source file |
-| [`# import data`](#import-data)     | a string, as data |
-| [`# import binary`](#import-binary) | the contents of a file, as data |
 | [`# import label`](#import-label)   | one label from an external binary |
 
 ### Features of line
@@ -104,23 +103,6 @@ Inserts another source file, exactly as if its contents were written here.
 # import file "logic.henx";
 ```
 
-### import data
-
-Embeds a string as data. `as` names it, and is required:
-
-```hen
-# import data "Hello World" as greeting;    # -- greeting is a [data]
-```
-
-### import binary
-
-Embeds the contents of a file as data. It works on text files and binary
-files alike, and acts like `#embed` in C.
-
-```hen
-# import binary "mydata.dat";
-```
-
 ### import label
 
 Brings in one label from an external binary, such as a library written in
@@ -162,23 +144,34 @@ is what it believes, so make sure it matches the real label.
 [Working with C](foreign.md) shows how to declare C functions, from one to
 one to signatures with resources.
 
+
+## embed
+
+`# embed "file"` is the contents of a file, as data, read while compiling.
+It works on text and binary files alike, like `#embed` in C. The path is
+relative to the file that says it.
+
+```hen
+[_ data] logo = # embed "logo.png";    # -- the file's bytes; sizeof(logo) is its size
+```
+
 ## export
 
-`# export label` makes labels of this module available outside it, to
+`# export` makes labels of this module available outside it, to
 other modules and to C.
 
 ```hen
 sint x;
 proc foo as () {};
 
-# export label x;
-# export label foo;
+# export x;
+# export foo;
 ```
 
 Several labels can go in one list:
 
 ```hen
-# export label {
+# export {
     foo;
     x;
 };
@@ -188,9 +181,9 @@ Several labels can go in one list:
 binary, only the new name is seen:
 
 ```hen
-# export label foo as hen_foo;
+# export foo as hen_foo;
 
-# export label {
+# export {
     foo as hen_foo;
     x as counter;
 };
@@ -206,7 +199,7 @@ dropped, and the type is kept:
 ```hen
 type My as struct {};
 
-# export label {
+# export {
     My _;
 };
 ```

@@ -124,7 +124,7 @@ proc bar as () Raw<%^void> {
     return Raw(foo());
 }
 
-# export label bar;
+# export bar;
 ```
 
 An exported signature is generated exactly as written. Inside the module,
