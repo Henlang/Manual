@@ -103,7 +103,7 @@ colon comes how Hen sees it.
 
 ```hen
 # import label "x": sint x;
-# import label "foo": proc foo as (sint);
+# import label "foo": proc foo as @(.callconv("C")) (sint);
 ```
 
 The general form is:
@@ -115,7 +115,7 @@ The general form is:
 The binary to look in can be named with `from`:
 
 ```hen
-# import label "foo" from "math.lib": proc foo as (sint) sint;
+# import label "foo" from "math.lib": proc foo as @(.callconv("C")) (sint) sint;
 ```
 
 `from`, like every word that belongs to one instruction, is not a keyword:

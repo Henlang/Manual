@@ -144,7 +144,7 @@ from, or what to check as it arrives.
 
 ```hen
 proc first as (^[? sint] items) ^sint !(.from=items) { ... }
-# import label "malloc": proc c_alloc as (u064 n) Raw<^void> !(.nullcheck);
+# import label "malloc": proc c_alloc as @(.callconv("C")) (u064 n) Raw<^void> !(.nullcheck);
 ```
 
 | Context | Value | Meaning |

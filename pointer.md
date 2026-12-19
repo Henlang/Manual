@@ -438,8 +438,8 @@ it, and a mark is needed only without the first:
   keeps track of the answer.
 
 ```hen
-# import label "getenv": proc getenv as (@(.ro, .nullterm) Raw<^[data]> name) @(.ro) Raw<^[data]>;
-# import label "malloc": proc c_alloc as (u064 n) Raw<^void> !(.nullcheck);
+# import label "getenv": proc getenv as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> name) @(.ro) Raw<^[data]>;
+# import label "malloc": proc c_alloc as @(.callconv("C")) (u064 n) Raw<^void> !(.nullcheck);
 
 ^void m = c_alloc(64);       # -- checked: aborts if null
 

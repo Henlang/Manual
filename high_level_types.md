@@ -111,7 +111,7 @@ Raw<%^void> r = Raw(foo());    # -- still a resource, still to be released
 |-------|---------|
 | an exported signature | `proc bar as () Raw<%^void>` |
 | a struct whose layout is fixed: exported, used by C, or `.pack` | `Raw<^Node> next;` |
-| a [foreign procedure](resources.md#foreign-procedures)'s signature | `# import label "free": proc c_free as (Raw<%^void> p);` |
+| a [foreign procedure](resources.md#foreign-procedures)'s signature | `# import label "free": proc c_free as @(.callconv("C")) (Raw<%^void> p);` |
 
 A high-level type in any of them is a compile error. To export a
 procedure written with high-level types, wrap it in one written with

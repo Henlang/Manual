@@ -9,8 +9,8 @@ The Hen code assumes:
 ```hen
 # import module "mem" as mem;    # -- CommonLibrary
 # import module "math" as math;
-# import label "print_int": proc print_int as (sint n);
-# import label "copy_bytes": proc copy_bytes as (@(.share_rw) Raw<^void> dst, @(.ro) Raw<^void> src, u064 n);
+# import label "print_int": proc print_int as @(.callconv("C")) (sint n);
+# import label "copy_bytes": proc copy_bytes as @(.callconv("C")) (@(.share_rw) Raw<^void> dst, @(.ro) Raw<^void> src, u064 n);
 ```
 
 ## Open

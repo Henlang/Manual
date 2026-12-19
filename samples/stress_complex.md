@@ -8,7 +8,7 @@ The Hen code assumes:
 
 ```hen
 # import module "mem" as mem;    # -- CommonLibrary
-# import label "print_int": proc print_int as (sint n);
+# import label "print_int": proc print_int as @(.callconv("C")) (sint n);
 ```
 
 ## Open

@@ -7,9 +7,9 @@ some of these are done differently. Verdicts: [Showcase](showcase.md).
 The Hen code assumes:
 
 ```hen
-# import label "print": proc print as (@(.ro) Raw<^[? data]> text);
-# import label "print_int": proc print_int as (sint n);
-# import label "print_real": proc print_real as (real n);
+# import label "print": proc print as @(.callconv("C")) (@(.ro) Raw<^[? data]> text);
+# import label "print_int": proc print_int as @(.callconv("C")) (sint n);
+# import label "print_real": proc print_real as @(.callconv("C")) (real n);
 ```
 
 ## Open

@@ -178,7 +178,7 @@ proc<(sint) bool> check = is_even;      # -- a procedure pointer
 proc sum_pair as @(.callconv("C")) (Pair p) s032;    # -- C calling convention
 type AddFn as @(.callconv("C")) proc<(s032, s032) s032>;
 proc show as (Varg v) { v.count; }      # -- any number of arguments, inspected in Hen
-# import label "printf": proc printf as (Raw<Varg>) s032;    # -- C's ... in a declaration
+# import label "printf": proc printf as @(.callconv("C")) (Raw<Varg>) s032;    # -- C's ... in a declaration
 
 proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
 
@@ -447,7 +447,7 @@ block. It talks to the compiler.
 ```hen
 # import module "io" as io;      # -- use a module
 # import file "logic.henx";      # -- insert source code
-# import label "foo": proc foo as (sint);    # -- from an external binary
+# import label "foo": proc foo as @(.callconv("C")) (sint);    # -- from an external binary
 # feature NAME;                  # -- request a feature
 # print "hello";                 # -- print while compiling
 [_ data] logo = # embed "logo.png";    # -- a file's bytes, as data

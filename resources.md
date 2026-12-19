@@ -767,8 +767,8 @@ A [foreign procedure](#foreign-procedures) has no body to read. Its
 `!(.from)` is written, and taken on trust:
 
 ```hen
-# import label "mtx_lock": proc lock as (@(.share_rw) Raw<%Mutex> m) @(.rel_proc=unlock) Raw<%Lock> !(.from=m);
-# import label "first_item": proc first as (Raw<^[4 sint]> a) Raw<^sint> !(.from=a);
+# import label "mtx_lock": proc lock as @(.callconv("C")) (@(.share_rw) Raw<%Mutex> m) @(.rel_proc=unlock) Raw<%Lock> !(.from=m);
+# import label "first_item": proc first as @(.callconv("C")) (Raw<^[4 sint]> a) Raw<^sint> !(.from=a);
 ```
 
 Without it, the result of a foreign procedure depends on nothing, for
@@ -957,7 +957,7 @@ compiler. The calls are then checked
 like calls to any Hen procedure:
 
 ```hen
-# import label "close": proc os_close as (Raw<%sint> fd) sint;    # -- releases fd
+# import label "close": proc os_close as @(.callconv("C")) (Raw<%sint> fd) sint;    # -- releases fd
 
 %sint h = sopen();
 os_close(h);    # -- h moves in, and is released
@@ -975,7 +975,7 @@ it. It passes the plain number, like a share. After the call, `x` is
 open. Leaving either out is a compile error.
 
 ```hen
-# import label "ff": proc ff as (sint) sint;
+# import label "ff": proc ff as @(.callconv("C")) (sint) sint;
 
 %sint x = sopen();
 sint r = ff(rsrc_share_rw_releasable(x));    # -- x is unknown from here
@@ -1007,7 +1007,7 @@ the Hen-facing signature clean, and step out of tracking only inside it.
 like C:
 
 ```hen
-# import label "buf_resize": proc c_resize as (Raw<^^void> p, u064 n) s032;    # -- may replace *p
+# import label "buf_resize": proc c_resize as @(.callconv("C")) (Raw<^^void> p, u064 n) s032;    # -- may replace *p
 
 proc resize as (@(.share_rw) %^void buf, u064 n) &Error {
     Raw<^void> raw = rsrc_release(buf);   # -- out of tracking

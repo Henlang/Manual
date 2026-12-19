@@ -696,7 +696,7 @@ proc show as (Varg v) {
 procedure pointer type:
 
 ```hen
-# import label "printf": proc printf as (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
+# import label "printf": proc printf as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
 ```
 
 A C import written with a bare `Varg` is a compile error. `Raw<Varg>` is

@@ -6,7 +6,7 @@ Verdicts: [Showcase](showcase.md).
 The Hen code assumes:
 
 ```hen
-# import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[? data]> text) sint;
+# import label "puts": proc puts as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[? data]> text) sint;
 ```
 
 ## Open
