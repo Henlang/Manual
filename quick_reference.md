@@ -478,7 +478,7 @@ type Dim as struct {
 
 # macro object Page {
     %^[? data] text;                 # -- private
-    .procedure show { show_text, Page.show_hex };    # -- one member name, several procedures
+    # .procedure show { show_text, Page.show_hex };    # -- one member name, several procedures
 
     # .state {
         .init (sint n) { text = @(.trust) cast(mem.alloc(n)); }

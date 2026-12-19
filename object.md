@@ -140,11 +140,11 @@ Passing an object moves it, as for any resource. Without
 ## Macro procedures in an object
 
 A [macro procedure](automation.md) can be defined within a macro object
-with `.procedure`, giving one member name to several procedures:
+with `# .procedure`, giving one member name to several procedures:
 
 ```hen
 # macro object A {
-    .procedure baz { baz1, baz2, A.baz1 }
+    # .procedure baz { baz1, baz2, A.baz1 }
 }
 ```
 

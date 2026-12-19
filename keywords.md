@@ -138,7 +138,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `->` | the variable of a `for` loop | [Loops](loop.md#for) |
 | `.init` `.cond` `.next` | the named parts of a `loop` | [Loops](loop.md#setup-condition-and-step-named-parts) |
 | `.init` `.quit` | in a `# .state`: an object's initializer and quitter | [Object Automations](object.md#states-init-and-quit) |
-| `.procedure` | in an object: a macro procedure member | [Object Automations](object.md#macro-procedures-in-an-object) |
+| `# .procedure` | in an object: a macro procedure member | [Object Automations](object.md#macro-procedures-in-an-object) |
 | `::` | attach a label to a loop or block | [Loops](loop.md#naming-a-loop) |
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |
