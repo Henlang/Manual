@@ -9,7 +9,7 @@ them use the C runtime.
 |--------|-------|-------|
 | `heap` | `alloc<T>(count)`, `zeroed<T>(count)`, `resize<T>(block, count)`, `free(block)`: typed blocks of memory | C `malloc`, `calloc`, `realloc`, `free` |
 | `mem` | `alloc(size)`, `alloc_zero(count, size)`, `release(block)`: untyped memory | C `malloc`, `calloc`, `free` |
-| `io` | `print`, `eprint`, `read`, `print_sint`, `print_u064` | C `stdio` |
+| `io` | `print`, `eprint`, `read`, `print_sint`, `print_s064`, `print_u064`, `print_real`, `print_fixed` | C `stdio` |
 | `process` | `run(command)` | C `system` |
 | `test` | `check(ok, what)`, `failed()`, `summary()` | `io` |
 | `C` | `modulus`: C's `%`, for code [heni](heni.md) translates | nothing |

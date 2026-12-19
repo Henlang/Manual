@@ -343,6 +343,27 @@ Raw<%^[n sint]> fast = @(.trust) cast(mem.alloc(n * sizeof(sint)));
 fast^[2] = 10;    # -- trusted: not checked
 ```
 
+### A shorter length
+
+A plain `cast` (or `@(.reduce) cast`) can give a pointer a **shorter**
+length than it has, to point at part of an array. The new length is checked
+against the old one: longer is a compile error when both are known, and
+aborts while running when one is not. Only `@(.trust)` takes a longer one,
+on your word.
+
+```hen
+# -- the part of text from start up to end
+proc part as (@(.ro) ^[? data] text, u064 start, u064 end) @(.ro) ^[? data] !(.from=text) {
+    u064 n = end - start;
+    @(.ro) ^[n data] p = @(.reduce) cast(ptr_offset(text, start));    # -- checked: n fits
+    return p;
+}
+
+[8 sint] a;
+^[4 sint] half = cast(ptrof(a));    # -- fine: four of the eight
+^[9 sint] more = cast(ptrof(a));    # -- compile error: longer than a
+```
+
 ## Pointer to void
 
 `^void` points at memory whose type the compiler does not know, such as
