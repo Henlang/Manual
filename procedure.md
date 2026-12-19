@@ -692,6 +692,18 @@ proc show as (Varg v) {
 }
 ```
 
+`v.get<T>(i)` aborts when value `i` is not a `T`. One widening is allowed:
+`v.get<^[? T]>(i)` takes any pointer to an array of `T`, whatever its
+length, and keeps that length, so a string can be passed as it is:
+
+```hen
+proc say as (Varg v) {
+    for 0..<v.count -> uint i then io.print(v.get<@(.ro) ^[? data]>(i));
+}
+
+say(@(.direct) ptrof("hello"), @(.direct) ptrof(" hen"));    # -- ^[5 data] and ^[4 data]
+```
+
 `Raw<Varg>` is C's `...`: write it in a C import declaration or a C
 procedure pointer type:
 
