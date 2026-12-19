@@ -40,7 +40,7 @@ An object is set up by an **initializer**, `.init`, and taken down by its
         }
 
         .quit () {
-            mem.free(text);
+            mem.release(text);
         }
     }
 }

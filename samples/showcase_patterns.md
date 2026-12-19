@@ -235,7 +235,7 @@ proc free_expr as (%^Expr e) {
         free_expr(e^.add.left);
         free_expr(e^.add.right);
     }
-    mem.free(e);
+    mem.release(e);
 }
 ```
 :::

@@ -135,12 +135,6 @@ Each attribute is explained on the page for its topic.
 | `.procptr` | boolean, code string | Procedure pointers only; with a code string, procedure pointers of that signature. |
 | `.raw` | boolean | Only types explicitly written `Raw<T>`. |
 
-:::{admonition} To be written
-:class: todo
-
-- What attributes can be attached to: variables, struct members,
-  procedures, expressions.
-:::
 
 ## Context
 

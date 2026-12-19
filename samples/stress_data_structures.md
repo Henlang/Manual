@@ -85,7 +85,7 @@ proc push as (@(.share_rw) %^Node head, sint v) {
 proc free_list as (%^Node head) {
     loop rsrc_active(head) {
         %^Node next = head^.next;    # -- a member moves out
-        mem.free(head);              # -- fine: next has moved out
+        mem.release(head);              # -- fine: next has moved out
         head = next;
     }
 }

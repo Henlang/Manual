@@ -482,7 +482,7 @@ type Dim as struct {
 
     # .state {
         .init (sint n) { text = @(.trust) cast(mem.alloc(n)); }
-        .quit () { mem.free(text); }  # -- runs on its own, never by hand
+        .quit () { mem.release(text); }  # -- runs on its own, never by hand
     }
 
     # .public proc clear as () { text^[0] = 0; }

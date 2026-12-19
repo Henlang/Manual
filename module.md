@@ -65,24 +65,45 @@ Without a local name, the chosen labels join your own code's names, and
 the [clash rule](#without-a-name) applies to them. Choosing only what you
 use keeps clashes few.
 
-## Finding a module
-
-A module is named by its path, **relative to the file that imports it**. A
-module the compiler already knows, such as one from the standard library,
-can be named on its own.
-
-```hen
-# import module "math" as math;              # -- by name
-# import module "drivers/uart" as uart;      # -- by path
-```
-
-A module that cannot be found is a compile error.
-
 ## One module, one file
 
 A module is one file. Its name is its path from the project's root, with
 dots for the folders and no extension: `drivers/uart.hen` is the module
 `drivers.uart`.
+
+## Finding a module
+
+The text after `# import module` says where the module is:
+
+| Written | Looked for |
+|---------|------------|
+| a path: `"./math"`, `"drivers/uart"`, `"math.hen"` | relative to the folder of the file that imports it |
+| an absolute path | there |
+| a bare name: `"math"` | in the search paths only, in order |
+
+With no extension, a compiled module interface, `math.henc`, is taken
+first, then the source, `math.hen`. Writing `.hen` or `.henc` takes that
+file. A `.henc` comes with a [library](libraries.md), which is linked
+without being named.
+
+The search paths are the folders given with `--module-path`, in the order
+given, then the library folder that comes with the compiler. A file next
+to the importing one is **not** found by its bare name: write
+`"./math.hen"`. So a local file never hides a library module of the same
+name by accident.
+
+```text
+--module-path libs
+```
+
+A module is named by its path from the folder it was found in:
+`libs/util.hen`, found through `--module-path libs`, is `util`. The same
+file imported twice is one module, loaded once. A module that is not found
+is a compile error at the import.
+
+`# import module` is one of the [`# import`](compiler_instructions.md#import)
+instructions. The others bring in a source file, and a label from another
+binary.
 
 ## Naming a project
 
@@ -114,17 +135,13 @@ every module, and two declarations with the same full name are a compile
 error.
 
 A single file compiled on its own needs no command file. Its owner is
-`_`, and its project is the file's name: `hen main.hen` gives
+`_`, and its project is the file's name: `henc main.hen` gives
 `strof(Apple)` as `"_.main.main.Apple"`. Code named this way cannot be
 linked into a named project until it is given an owner and a project.
 
-:::{admonition} Design note
-:class: design
-
 A plugin loaded while the program runs is built apart, so the compiler
-cannot check its full names against the program's. Hen leaves that to
-you: load only verified plugins.
-:::
+cannot check its full names against the program's: load only plugins you
+trust.
 
 ## Exporting labels
 
@@ -132,55 +149,21 @@ A module chooses what others can use with
 [`# export`](compiler_instructions.md#export):
 
 ```hen
+type Color as enum s032 { RED, GREEN };
 proc random_sint as () sint {};
 
 # export random_sint;
+# export { Color; random_sint as random; };
 ```
 
-A label can be exported under another name with `as`:
-`# export random_sint as random;`.
-
-Everything in a module is **private** unless it is exported. The one
-exception: when an exported label depends on something, such as a type in
-its signature, that is exported with it.
-
-## Finding a module
-
-The text after `# import module` says where the module is:
-
-| Written | Looked for |
-|---------|------------|
-| a path: `"./math"`, `"drivers/uart"`, `"math.hen"` | relative to the folder of the file that imports it |
-| a bare name: `"math"` | in the search paths only, in order |
-
-The search paths are the folders given with `--module-path`, in the order
-given, then the library folder that comes with the compiler. A file next
-to the importing one is **not** found by its bare name: write
-`"./math.hen"`. So a local file never hides a library module of the same
-name by accident.
-
-```text
---module-path libs
-```
-
-A module is named by its path from the folder it was found in:
-`libs/util.hen`, found through `--module-path libs`, is `util`. The same
-file imported twice is one module, loaded once. A module that is not found
-is a compile error at the import.
-
-:::{note}
-`# import module` is one of the `# import` family of
-[compiler instructions](compiler_instructions.md#import). The others bring in
-a source file, data, a file's contents, or a label from another binary.
-:::
-
-:::{admonition} To be written
-:class: todo
-
-- How a module is written.
-:::
+Everything in a module is **private** unless it is exported: procedures,
+variables, constants, types. A type is exported by its name, and a type in
+an exported procedure's signature is exported with it. `as` gives the label
+another name; [`as "name"`](foreign.md#the-name-c-sees) gives the exact name
+C sees.
 
 :::{seealso}
+- [Libraries](libraries.md): a module built once, and used by Hen or C.
 - [High-Level Types](high_level_types.md) for what to export.
 - [Platforms and Features](platform.md#changing-a-type-default) for type
   defaults.

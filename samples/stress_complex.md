@@ -7,7 +7,7 @@ safely in any language. Verdicts: [Stress Test](stress.md).
 The Hen code assumes:
 
 ```hen
-# import module "memory" as mem;
+# import module "mem" as mem;    # -- CommonLibrary
 # import label "print_int": proc print_int as (sint n);
 ```
 
@@ -47,7 +47,7 @@ nodes[1] = make_node(2);
 nodes[0]^.edges[0] = ptrof(nodes[1]^);
 nodes[1]^.edges[0] = ptrof(nodes[0]^);     # -- a cycle: fine, both are shares
 
-mem.free(nodes[1]);                    # -- node 1 removed
+mem.release(nodes[1]);                    # -- node 1 removed
 nodes[1] = make_node(9);               # -- and its place filled again
 sint v = nodes[0]^.edges[0]^.value;    # -- 9: the edge reaches the new node
 ```
@@ -108,7 +108,7 @@ parameter, it is tied to it with `!(.from)`
     for slots^ -> @(.share_rw) Slot s {
         if s.used then drop(ptrof(s));
     }
-    mem.free(slots);
+    mem.release(slots);
 }
 ```
 

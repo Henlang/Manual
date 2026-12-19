@@ -217,9 +217,3 @@ var r = Raw(p);       # -- Raw<^sint>
 - [Working with C](foreign.md)
 :::
 
-:::{admonition} To be written
-:class: todo
-
-- The settings the long forms take.
-- The full list of high-level types.
-:::

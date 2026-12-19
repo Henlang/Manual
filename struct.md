@@ -241,11 +241,6 @@ looked up at runtime. It copies the members in, and the compiler remembers
 where they came from.
 :::
 
-:::{admonition} To be written
-:class: todo
-
-- What happens when two inherited structs have a member with the same name.
-:::
 
 :::{seealso}
 - [Unions](union.md)

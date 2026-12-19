@@ -38,28 +38,28 @@ compile error. Release it on every way out, or let the compiler do it:
 
 ```hen
 @(.auto_rel) %^[64 u008] a = filled(7);
-if total(rsrc_share_ro(a)) == 0 then return 1;    # -- fine: mem.free(a) runs
+if total(rsrc_share_ro(a)) == 0 then return 1;    # -- fine: mem.release(a) runs
 ```
 
-`filled` says in its return type that `mem.free` releases the block, so
+`filled` says in its return type that `mem.release` releases the block, so
 `.auto_rel` knows what to call. To give the block up on purpose instead,
 `rsrc_leak(a)`.
 
 ### Use after free
 
 ```hen
-mem.free(a);
+mem.release(a);
 total(rsrc_share_ro(a));              # -- compile error: a was moved into free
 ```
 
-Passing `a` to `mem.free` moves it, as passing any resource does, so `a`
+Passing `a` to `mem.release` moves it, as passing any resource does, so `a`
 is dead.
 
 ### Use after free, through a second name
 
 ```hen
 %^[64 u008] b = rsrc_share_ro(a);
-mem.free(a);                       # -- a released: b ends
+mem.release(a);                       # -- a released: b ends
 total(b);                          # -- compile error: b is used after a was released
 ```
 
@@ -70,8 +70,8 @@ where it cannot.
 ### Double free
 
 ```hen
-mem.free(a);
-mem.free(b);                       # -- compile error: b cannot release
+mem.release(a);
+mem.release(b);                       # -- compile error: b cannot release
 ```
 
 Only the owner can release, and only once.
@@ -128,6 +128,5 @@ links and graphs, Hen uses shares stored below their owner.
 :class: todo
 
 - Threads: two threads using one resource. Interrupts are covered.
-- Resizing heap memory, which belongs to the allocator design.
 - A struct whose resource members are released by the struct itself.
 :::

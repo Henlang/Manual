@@ -1,30 +1,38 @@
 # Allocators
 
-Allocators belong to the separate standard library project, apart from the
-compiler and this manual. This manual does not define them.
+Hen has no built-in allocator. A program gets memory from an allocator it
+imports, and the memory comes back as a [resource](resources.md): the
+compiler checks that it is freed, once, and not used after.
 
-## Raw memory
-
-Hen programs get raw memory from the `memory` module:
+[CommonLibrary](common_library.md) has two, both over the C runtime:
 
 ```hen
-# import module "memory" as mem;
+# import module "heap" as heap;
+# import module "mem" as mem;
 
-%^void p = mem.alloc(64);    # -- raw memory: a resource
-mem.free(p);
+%^[? sint] list = heap.alloc<sint>(10);    # -- ten sints; every index checked
+heap.free(list);
+
+%^void p = mem.alloc(64);                  # -- 64 bytes, untyped
+mem.release(p);
 ```
 
-Raw memory is still a tracked resource. The compiler still checks that it
-is freed. If `mem.alloc` cannot give the memory, the program aborts.
+To write your own, return a resource with `.rel_proc` naming the procedure
+that frees it, so that [`.auto_rel`](resources.md) works on it:
+
+```hen
+proc alloc as (u064 size) @(.rel_proc=release) %^void !(.from=_) { ... }
+proc release as (%^void block) { ... }
+```
 
 ## When memory runs out
 
-`mem.alloc` aborts. A standard library allocator decides for itself: its
-procedure can abort, or return an [error](error_handling.md) for the caller
-to handle.
+The CommonLibrary allocators [abort](error_handling.md#aborts). Your own
+decides for itself: it can abort, or return an
+[error](error_handling.md#returning-an-error) for the caller to handle.
 
 :::{seealso}
-- [Object Automations](object.md)
+- [CommonLibrary](common_library.md)
 - [Resources](resources.md)
-- [Pointers](pointer.md)
+- [Pointers](pointer.md#arrays-of-unknown-length)
 :::

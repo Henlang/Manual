@@ -55,9 +55,6 @@ instruction:
 #     import module "math" as math;
 ```
 
-:::{note}
-This manual writes one space after the `#`.
-:::
 
 ### Ending
 
@@ -70,13 +67,8 @@ An instruction ends with `;`, like a statement.
 
 Comments are the exception. A `# --` comment ends at the end of the line.
 
-:::{admonition} Design note
-:class: design
-
-Every instruction ends with `;`, except where it plainly cannot: a
-comment, and an instruction that ends with a block, such as
-`# test "add" { }`.
-:::
+Every instruction ends with `;`, except a comment and an instruction that
+ends with a block, such as `# test "add" { }`.
 
 ## import
 
@@ -126,12 +118,8 @@ The binary to look in can be named with `from`:
 # import label "foo" from "math.lib": proc foo as (sint) sint;
 ```
 
-:::{note}
-`from` is **not a keyword**. It is part of the syntax of
-`# import label`, and means nothing anywhere else, so it can still be used
-as a name. The same goes for every word that belongs to one compiler
-instruction.
-:::
+`from`, like every word that belongs to one instruction, is not a keyword:
+it can still be used as a name.
 
 Imported procedures use Hen's calling convention (`"hen"`) unless marked
 [`@(.callconv("C"))`](procedure.md#calling-conventions), the target C ABI.

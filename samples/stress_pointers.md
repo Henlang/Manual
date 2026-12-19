@@ -40,11 +40,11 @@ An offset known only while running aborts instead
 
 if q == 0 {               # -- 0 is null
     rsrc_acquire(p);      # -- failed: the old block is still ours
-    mem.free(p);
+    mem.release(p);
 } else {
     rsrc_release(p);
     p = rsrc_acquire(q);
-    mem.free(p);
+    mem.release(p);
 }
 ```
 

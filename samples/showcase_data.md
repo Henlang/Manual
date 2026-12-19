@@ -7,7 +7,7 @@ Verdicts: [Showcase](showcase.md).
 The Hen code assumes:
 
 ```hen
-# import module "memory" as mem;
+# import module "mem" as mem;    # -- CommonLibrary
 # import module "math" as math;
 # import label "print_int": proc print_int as (sint n);
 # import label "copy_bytes": proc copy_bytes as (@(.share_rw) Raw<^void> dst, @(.ro) Raw<^void> src, u064 n);
@@ -67,7 +67,7 @@ proc vec_push as (@(.share_rw) IntVec v, sint x) {
         v.cap *= 2;
         %^[? sint] bigger = @(.trust) cast(mem.alloc(v.cap * sizeof(sint)));
         copy_bytes(rsrc_share_rw(bigger), rsrc_share_ro(v.items), v.len * sizeof(sint));
-        mem.free(v.items);           # -- a share may replace the block...
+        mem.release(v.items);           # -- a share may replace the block...
         v.items = bigger;            # -- ...if it puts one back
     }
     v.items^[v.len] = x;
@@ -270,7 +270,7 @@ proc unlink_after as (@(.share_rw) %^DNode a) {    # -- removes the node after a
         c^.prev = rsrc_share_rw(a);               # -- c now hangs from a
     }
     a^.next = c;                                  # -- c moves into a
-    mem.free(b);
+    mem.release(b);
 }
 ```
 :::

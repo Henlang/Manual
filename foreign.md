@@ -7,6 +7,37 @@ a C struct.
 
 This page shows both directions: [importing](#importing-a-c-procedure) C
 procedures into Hen, and [exporting](#exporting-to-c) Hen procedures to C.
+Both start with the calling convention.
+
+## Calling convention
+
+A **calling convention** is how a call passes its arguments and gets its
+result back: in which registers, in what order, and who makes the copies.
+Hen procedures use Hen's own convention, `"hen"`. C functions use the
+platform's C convention. A call between them works only when both sides
+agree, so every procedure that crosses to or from C is marked
+`@(.callconv("C"))`:
+
+```hen
+# import label "abs": proc abs as @(.callconv("C")) (s032 n) s032;
+
+proc add as @(.callconv("C")) (s032 a, s032 b) s032 { return a + b; }
+# export add;
+```
+
+- `"C"` is the target platform's C convention: on Windows x86-64, the
+  Microsoft x64 convention. There, a record of 1, 2, 4 or 8 bytes is passed
+  in an integer register; any other record is passed as a pointer to a copy
+  the caller makes, and returned through a hidden pointer.
+- A procedure pointer has a convention too, `@(.callconv("C")) proc<(sint) sint>`.
+  A procedure and a pointer meet only when both have the same one: a
+  [callback](#callbacks) C calls is `"C"`.
+- [heni](heni.md) marks everything it generates `"C"`.
+- A C header made with [`--emit-c`](#a-c-header) accepts only `"C"`
+  procedures: a `"hen"` one is a compile error.
+
+See [Calling conventions](procedure.md#calling-conventions) for the
+conventions themselves.
 
 ## Types that match
 
@@ -31,17 +62,6 @@ conversion:
 `sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
 they follow the platform, as `int` does. For a C library, use the sized
 type that matches the C declaration.
-
-### Calling convention
-
-`# import label` and `# export` procedures are `"hen"` by default.
-Mark them `@(.callconv("C"))` for the target platform's C ABI (Microsoft
-x64 on Windows x86-64). A procedure and a procedure pointer may meet only
-when both have the same convention. Under `"C"`, records by value follow
-the C ABI: on Windows x64 a record of 1, 2, 4 or 8 bytes goes in an integer
-register; any other record is passed as a pointer to a caller-made copy and
-returned through a hidden pointer. See
-[Calling conventions](procedure.md#calling-conventions).
 
 ### Pointers need the C layout
 
@@ -107,7 +127,7 @@ On a C import, write it on each parameter that takes a C string, beside
 `.nullterm` is a compile error, so C never reads on past the end.
 
 ```hen
-# import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[data]> text) s032;
+# import label "puts": proc puts as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> text) s032;
 ```
 
 ## Importing a C procedure
@@ -122,8 +142,8 @@ from C headers automatically, use [`heni`](heni.md).
 The simplest import is the C declaration, written in Hen:
 
 ```hen
-# import label "abs": proc abs as (s032 n) s032;
-# import label "puts": proc puts as (@(.ro, .nullterm) Raw<^[data]> text) s032;
+# import label "abs": proc abs as @(.callconv("C")) (s032 n) s032;
+# import label "puts": proc puts as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> text) s032;
 
 s032 a = abs(-5);                      # -- 5
 puts(@(.direct) ptrof("hello\0"));
@@ -132,20 +152,20 @@ puts(@(.direct) ptrof("hello\0"));
 The name in Hen does not have to be the C name:
 
 ```hen
-# import label "strlen": proc c_length as (@(.ro, .nullterm) Raw<^[data]> text) u064;
+# import label "strlen": proc c_length as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> text) u064;
 ```
 
 The library can be named with `from`:
 
 ```hen
-# import label "cos" from "libm": proc cos as (r064 x) r064;
+# import label "cos" from "libm": proc cos as @(.callconv("C")) (r064 x) r064;
 ```
 
 `printf` and the other procedures with `...` take
 [`Raw<Varg>`](procedure.md#variable-arguments) in a C declaration:
 
 ```hen
-# import label "printf": proc printf as (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
+# import label "printf": proc printf as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
 
 printf(@(.direct) ptrof("%d items\n\0"), s032(3));
 ```
@@ -174,7 +194,7 @@ type TimeSpec as struct {
     s064 nanoseconds;
 };
 
-# import label "clock_gettime": proc clock_gettime as (s032 clock, Raw<^TimeSpec> t) s032;
+# import label "clock_gettime": proc clock_gettime as @(.callconv("C")) (s032 clock, Raw<^TimeSpec> t) s032;
 
 TimeSpec now;
 clock_gettime(0, ptrof(now));
@@ -186,7 +206,7 @@ struct in Hen:
 ```hen
 type Queue as struct {};    # -- C: typedef struct queue Queue;
 
-# import label "queue_new": proc queue_new as () Raw<^Queue>;
+# import label "queue_new": proc queue_new as @(.callconv("C")) () Raw<^Queue>;
 ```
 
 For a packed C struct, use [`@(.pack)`](struct.md#packing-and-alignment).
@@ -195,14 +215,14 @@ has a hidden tag unless told not to.
 
 ### Callbacks
 
-A Hen procedure can be handed to C as a function pointer, as long as its
-signature uses C types. `qsort` calls it to compare two elements:
+A Hen procedure can be handed to C as a function pointer, as long as it
+uses the C convention and C types. `qsort` calls it to compare two elements:
 
 ```hen
-# import label "qsort": proc qsort as (Raw<^void> base, u064 count, u064 size,
-                                       proc<(@(.ro) Raw<^void>, @(.ro) Raw<^void>) s032> compare);
+# import label "qsort": proc qsort as @(.callconv("C")) (Raw<^void> base, u064 count, u064 size,
+                                       @(.callconv("C")) proc<(@(.ro) Raw<^void>, @(.ro) Raw<^void>) s032> compare);
 
-proc by_value as (@(.ro) Raw<^void> a, @(.ro) Raw<^void> b) s032 {
+proc by_value as @(.callconv("C")) (@(.ro) Raw<^void> a, @(.ro) Raw<^void> b) s032 {
     @(.ro) ^s032 x = @(.trust) cast(a);
     @(.ro) ^s032 y = @(.trust) cast(b);
     return x^ - y^;
@@ -233,7 +253,7 @@ C's `close` always releases the file it is given. Here it is both ways:
 
 :::{tab-item} Plain types
 ```hen
-# import label "close": proc os_close as (s032 fd) s032;
+# import label "close": proc os_close as @(.callconv("C")) (s032 fd) s032;
 
 proc sclose as (%s032 h) {
     os_close(rsrc_release(h));    # -- h is marked released; C gets the number
@@ -245,7 +265,7 @@ sclose(file);
 
 :::{tab-item} Resource types
 ```hen
-# import label "close": proc os_close as (Raw<%s032> fd) s032;    # -- releases fd
+# import label "close": proc os_close as @(.callconv("C")) (Raw<%s032> fd) s032;    # -- releases fd
 
 os_close(file);    # -- file moves in, and is released
 ```
@@ -295,9 +315,9 @@ A declaration with resource types can say:
 | `@(.ro) Raw<^T>` | C does not write through the pointer |
 
 ```hen
-# import label "free": proc c_free as (Raw<%^void> p);
-# import label "fsync": proc c_sync as (@(.share_ro) Raw<%s032> fd) s032;
-# import label "write": proc c_write as (@(.share_ro) Raw<%s032> fd,
+# import label "free": proc c_free as @(.callconv("C")) (Raw<%^void> p);
+# import label "fsync": proc c_sync as @(.callconv("C")) (@(.share_ro) Raw<%s032> fd) s032;
+# import label "write": proc c_write as @(.callconv("C")) (@(.share_ro) Raw<%s032> fd,
                                         @(.ro) Raw<^void> bytes, u064 n) s064;
 ```
 
@@ -315,7 +335,7 @@ Keep such a function plain, and wrap it in a small Hen procedure that
 checks the result:
 
 ```hen
-# import label "open": proc os_open as (@(.ro, .nullterm) Raw<^[data]> path, s032 flags) s032;
+# import label "open": proc os_open as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> path, s032 flags) s032;
 
 proc fopen as (@(.ro, .nullterm) ^[data] path) @(.rel_proc=sclose) %s032 &Error {
     s032 fd = os_open(path, 0);
@@ -332,7 +352,7 @@ Some C functions take ownership only when they succeed. This queue keeps
 the item when it returns `0`, and leaves it with the caller otherwise:
 
 ```hen
-# import label "queue_push": proc queue_push as (Raw<^Queue> q, Raw<^void> item) s032;
+# import label "queue_push": proc queue_push as @(.callconv("C")) (Raw<^Queue> q, Raw<^void> item) s032;
 
 %^void item = mem.alloc(64);
 
@@ -340,7 +360,7 @@ if queue_push(q, rsrc_share_rw_releasable(item)) == 0 {
     rsrc_release(item);    # -- the queue has it now
 } else {
     rsrc_acquire(item);    # -- still ours
-    mem.free(item);
+    mem.release(item);
 }
 ```
 
@@ -355,54 +375,80 @@ Hen cannot see into C, so this one risk stays with the C code.
 
 ## Exporting to C
 
-[`# export`](compiler_instructions.md#export) makes a Hen label
-available to C. Types it depends on are exported with it. An exported
-signature is written with [`Raw`](high_level_types.md#raw-the-c-layout)
-types wherever a pointer or a resource is involved, and is generated
-exactly as written; a high-level type there is a compile error.
+[`# export`](module.md#exporting-labels) makes a label available outside
+its module: to Hen code, through the module's name, and to C, through the
+name in the binary. A procedure C calls must be one C can call: marked
+[`@(.callconv("C"))`](#calling-convention), and written with the
+[types that match](#types-that-match).
 
 ```hen
-proc add as (s032 a, s032 b) s032 { return a + b; }
+proc add as @(.callconv("C")) (s032 a, s032 b) s032 { return a + b; }
 
-# export add;
+# export add;                # -- C sees __game_shapes_add
+# export add as "mylib_add"; # -- C sees mylib_add
+```
+
+### The name C sees
+
+| Written | C sees |
+|---------|--------|
+| `# export add;` | the full name: owner, project, module and label, joined with `_` |
+| `# export add as sum;` | the full name, ending in `sum` |
+| `# export add as "mylib_add";` | exactly `mylib_add` |
+
+The **full name** keeps labels from different projects apart. With the
+owner `com.example` (`--owner`), the project `game` and the module
+`shapes`, `add` is `com_example_game_shapes_add`: any character C does not
+allow becomes `_`. With no owner given, the owner is `_`, so the name is
+`__game_shapes_add`. Give an owner to avoid names starting with `__`, which
+C reserves.
+
+A string gives the name exactly. It must be a valid name: letters, digits
+and `_`, not starting with a digit. Use it for a library's C API: `mylib_add`,
+`mylib_log_open`.
+
+Inside Hen, nothing of this shows: a module's exports are used through its
+name, `shapes.add`.
+
+### A C header
+
+`henc --emit-c` writes a C header of the module's exports, beside the
+[library](libraries.md):
+
+```sh
+henc --emit-lib --emit-c shapes.hen    # -- libshapes.a and shapes.h
 ```
 
 ```c
-int32_t add(int32_t a, int32_t b);    /* what C sees */
+#include "shapes.h"
+int32_t r = mylib_add(1, 2);
 ```
 
-`as` gives the label the name C should see. That keeps Hen names short
-inside a module, and C names prefixed, as C libraries do:
+The header holds the exported procedures and variables by the names C
+sees, number and `bool` constants as `#define`, and the structs,
+`@(.untag)` unions and enums they use. `@(.ro) Raw<^T>` is `const T *`.
 
-```hen
-# export add as mylib_add;
+With `--emit-c`, every exported procedure of the module must be one C can
+call. Anything else is a compile error that names the export and what is
+wrong: write a [wrapper](#limits-and-the-way-around-them) in Hen. A module
+used only from Hen, through its [`.henc`](libraries.md), has no such limit.
 
-# export {
-    log_open as mylib_log_open;
-    log_close as mylib_log_close;
-};
-```
-
-### What C sees
-
-Plain types cross one to one. Hen features that C does not have reach it
-in a C form:
+### What C can take
 
 | Hen | C sees |
 |-----|--------|
-| plain types, structs, `@(.untag)` unions | the same |
+| the [types that match](#types-that-match), structs, `@(.untag)` unions, enums | the same |
 | `Raw<%s032>` | the plain number |
 | `Raw<^T>`, `Raw<%^T>` | the plain address |
 | a share parameter of a `Raw` type | the plain number or address |
-| a tagged union | a struct, with the tag as a member |
-| `&Error` in a return type | a wrapper struct the compiler generates |
-| a high-level type: `^T`, `%T`, `Error` | nothing: a compile error; wrap it, as below |
+| a tagged union, `&Error`, a high-level type (`^T`, `%T`, `Error`) | nothing: a compile error; wrap it |
+| a template, a coroutine, a procedure automation | nothing: a compile error |
 
 ### Limits, and the way around them
 
-C cannot be checked, so what Hen proves inside a module ends at its edge.
-The way around each limit is the same: a small procedure at the edge,
-written for C.
+What Hen proves inside a module ends at its edge: C cannot be checked. The
+way around each limit is the same: a small procedure at the edge, written
+for C.
 
 **Resources.** C gets a plain number, and nothing checks that it releases
 it, or releases it once. An exported procedure that takes a resource takes
@@ -410,45 +456,40 @@ C's word that the number is one, as `rsrc_acquire` does. Export a pair, one
 to open and one to close, so that C has a clear rule to follow:
 
 ```hen
-proc log_open as () @(.rel_proc=log_close) Raw<%s032> { ... }
-proc log_close as (Raw<%s032> log) { ... }
+proc log_open as @(.callconv("C")) () @(.rel_proc=log_close) Raw<%s032> { ... }
+proc log_close as @(.callconv("C")) (Raw<%s032> log) { ... }
 
-# export { log_open; log_close; };
+# export { log_open as "mylib_log_open"; log_close as "mylib_log_close"; };
 ```
 
-**Errors.** C has no `&Error`. The generated wrapper works, but a plain
-return code is what C code expects. Write one:
+**Errors.** C has no `&Error`. Return a code instead:
 
 ```hen
 proc save as (@(.ro) ^[data] path) &Error { ... }
 
-proc save_c as (@(.ro, .nullterm) Raw<^[data]> path) s032 {
+proc save_c as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> path) s032 {
     save(path) try(Error e) { return e.code; };
     return 0;
 }
 
-# export save_c as save;    # -- C sees save, returning a code
+# export save_c as "mylib_save";    # -- C sees mylib_save, returning a code
 ```
 
-**Templates and coroutines.** They cannot be exported: C has neither.
-Exporting one is a compile error.
-
-**Procedure automations.** C has no overloading, so one name for several
-procedures cannot cross. Export each procedure under its own name.
-
-**High-level types.** They do not cross. Wrap a procedure written with
-them in one written with `Raw` types: a pointer and a length, which C
-knows how to use:
+**High-level types.** Wrap a procedure written with them in one written
+with `Raw` types: a pointer and a length, which C knows how to use.
 
 ```hen
 proc foo as () %^void { ... }
 
-proc bar as () Raw<%^void> {
+proc bar as @(.callconv("C")) () Raw<%^void> {
     return Raw(foo());    # -- still tracked here; C gets a plain pointer
 }
 
-# export bar;
+# export bar as "mylib_bar";
 ```
+
+**Templates, coroutines, automations.** C has none of them. Export a
+procedure for each use, each under its own name.
 
 :::{seealso}
 - [Compiler Instructions](compiler_instructions.md#import-label) for

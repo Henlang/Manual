@@ -46,6 +46,9 @@ proc main as () {
 - [Procedures](procedure.md) for `proc` and `main`.
 :::
 
+Hen is young: [Current Limitations](limitations.md) lists what it does not do
+yet.
+
 ## How to read this manual
 
 Each page covers one part of the language. Colored boxes carry the same
@@ -63,9 +66,3 @@ A recommended way of doing something.
 Something that can cause bugs or surprise you.
 :::
 
-:::{admonition} Design note
-:class: design
-
-A part of the language that is still being decided. The details are in
-[Design Notes](design_notes.md).
-:::

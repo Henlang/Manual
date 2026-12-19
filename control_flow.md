@@ -219,11 +219,6 @@ has its own `when`.
 `set` is also how a [`try` block](error_handling.md#handling-an-error-try)
 gives its value.
 
-:::{admonition} Design note
-:class: design
-
-`set` is a keyword, not a compiler instruction.
-:::
 
 ## Loops
 

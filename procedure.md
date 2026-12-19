@@ -870,8 +870,8 @@ this is not needed.
 :::
 
 :::{note}
-Threads are not covered by Hen yet, so neither is a global coroutine
-called from several threads. See [Threads](#threads).
+A global coroutine called from several threads is not covered: see
+[Current Limitations](limitations.md).
 :::
 
 ### Where the state lives
@@ -942,7 +942,8 @@ A resource reaches a thread only through a **thread share**:
 Hen does not yet promise anything about data races between threads. A
 thread share marks where a resource crosses into a thread, and
 `@(.atomic)` globals are updated in one step, but the rules that would
-make other sharing safe are future work.
+make other sharing safe are future work: see
+[Current Limitations](limitations.md).
 :::
 
 ## Writing the kind out

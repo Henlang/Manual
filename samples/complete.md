@@ -98,7 +98,7 @@ which one to leave: `break run;`.
 ## F93: the standard library
 
 The program uses `io.print`, `io.print_sint`, `mem.alloc_zero` and
-`mem.free`. The
+`mem.release`. The
 manual names the `memory` and `io` modules, but does not say what is in
 them: how to read input, print a share of text, or write a number as text.
 [Format strings](../literal.md#format-strings) are made while compiling,

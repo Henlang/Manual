@@ -306,12 +306,8 @@ goto again;        # -- no condition: forever on purpose, not reported
 
 The same check covers [calls that never end](procedure.md#calls-that-never-end).
 
-:::{admonition} Design note
-:class: design
-
-These are **warnings**, not errors: the compiler can only be sure in
-simple cases.
-:::
+These are warnings, not errors: the compiler can only be sure in simple
+cases.
 
 ## break and continue
 

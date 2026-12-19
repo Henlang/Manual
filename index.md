@@ -19,9 +19,9 @@ if status < LIMIT {
 ```
 
 :::{warning}
-Hen is still being designed. Syntax in this manual can change. Pages mark
-unsettled areas with a purple **Design note** box, and every open question is
-collected in [Design Notes](design_notes.md).
+Hen is still being designed: syntax in this manual can change. See
+[Current Limitations](limitations.md) for what Hen does not do yet, and
+[Design Notes](design_notes.md) for what changed.
 :::
 
 ## Where to start
@@ -56,6 +56,20 @@ Memory safety, resources and ownership, and allocators.
 
 Constants, `is`, `# run` and `# code`: work done while compiling.
 :::
+
+:::{grid-item-card} Modules and C
+:link: module
+:link-type: doc
+
+Modules, libraries, calling C and being called from it, and heni.
+:::
+
+:::{grid-item-card} Tools
+:link: henc
+:link-type: doc
+
+henc, building with CMake, and CommonLibrary.
+:::
 ::::
 
 ```{toctree}
@@ -64,6 +78,7 @@ Constants, `is`, `# run` and `# code`: work done while compiling.
 :hidden:
 
 introduction
+limitations
 ```
 
 ```{toctree}
@@ -117,10 +132,28 @@ compile_time
 automation
 object
 testing
+platform
+```
+
+```{toctree}
+:caption: Modules and C
+:maxdepth: 2
+:hidden:
+
 module
+libraries
 foreign
 heni
-platform
+```
+
+```{toctree}
+:caption: Tools
+:maxdepth: 2
+:hidden:
+
+henc
+building
+common_library
 ```
 
 ```{toctree}

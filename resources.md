@@ -84,7 +84,7 @@ it back.
 Elsewhere it reads the hidden cell:
 
 ```hen
-if rsrc_active(buf) then mem.free(buf);
+if rsrc_active(buf) then mem.release(buf);
 ```
 
 ### Every resource must be released
@@ -440,7 +440,7 @@ type Buffer as struct {
 
 Buffer a = {filled(0), 0};
 Buffer b = a;              # -- moved: a is dead
-mem.free(b.bytes);         # -- the member must still be released
+mem.release(b.bytes);         # -- the member must still be released
 ```
 
 ## Sharing
@@ -672,7 +672,7 @@ is a compile error, or an abort where the compiler cannot see it:
 %^[n sint] list = make_list(n);
 %^[n sint] view = rsrc_share_ro(list);
 
-mem.free(list);
+mem.release(list);
 u008 first = view^[0];    # -- compile error: list was released
 ```
 
@@ -730,7 +730,7 @@ proc first_item as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
 
 %^[? sint] l = make_list(4);
 %^sint f = first_item(rsrc_share_ro(l));        # -- a share of l: fine
-mem.free(l);                                    # -- l released: f ends
+mem.release(l);                                    # -- l released: f ends
 f^;                                             # -- compile error: f is used after l was released
 
 proc pass as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
@@ -755,7 +755,7 @@ proc demo as () {
 
     walk w;                    # -- the state lives here, as l does
     w(rsrc_share_ro(l));       # -- fine
-    mem.free(l);               # -- l released: the share in w ends
+    mem.release(l);               # -- l released: the share in w ends
     w(rsrc_share_ro(l));       # -- compile error: l is used after it was released
 }
 ```
@@ -784,7 +784,7 @@ put a new one in its place. That is how a resource grows in place:
 ```hen
 proc grow as (@(.share_rw) %^[? sint] list, u064 n) {
     %^[? sint] bigger = copy_into_new_block(list, n);
-    mem.free(list);           # -- allowed: an rw share may replace
+    mem.release(list);           # -- allowed: an rw share may replace
     list = bigger;            # -- the owner now holds the new block
 }
 

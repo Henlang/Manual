@@ -12,14 +12,8 @@ earlier spellings.
 
 ## Still to do
 
-- **Threads.** Kept simple: the platform or a library starts threads;
-  `@(.thread)` marks the procedure run inside a thread (the thread's entry
-  point, like Java's `Runnable`), its own seal; it reaches only its
-  parameters and `@(.atomic)` globals; resources go in through thread
-  shares; safety for other sharing is future work. See
-  [Threads](procedure.md#threads).
-- **The standard library.** A project of its own, apart from the compiler
-  and this manual. Until it exists, programs use C libraries.
+See [Current Limitations](limitations.md): thread safety, a build program
+and a standard library.
 
 ## Changes
 
@@ -114,8 +108,8 @@ current language.
 | `# .method add(c);` (alias) | `# .method proc add as () { }`; a plain call inside an automation always goes outside; `Coloring.add()` for its own |
 | `# .operator` in object automations | none: use procedures, such as `vec_add(a, b)` |
 | `# inherit` and `@(.override)` on object automations | removed: reuse by holding a member; `# inherit` is for structs only |
-| allocators inheriting a built-in allocator | `# macro allocator`, then scrapped: allocators belong to the separate standard library project |
-| `# macro allocator`, `# .handler`, `# .event`, the `Allocator` type | scrapped: allocators belong to the separate standard library project |
+| allocators inheriting a built-in allocator | `# macro allocator`, then scrapped: an allocator is a module |
+| `# macro allocator`, `# .handler`, `# .event`, the `Allocator` type | scrapped: an allocator is a module ([Allocators](allocator.md)) |
 | `u064 n = @(.reduce) cast(p)` | `uptr n = cast(p);` |
 | `!(.require=len > 0)` (proposed), `` !(.req=`...`) `` | `` !(.require=`len > 0`) ``, on parameters and on the result |
 | `type Meters as @(.distinct) r064;` (proposed) | `@(.distinct) type Meters as r064;` |

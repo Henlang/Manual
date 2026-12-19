@@ -140,7 +140,7 @@ is filled again; through a share, before the procedure returns.
 
 ```hen
 %^[n %sint] ports = @(.trust) cast(mem.alloc(n * sizeof(sint)));
-mem.free(ports);    # -- compile error: n handles still open
+mem.release(ports);    # -- compile error: n handles still open
 ```
 
 ### F29: unions

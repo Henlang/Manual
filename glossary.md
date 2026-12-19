@@ -153,8 +153,9 @@ Owner, share
   [Sharing](resources.md#sharing).
 
 Allocator
-: Something that hands out memory and takes it back. Allocators are
-  defined in the separate standard library project, not by this manual.
+: Something that hands out memory and takes it back. An allocator is
+  imported as a module, such as CommonLibrary's `heap`. See
+  [Allocators](allocator.md).
 
 Constant
 : A name bound with `as`: its value never changes. A pointer bound with

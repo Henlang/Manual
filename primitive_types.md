@@ -71,7 +71,7 @@ be set in it: cast it back to its pointer type first.
 %uptr bits = cast(n.left);                                   # -- ownership moves into bits
 bits = asm.or(bits, 1);                                      # -- a flag in the spare bit
 %^Node left = @(.trust) cast(asm.and(bits, asm.not(1)));     # -- ownership moves back
-mem.free(bits);                                              # -- compile error: cast it back first
+mem.release(bits);                                              # -- compile error: cast it back first
 ```
 
 ### Sub-byte integers
