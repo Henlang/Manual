@@ -22,6 +22,7 @@ A program has a `proc main as () s032`, or
 |--------|---------|
 | `-o <file>` | the file to build |
 | `--module-path=<dir>` | a folder to look in for [modules](module.md#finding-a-module) named without a path |
+| `--std-module-path[=<dir>]` | a folder in place of the CommonLibrary that comes with henc; with no folder, none |
 | `--define=<name[=value]>` | a constant for the code |
 | `--redefine=<T=U>` | make a [type default](platform.md#type-defaults) mean another type (`sint=s064`) |
 | `--owner=<name>`, `--project=<name>` | the project's [full name](module.md#naming-a-project) (default owner `_`, project: the file's name) |
@@ -34,7 +35,7 @@ A program has a `proc main as () s032`, or
 | `--no-assert` | leave every `assert` out |
 | `--test`, `--filter=<text>` | build the file's [tests](testing.md) and run them; only those whose names contain the text |
 | `--check` | check the file; print only problems |
-| `--target=<triple>` | build for that [target](#targets) (default `x86_64-w64-windows-gnu`) |
+| `--target=<triple>` | build for that [target](#targets) (default: the machine henc runs on) |
 | `--list-targets` | show the targets this henc can build for |
 | `--emit-obj` | an object file, not linked |
 | `--emit-lib[=static\|shared]` | a [library](libraries.md#building-a-library) |
@@ -56,7 +57,8 @@ what each phase made.
 
 henc builds for any target its LLVM knows: x86 and x86-64, ARM and
 AArch64, RISC-V, WebAssembly, PowerPC, AVR, MSP430 and more.
-`henc --list-targets` lists them. A target is named by a *triple*,
+`henc --list-targets` lists them; GPU targets are not supported. With no
+`--target`, henc builds for the machine it runs on. A target is named by a *triple*,
 `<arch>-<vendor>-<os>[-<environment>]`:
 
 ```sh
@@ -67,7 +69,18 @@ henc --target=wasm32-unknown-unknown --emit-obj main.hen   # -- WebAssembly
 ```
 
 The target decides the size of a pointer and of [`uptr`](primitive_types.md),
-and the byte order ([`IS_ENDIAN_LITTLE`](platform.md)).
+the byte order, and the [predefined values](platform.md#predefined-values)
+`IS_OS_...` and `IS_ARCH_...`. Code that cannot work on a target says so
+with [`# error`](compiler_instructions.md#error); the CommonLibrary does:
+
+```hen
+# run if IS_OS_NONE {
+    # error "heap needs a C library (malloc), and this target has no operating system";
+}
+```
+
+If LLVM itself cannot build something for the target, henc reports that
+as an error too.
 
 | Target | henc builds |
 |--------|-------------|
