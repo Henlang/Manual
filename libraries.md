@@ -14,7 +14,7 @@ henc --module-path build main.hen -o app.exe                   # -- # import mod
 | Command | Builds |
 |---------|--------|
 | `henc --emit-lib shapes.hen` | `libshapes.a`, a static library (`--emit-lib=static` is the same) |
-| `henc --emit-lib=shared shapes.hen` | `shapes.dll`, and its import library `libshapes.dll.a` |
+| `henc --emit-lib=shared shapes.hen` | on Windows `shapes.dll`, and its import library `libshapes.dll.a`; on Linux `libshapes.so` |
 | `henc --emit-obj shapes.hen` | `shapes.o`, an object file, not linked |
 
 `-o` names the file. The library holds what the module

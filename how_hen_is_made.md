@@ -47,7 +47,8 @@ TIR: typed instructions in SSA form, where each value is written once.
 LLVM's own IR, lets LLVM optimize it (`-O1` to `-O3`), and writes an
 object file for the [target](henc.md#targets): any of the many processors
 LLVM supports. LLVM's linker, [LLD](https://lld.llvm.org/), is built into
-henc, so linking needs no other tools.
+henc, so linking needs no other tools on Windows; on Linux it links with
+the machine's own C library.
 
 Debug information (`-g`) is DWARF, made with LLVM's debug-info builder.
 
