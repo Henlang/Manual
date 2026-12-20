@@ -34,6 +34,8 @@ A program has a `proc main as () s032`, or
 | `--no-assert` | leave every `assert` out |
 | `--test`, `--filter=<text>` | build the file's [tests](testing.md) and run them; only those whose names contain the text |
 | `--check` | check the file; print only problems |
+| `--target=<triple>` | build for that [target](#targets) (default `x86_64-w64-windows-gnu`) |
+| `--list-targets` | show the targets this henc can build for |
 | `--emit-obj` | an object file, not linked |
 | `--emit-lib[=static\|shared]` | a [library](libraries.md#building-a-library) |
 | `--emit-henc[=<file>]` | the [compiled module interface](libraries.md#the-compiled-module-interface-henc) |
@@ -49,6 +51,33 @@ with no `.hen` file, henc only links.
 For work on the compiler: `--dump-ast`, `--dump-modules`, `--dump-hir`,
 `--dump-tir` (with `--sema-all`, every declaration) and `--emit-llvm` print
 what each phase made.
+
+## Targets
+
+henc builds for any target its LLVM knows: x86 and x86-64, ARM and
+AArch64, RISC-V, WebAssembly, PowerPC, AVR, MSP430 and more.
+`henc --list-targets` lists them. A target is named by a *triple*,
+`<arch>-<vendor>-<os>[-<environment>]`:
+
+```sh
+henc --target=x86_64-pc-linux-gnu --emit-obj main.hen      # -- Linux on x86-64: main.o (ELF)
+henc --target=aarch64-apple-darwin --emit-obj main.hen     # -- macOS on Apple silicon (Mach-O)
+henc --target=thumbv7em-none-eabi --emit-obj main.hen      # -- a Cortex-M4, no operating system
+henc --target=wasm32-unknown-unknown --emit-obj main.hen   # -- WebAssembly
+```
+
+The target decides the size of a pointer and of [`uptr`](primitive_types.md),
+and the byte order ([`IS_ENDIAN_LITTLE`](platform.md)).
+
+| Target | henc builds |
+|--------|-------------|
+| `x86_64-w64-windows-gnu` (the default) | programs, object files, static and shared libraries |
+| any other | object files (`--emit-obj`) and static libraries (`--emit-lib`), to link with that target's own tools |
+
+Two limits off Windows x64, for now: henc does not link programs there,
+and a struct or union passed to or returned from a
+[C procedure](foreign.md) by value is a compile error (pass a pointer).
+Linux programs come next.
 
 ## Option files: .hencompile
 
