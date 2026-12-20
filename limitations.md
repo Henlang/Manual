@@ -6,6 +6,7 @@ manpower.
 
 | Limitation | What to do today |
 |------------|------------------|
+| **AVR.** Its code lives in a separate address space, which Hen does not model yet: a program that takes a procedure's address does not build for AVR. | Call procedures directly. |
 | **Programs for Windows x64 only.** The compiler runs on Windows. It builds object files for [any target LLVM knows](henc.md#targets), but links programs only for Windows x64. Linux comes next; macOS later. | Build with `--emit-obj` and link with the target's own tools, or use Windows. |
 | **No firm thread-safety guarantee.** Hen does not yet promise anything about data races between threads. A [thread share](procedure.md#threads) marks where a resource crosses into a thread, and `@(.atomic)` globals are updated in one step, but the rules that would make other sharing safe are future work. | Keep data a thread uses to that thread, or guard it yourself. |
 | **No build application.** There is no Hen build program. | Build with [CMake](building.md#cmake), using the Hen CMake package, or call [`henc`](henc.md) directly. |

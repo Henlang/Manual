@@ -87,7 +87,10 @@ file. A `.henc` comes with a [library](libraries.md), which is linked
 without being named.
 
 The search paths are the folders given with `--module-path`, in the order
-given, then the library folder that comes with the compiler. A file next
+given, then the library folder that comes with the compiler, the
+CommonLibrary. `--std-module-path=<dir>` puts another folder in its
+place, your own library; `--std-module-path` with no folder leaves it
+out, so only `--module-path` folders are searched. A file next
 to the importing one is **not** found by its bare name: write
 `"./math.hen"`. So a local file never hides a library module of the same
 name by accident.
