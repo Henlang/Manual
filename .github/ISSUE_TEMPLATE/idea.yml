@@ -1,0 +1,11 @@
+name: Idea
+description: Something Hen could do, or do better.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What it is, and the problem it solves. Code showing how it would look helps.
+    validations:
+      required: true
