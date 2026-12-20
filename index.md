@@ -72,6 +72,8 @@ henc, building with CMake, and CommonLibrary.
 :::
 ::::
 
+Get the binaries at [https://algodal.itch.io/hen-programming-language](https://algodal.itch.io/hen-programming-language)
+
 ```{toctree}
 :caption: Getting Started
 :maxdepth: 2
