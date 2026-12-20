@@ -182,6 +182,8 @@ keywords
 declarations
 glossary
 quick_reference
+how_hen_is_made
+grammar
 design_notes
 writing_the_manual
 ```

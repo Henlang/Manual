@@ -1,0 +1,825 @@
+# hen.apm -- the grammar of the Hen programming language.
+#
+# The language is described in the Hen manual (github.com/Henlang/Manual).
+# This file is the compiler's statement of the syntax; where the two differ,
+# the difference goes into docs/design/grammar_notes.md and is settled in the
+# manual.
+#
+# The tree this grammar builds is read by src/parse/convert.c, the only code
+# that knows these action names.
+program hen;
+
+# Literals are matched, not kept: the tree holds only what an action names.
+config { "ast-node-text" : FALSE, "operator-match-whole-word" : TRUE };    # @main
+# @diag config { "ast-node-text" : FALSE };
+
+# A word key of a bindpow table (`and`, `not`, `try`) is not matched at the
+# start of a longer word: `nothing` is a name, not `not hing` (APM HEN-6).
+# The diagnostic grammar leaves this off, so that it can see `x andy` as
+# `x and y` with the space missing, and say so.
+
+# ==== layout ====================================================================
+
+# The rest of a line, without its line break.
+rest_of_line = char::not(<\x0A\e\x0D\e>)*;
+
+# `#`, optional space, `--`, optional space: what every comment starts with.
+comment_mark = "#" spc* "--" spc*;
+
+# ---- comments (skipped) ----------------------------------------------------------
+# A plain comment is part of the inbetween below, so it never reaches the tree.
+#
+#   # -- text            to the end of the line
+#   # -- [[ ... # -- ]]  multiline; blocks nest, each opener needs its closer
+#
+# A line comment must not start a doc comment (`!`) or a multiline one
+# (`[[`). `[` is written \x5B in a character block, where a bare `[` would
+# open a nested block.
+#
+# APM 0.41.0-alpha: `(char* ^ X) X` never matches, so `char*::until(X)` is
+# used. See docs/design/apm_issues.md.
+ml_close     = comment_mark "]]";
+ml_comment   = comment_mark "[[" (ml_comment / char)*::until(ml_close);
+line_comment = comment_mark
+               ( char::not(<!\x5B\e\x0A\e\x0D\e>) rest_of_line
+               | "[" (char::not(<\x5B\e\x0A\e\x0D\e>) rest_of_line)?
+               )? eol;
+comment      = ml_comment / line_comment;
+
+# ---- doc comments (kept) -----------------------------------------------------------
+# A doc comment documents the item after it (`!`) or before it (`!<`). It is
+# an item of its own here; AstGen attaches it.
+#
+#   # -- ! text             # -- !< text
+#   # -- ! [[ ... # -- ]]   # -- !< [[ ... # -- ]]   (the closer may repeat the marker)
+#
+# doc_body runs to the closer and includes it; the converter drops the closer.
+# A plain block comment inside a doc block nests, as it does anywhere.
+doc_text  = rest_of_line;
+doc_close = comment_mark ("!<" spc* / "!" spc*)? "]]";
+doc_body  = (ml_comment / char)*::until(doc_close);
+
+doc_block_prev := (comment_mark "!<" spc* "[[" doc_body) -> (doc_body);
+doc_block_next := (comment_mark "!" spc* "[[" doc_body) -> (doc_body);
+doc_line_prev  := (comment_mark "!<" spc* doc_text eol) -> (doc_text);
+doc_line_next  := (comment_mark "!" spc* doc_text eol) -> (doc_text);
+
+# An unclosed block is tried before the line forms, which would otherwise
+# read `# -- ! [[` as a one-line doc comment whose text is "[[".
+doc := doc_block_prev / doc_block_next / bad_doc_comment / doc_line_prev / doc_line_next;
+
+# ---- malformed input, kept so the converter can report it ------------------------------
+# APM's error() carries no position, and one raised in the inbetween is dropped
+# (docs/design/apm_issues.md). So a mistake the grammar can recognise is
+# matched as a node instead, and src/parse/convert.c reports it where it starts.
+
+# A multiline comment or doc comment with no closer runs to the end of the file.
+bad_ml_comment  := comment_mark "[[" char*;
+bad_doc_comment := comment_mark "!" "<"? spc* "[[" char*;
+
+# ==== names =====================================================================
+# A name is a letter or `_`, then letters, digits and `_`. A keyword is not a
+# name. Primitive type names (s032, u008, ...) and type defaults (sint, real)
+# are ordinary names here; AstGen knows them, as Zig's AstGen knows u32.
+name_chars = <a:zA:Z_> <a:zA:Z0:9_>*;
+
+# Every keyword in the manual's keywords.md.
+semvar keyword =
+    "alignof", "and", "as", "assert", "attrof", "break", "cast", "cdstr",
+    "consistof", "continue", "coroutine", "countof", "declareof", "defer",
+    "defineof", "else", "enum", "for", "goto", "if", "is", "label", "loop",
+    "not", "offsetof", "or", "proc", "ptr_isnull", "ptr_notnull",
+    "ptr_offset", "ptrof", "return", "rsrc_acquire", "rsrc_active",
+    "rsrc_leak", "rsrc_release", "rsrc_share_ro",
+    "rsrc_share_ro_thread", "rsrc_share_rw", "rsrc_share_rw_releasable",
+    "rsrc_share_rw_thread", "set", "sizeof", "strof", "struct", "then", "try",
+    "type", "typeof", "union", "uptr", "var", "which", "when", "xor", "yield",
+    "true", "false";
+
+name := (name_chars => texvar w) {keyword::not(w)};
+
+# A keyword is a whole word: `asx` is a name, not `as` and `x`.
+kw_as  = (name_chars => texvar k) {k == "as"};
+kw_var = (name_chars => texvar k) {k == "var"};
+kw_true  = (name_chars => texvar k) {k == "true"};
+# Keywords that name a type: `cdstr` (a code string) and `uptr`.
+type_kw := (name_chars => texvar k) {k == "cdstr" OR k == "uptr"};
+kw_false = (name_chars => texvar k) {k == "false"};
+kw_proc   = (name_chars => texvar k) {k == "proc"};
+kw_then   = (name_chars => texvar k) {k == "then"};
+kw_return = (name_chars => texvar k) {k == "return"};
+kw_yield  = (name_chars => texvar k) {k == "yield"};
+kw_defer  = (name_chars => texvar k) {k == "defer"};
+kw_if       = (name_chars => texvar k) {k == "if"};
+kw_else     = (name_chars => texvar k) {k == "else"};
+kw_which    = (name_chars => texvar k) {k == "which"};
+kw_when     = (name_chars => texvar k) {k == "when"};
+kw_is       = (name_chars => texvar k) {k == "is"};
+kw_set      = (name_chars => texvar k) {k == "set"};
+kw_loop     = (name_chars => texvar k) {k == "loop"};
+kw_for      = (name_chars => texvar k) {k == "for"};
+kw_label    = (name_chars => texvar k) {k == "label"};
+kw_goto     = (name_chars => texvar k) {k == "goto"};
+kw_break    = (name_chars => texvar k) {k == "break"};
+kw_continue = (name_chars => texvar k) {k == "continue"};
+kw_type     = (name_chars => texvar k) {k == "type"};
+kw_struct   = (name_chars => texvar k) {k == "struct"};
+# The words of compiler instructions. They follow `#`, so they are not
+# reserved: `import`, `run` or `test` is still a name anywhere else.
+kw_ci_import    = (name_chars => texvar k) {k == "import"};
+kw_ci_export    = (name_chars => texvar k) {k == "export"};
+kw_ci_module    = (name_chars => texvar k) {k == "module"};
+kw_ci_file      = (name_chars => texvar k) {k == "file"};
+kw_ci_embed     = (name_chars => texvar k) {k == "embed"};
+kw_ci_label     = (name_chars => texvar k) {k == "label"};
+kw_ci_from      = (name_chars => texvar k) {k == "from"};
+kw_ci_line      = (name_chars => texvar k) {k == "line"};
+kw_ci_set       = (name_chars => texvar k) {k == "set"};
+kw_ci_feature   = (name_chars => texvar k) {k == "feature"};
+kw_ci_print     = (name_chars => texvar k) {k == "print"};
+kw_ci_error     = (name_chars => texvar k) {k == "error"};
+kw_ci_unused    = (name_chars => texvar k) {k == "unused"};
+kw_ci_meta      = (name_chars => texvar k) {k == "meta"};
+kw_ci_address   = (name_chars => texvar k) {k == "address"};
+kw_ci_run       = (name_chars => texvar k) {k == "run"};
+kw_ci_code      = (name_chars => texvar k) {k == "code"};
+kw_ci_test      = (name_chars => texvar k) {k == "test"};
+kw_in           = (name_chars => texvar k) {k == "in"};
+kw_ci_inherit   = (name_chars => texvar k) {k == "inherit"};
+kw_ci_macro     = (name_chars => texvar k) {k == "macro"};
+kw_ci_procedure = (name_chars => texvar k) {k == "procedure"};
+kw_ci_object    = (name_chars => texvar k) {k == "object"};
+kw_ci_interrupt = (name_chars => texvar k) {k == "interrupt"};
+kw_ci_off       = (name_chars => texvar k) {k == "off"};
+kw_union    = (name_chars => texvar k) {k == "union"};
+kw_enum     = (name_chars => texvar k) {k == "enum"};
+kw_or       = (name_chars => texvar k) {k == "or"};
+
+# ==== literals ====================================================================
+# The text is kept as written; AstGen reads the value.
+#
+# An underscore may stand between two digits: 1_000, 0xdead_BEEF.
+digits     = <0:9> ("_"? <0:9>)*;
+hex_digits = <0:9a:fA:F> ("_"? <0:9a:fA:F>)*;
+
+int_lit = "0x" hex_digits
+        / "0b" <01> ("_"? <01>)*
+        / "0o" <0:7> ("_"? <0:7>)*
+        / "0u" hex_digits
+        / digits;
+
+# 40.5   5.   5e10   5e-10   5.e+10   5.0e-10   9E5
+exponent = <eE> ("+" / "-")? digits;
+#
+# `1..10` is a range, not the real `1.` and `.10`: after `digits "."`, a
+# second `.` makes the real fail (the `if` takes a branch that cannot match),
+# so the int `1` is read instead. APM has no not-followed-by unit (HEN-7).
+real_lit = digits "." if (".") [{1 == 0} | digits? exponent?]
+         / digits exponent;
+
+# ---- strings ----------------------------------------------------------------------
+# The text between the quotes is kept as written: escapes (\n, \", \c[65])
+# and a line-ending backslash in a block string are read by AstGen. Quotes,
+# backslash, backtick and `{` are written \x22, \x5C, \x60 and \x7B in
+# character blocks.
+#
+# A format string is text pieces and holes; a hole holds an expression
+# (`{x}`, `{p.x}`, `{v^.num}`, `{total(b)}`, `{height - j}`: the samples use
+# all of these; grammar notes N11).
+#
+#   "text"   """block"""   \r"raw"   \r"""raw block"""   \f"x is {x}"   \f"""..."""
+#
+# A plain string ends at the line: a line break inside one is an error (the
+# block form holds line breaks).
+str_escape  = "\\" char;
+str_text    = (str_escape / char::not(<\x22\e\x5C\e\x0A\e\x0D\e>))*;
+str_block   = (str_escape / char)*::until("\"\"\"");
+raw_text    = char::not(<\x22\e\x0A\e\x0D\e>)*;
+raw_block   = char*::until("\"\"\"");
+
+str_plain        := "\"" str_text "\"";
+str_plain_block  := "\"\"\"" str_block;
+str_raw          := "\\r\"" raw_text "\"";
+str_raw_block    := "\\r\"\"\"" raw_block;
+fmt_hole         := "{" . expr . "}";
+# A `{` whose hole does not parse, up to the end of the string: the
+# converter says what is wrong there.
+bad_hole         := "{" char::not(<\x22\e\x0A\e\x0D\e>)*;
+fmt_text         := (str_escape / char::not(<\x22\e\x5C\e\x0A\e\x0D\e\x7B\e>))+;
+# In a block: any character but `{`, and a quote that does not close it.
+fmt_quote        = "\"" if ("\"\"") [{1 == 0} | {1 == 1}];
+fmt_block_text   := (str_escape / char::not(<\x22\e\x5C\e\x7B\e>) / fmt_quote)+;
+str_format       := "\\f\"" (fmt_hole / bad_hole / fmt_text)* "\"";
+str_format_block := "\\f\"\"\"" (fmt_hole / fmt_block_text)* "\"\"\"";
+
+# A block form is tried first: `"""` is not an empty string and a quote.
+string := str_raw_block / str_format_block / str_plain_block
+        / str_raw / str_format / str_plain;
+
+# A string value may be followed by `0`: the text, then a terminating zero
+# (array.md, foreign.md). Only `0` may follow a string; the converter checks it.
+str_lit := string (. int_lit)?;
+
+# 0c"A", 0c(s008)"ABCD": text read as numbers.
+text_num := "0c" (. "(" . name . ")" .)? string;
+
+# Code strings: `sint x = 40;` and ``` ... ``` over several lines.
+# A format code string has `\f` in front of the backticks: `\f`5 {op} 4``.
+# It is a cdstr made while compiling: text pieces and `{expr}` holes, each
+# hole a cdstr known while compiling (compile_time.md).
+code_line  = char::not(<\x60\e\x0A\e\x0D\e>)*;
+code_block_text = char*::until("```");
+code_str       := "`" code_line "`";
+code_str_block := "```" code_block_text;
+cfmt_brace        := "\\" ("{" / "}");
+cfmt_text         := (cfmt_brace / char::not(<\x60\e\x0A\e\x0D\e\x7B\e>))+;
+cfmt_tick         = "`" if ("``") [{1 == 0} | {1 == 1}];
+cfmt_block_text   := (cfmt_brace / char::not(<\x60\e\x7B\e>) / cfmt_tick)+;
+cfmt_hole         := "{" . expr . "}";
+cfmt_bad_hole     := "{" char::not(<\x60\e\x0A\e\x0D\e>)*;
+code_fmt_line     := "\\f`" (cfmt_hole / cfmt_bad_hole / cfmt_text)* "`";
+code_fmt_block    := "\\f```" (cfmt_hole / cfmt_bad_hole / cfmt_block_text)* "```";
+code := code_str_block / code_fmt_block / code_str / code_fmt_line;
+
+# Strings that are not closed, kept so the converter can say so where they
+# start (see bad_ml_comment). An unclosed string swallows the rest of its line,
+# `;` included, so nothing around it can finish: these are matched by
+# bad_line, an item of its own, below.
+bad_string       := ("\\r" / "\\f")? "\"" (str_escape / char::not(<\x22\e\x5C\e\x0A\e\x0D\e>))*;
+bad_block_string := ("\\r" / "\\f")? "\"\"\"" char*;
+bad_code         := "`" code_line;
+bad_code_block   := "```" char*;
+bad_code_fmt     := "\\f`" code_line;
+bad_code_fmt_block := "\\f```" char*;
+
+# `true` and `false` are keywords.
+true_lit  := kw_true;
+false_lit := kw_false;
+
+# `void{_}` (with optional spaces): leave a variable uninitialized.
+undef := "void" . "{" . "_" . "}";
+
+# ==== expressions =================================================================
+# For now a value is one literal or one name. Operators come with P3.
+value := text_num / real_lit / int_lit / true_lit / false_lit / undef / str_lit / code / name;
+
+# ==== expressions ===================================================================
+# C's operators and precedence (operator.md), parsed by binding power. From
+# loosest to tightest:
+#
+#   |                      pipe                 (outside the table, below)
+#   ? :                    choose               right to left
+#   or   xor   and         logic                and > xor > or, as & ^ | in C
+#   == != < > <= >= is     comparison           one per expression: AstGen
+#                                               rejects a chain such as a < b < c
+#   + -    * /             arithmetic
+#   - not ++ --            prefix
+#   ++ -- ( [ . ^          postfix: x++, call, index, member, dereference
+#
+# Every operator is a named action, so the tree keeps it: the fold maps that
+# would put it on top refuse a prefix or postfix arm (APM HEN-4). The
+# converter reads each fold as [operand op operand] or [operand op ...].
+#
+# Prefix operators are not in a table: a bound rule tries its prefix arms
+# before its operand, so `nothing` would read as `not hing`. They are an atom,
+# `prefix_expr`, whose operand is a `unary` (an atom and its postfix
+# operators), which gives them the same precedence: above every binary
+# operator, below every postfix one.
+#
+# Assignment (x = 1, x += 1) is a statement, not an operator: see P4. An
+# arm that fails after its operator fails the whole rule (APM HEN-5), so `+`
+# must never be tried in front of `+=`.
+#
+# A keyword operator glued to a name, `a andy`, reads as `a and y`: APM has
+# no lookahead. The converter rejects it.
+
+op_cond   := "?";
+op_or     := "or";
+op_xor    := "xor";
+op_and    := "and";
+op_eq     := "==";
+op_ne     := "!=";
+op_le     := "<=";
+op_ge     := ">=";
+op_lt     := "<";
+op_gt     := ">";
+op_is     := "is";
+op_add    := "+";
+op_sub    := "-";
+op_mul    := "*";
+op_div    := "/";
+op_neg    := "-";
+op_not    := (name_chars => texvar k) {k == "not"};
+op_inc    := "++";
+op_dec    := "--";
+op_call   := "(";
+op_index  := "[";
+op_member := ".";
+# `.init`, `.cond`, `.next` at the end of a line are loop part markers, not
+# member access (so `loop .cond x < 20 and y > 10 \n .next` ends there).
+kw_init  = (name_chars => texvar k) {k == "init"};
+kw_cond  = (name_chars => texvar k) {k == "cond"};
+kw_next  = (name_chars => texvar k) {k == "next"};
+kw_and_c = (name_chars => texvar k) {k == "and"};
+kw_xor_c = (name_chars => texvar k) {k == "xor"};
+kw_try_c = (name_chars => texvar k) {k == "try"};
+cont_kw  = kw_and_c / kw_or / kw_xor_c / kw_is / kw_try_c / kw_then / kw_else;
+code_start = name_chars / digits / "\"" / "\\" / "`" / "#" / "@";
+# `.init`, `.cond`, `.next` followed by actual code (a name, literal, string
+# or instruction) are loop part markers, not member access; after an
+# operator, `;`, `)`, ... (or a word operator like `and`) they are fields.
+loop_marker_before_code := (kw_init / kw_cond / kw_next) (spc / nl / comment)* if (cont_kw) [{1 == 0} | code_start];
+member_name_postfix := if (loop_marker_before_code) [{1 == 0} | member_name];
+# a.[3]: element 3, as a path step (offsetof, compile_time.md)
+op_member_at := ".[";
+op_deref  := "^";
+op_try    := "try";
+op_pipe   := "|";
+op_range    := "..";
+op_range_eq := "..=";
+op_range_lt := "..<";
+op_range_gt := "..>";
+
+bindpow expr_bp {
+    "?"   : (4, 3) ;
+    "or"  : (10, 11) ;
+    "xor" : (12, 13) ;
+    "and" : (14, 15) ;
+    "=="  : (20, 21) ;
+    "!="  : (20, 21) ;
+    "<="  : (20, 21) ;
+    ">="  : (20, 21) ;
+    "<"   : (20, 21) ;
+    ">"   : (20, 21) ;
+    "is"  : (20, 21) ;
+    ".."  : (25, 26) ;
+    "..=" : (25, 26) ;
+    "..<" : (25, 26) ;
+    "..>" : (25, 26) ;
+    "+"   : (30, 31) ;
+    "-"   : (30, 31) ;
+    "*"   : (40, 41) ;
+    "/"   : (40, 41) ;
+};
+
+bindpow postfix_bp {
+    "++"  : (60, 0) ;
+    "--"  : (60, 0) ;
+    "("   : (60, 0) ;
+    "["   : (60, 0) ;
+    "."   : (60, 0) ;
+    ".["  : (60, 0) ;
+    "^"   : (60, 0) ;
+    "try" : (60, 0) ;
+};
+
+# f() try   f() try 0   f() try g()   f() try(Error e) { ... set 0; }
+# What follows `try` is a handler (a typed name and a block), or a value
+# used instead, or nothing (error_handling.md).
+try_catch := "(" . type_ref . name . ")" . block;
+
+# if c then set a else set b: an `if` that gives a value. Each side is a
+# `set` (resources.md; the user's ruling, grammar notes E18); `else then set`
+# is the same. The statement form, with `;` and blocks, is an if_stmt.
+if_side  := set_stmt;
+if_value := kw_if . expr . kw_then . if_side . kw_else . (kw_then .)? if_side;
+
+# After `is`: `type` is any type, `@(.res) type` any type of that kind
+# (compile_time.md). An atom anywhere; AstGen checks it stands after `is`.
+any_type := kw_type;
+try_else  := try_catch / val;
+
+# After `.` any word: asm.not and asm.and are members of the asm module.
+member_name := name_chars;
+
+# $ is the value piped in; $0 the result and $1, $2 ... the parameters;
+# $-1 the error (procedure.md), written without spaces.
+placeholder := "$" ("-" digits / digits)?;
+
+# Keywords used like procedures: sizeof(x), cast(x), ptrof(x), ...
+semvar builtin =
+    "alignof", "assert", "attrof", "cast", "cdstr", "consistof", "countof", "declareof",
+    "defineof", "offsetof", "ptr_isnull", "ptr_notnull", "ptr_offset",
+    "ptrof", "rsrc_acquire", "rsrc_active", "rsrc_leak",
+    "rsrc_release", "rsrc_share_ro", "rsrc_share_ro_thread", "rsrc_share_rw",
+    "rsrc_share_rw_releasable", "rsrc_share_rw_thread", "sizeof", "strof",
+    "typeof";
+builtin_name := (name_chars => texvar k) {builtin::is(k)};
+
+# f(1, .y = 2): an argument may name its parameter; `.$1 = 3` names it by number.
+arg          := field_init / expr;
+args         := arg (. "," . arg)*;
+builtin_call := builtin_name (. type_args)? . "(" . (args .)? ")";
+group        := "(" . expr . ")";
+
+# {1, 2, 3}   {.x = 1, .y = 2}   {.[4] = 5}   {}   a trailing comma is fine
+field_init := "." . (member_name / placeholder) . "=" . expr;
+bare_field_init := (member_name / placeholder) . "=" . expr;
+index_init := "." "[" . expr . "]" . "=" . expr;
+# {1, 2, ...void{_}}: the rest of the elements, all given by one value
+init_rest  := "..." . expr;
+# An element may not start with `if`: `ready { if x then f(); }` is a name
+# and a block, not the value ready{...} (an `if` value in a list goes in
+# parentheses). The `if` below is APM's lookahead: it fails the element when
+# `if` comes first, and matches nothing itself.
+init_elem  := index_init / field_init / bare_field_init / init_rest / if (kw_if) [{1 == 0} | expr];
+init_list  := "{" . (init_elem (. "," . init_elem)* (. ",")? .)? "}";
+
+# -x   not ready   ++x   --x
+prefix_op   := op_dec / op_inc / op_neg / op_not;
+prefix_expr := prefix_op . unary;
+
+# Pos{1, 2}   Error{FAILURE}   Value.sint{3}: a value of a type, from its parts.
+# Not a postfix operator: in `if ready { ... }` the `{` starts the block, and
+# an operator arm that fails after its `{` would fail the whole expression
+# (APM HEN-5). As an atom it is only an alternative, and at least one element
+# is needed, so `if ready {}` is never read as `ready{}`. `void{_}` is undef,
+# tried first.
+typed_init := (array_type / generic / path) . "{" . init_elem (. "," . init_elem)* (. ",")? . "}";
+
+# A procedure is a value: `(sint a) sint { ... }`. After a group, so that
+# `(x)` stays a group; where a procedure is expected (after `proc f as`,
+# `=`, in arguments) it is tried first. `(sint) { }` in the middle of an
+# expression therefore reads as the group `(sint)`: give the parameter a
+# name, or bind the procedure to one.
+# ---- attributes -----------------------------------------------------------------------
+#   @(.volatile, .step=2, .iter=`...`)   in front of what it describes
+#   !(.from=items, .require=`n >= 0`)        after a parameter or a return type
+# `.not(.res, .ptr)`: attributes inside an attribute; `.callconv("C")`: a value
+attr_args := attr_item (. "," . attr_item)* (. ",")?;
+attr_call := "." member_name . "(" . (attr_args / expr) . ")";
+attr_item := attr_call / "." member_name (. "=" . expr)?;
+attr_list := "(" . attr_item (. "," . attr_item)* (. ",")? . ")";
+attrs     := "@" . attr_list;
+context   := "!" . attr_list;
+
+# In an expression, @( ) covers the expression to its right, up to a pipe:
+# `@(.step=2) 0..20` is the whole range, `@(.wrpv)(c + 1)` the sum.
+attr_expr := attrs . (proc_lit / val);
+
+atom := instr_x / attr_expr / group / proc_lit / init_list / builtin_call / placeholder / prefix_expr
+      / which_x / if_value / if_stmt / undef / typed_init / generic / any_type / value;
+
+feat {"bind": postfix_bp} unary := atom
+    | unary . op_inc
+    | unary . op_dec
+    | unary . op_call . (args .)? ")"
+    | unary . op_index . expr . "]"
+    | unary . op_member_at . expr . "]"
+    | unary . op_member . member_name_postfix
+    | unary . op_deref
+    | unary . op_try (. try_else)?;
+
+feat {"bind": expr_bp} val := unary
+    | val . op_cond . expr . ":" . val
+    | val . op_or . val
+    | val . op_xor . val
+    | val . op_and . val
+    | val . op_eq . val
+    | val . op_ne . val
+    | val . op_le . val
+    | val . op_ge . val
+    | val . op_lt . val
+    | val . op_gt . val
+    | val . op_is . val
+    | val . op_range_eq . val
+    | val . op_range_lt . val
+    | val . op_range_gt . val
+    | val . op_range . val
+    | val . op_add . val
+    | val . op_sub . val
+    | val . op_mul . val
+    | val . op_div . val;
+
+# 4 | double | sum 7   x | clamp lo, hi | scale 0.5, $
+# A stage is a procedure's name, then its other arguments, without
+# parentheses. The arguments end at the next `|`; they take every comma, so
+# in a list (a call's arguments, several binds) put a stage with arguments
+# in parentheses.
+path       := name (. "." . member_name)*;
+pipe_args  := val (. "," . val)*;
+pipe_stage := path (. pipe_args)?;
+expr       := val (. op_pipe . pipe_stage)*;
+
+# ==== declarations ==================================================================
+#   s032 x;   s064 y = 10;   sint p = 4, q = 7, r;   sint x as 10;   var x = y;
+#
+# The type is a name for now; pointer, array and other types come with P5.
+infer      := kw_var;
+type_spec  := infer / type_ref;
+init_eq    := "=" . (proc_lit / expr);
+bound      := proc_lit / expr;
+init_as    := (kw_as . bound) -> ([bound]);
+# `^sint p^ = ...`: a pointer read through without writing `^` (pointer.md).
+# p^ reads through once, pq^^ twice (pointer.md).
+deref_name := name "^"+;
+bind       := (deref_name / name) (. (init_eq / init_as))?;
+var_decl   := type_spec . bind (. "," . bind)*;
+
+# ==== types ===========================================================================
+#   ^sint   %sint   &Error   [10 sint]  [sint]  [? sint]  [_ sint]   Box<sint>
+#   proc<(sint) bool>   struct { ... }   union { ... }   enum u008 { ... }
+#
+# In an expression a type with arguments is an atom, `generic`, tried before a
+# plain name: `foo<real>()` is a template call, as is `a < b > (c)`
+# (comparisons do not chain, operator.md). `a < b and b > c` does not read as
+# one: `b and` is not a type.
+# foo<real>, foo<.K=real>: a type argument may name its placeholder (template.md).
+type_arg_named := "." member_name . "=" . type_ref;
+type_arg    := type_arg_named / type_ref;
+type_args   := "<" . type_arg (. "," . type_arg)* . ">";
+generic     := path . type_args;
+
+array_any   := "?";
+array_infer := "_";
+array_len   := array_any / array_infer / val;
+array_type  := "[" . array_len . type_ref . "]" / "[" . type_ref . "]";
+ptr_type    := "^" . type_ref;
+res_type    := "%" . type_ref;
+err_type    := "&" . type_ref;
+
+proc_type_sig := (proc_kind .)? signature;
+proc_type     := kw_proc (. "<" . proc_type_sig . ">")?;
+# `type T as typeof(x)`: the type of a value, in a type position (procedure.md).
+typeof_name := (name_chars => texvar k) {k == "typeof"};
+typeof_type := typeof_name . "(" . (args .)? ")";
+
+# Members: `sint x, y;`, or a type alone, `sint;`, for a member with no name.
+# `# inherit Pos;` places Pos's members here.
+# A bit-field block: `u032 { u003 b; u005 c; } x;` (the storage name x is optional).
+bf_entry    := type_ref . bind (. "," . bind)*;
+bf_entries  := "{" . (bf_entry . semi .)* . "}";
+bf_block    := type_ref . bf_entries (. bind)?;
+member      := type_ref (. bind (. "," . bind)*)?;
+ci_inherit  := kw_hash kw_ci_inherit . type_ref;
+member_item := doc / (ci_inherit / bf_block / member) (. semi)? / semi;
+members     := "{" . (member_item .)* "}";
+struct_type := kw_struct . members;
+union_type  := kw_union . members;
+
+# RED = 0,  BLUE,  8,  PURPLE or 3,  GREY or
+enum_eq     := name . "=" . expr;
+enum_or     := name . kw_or (. val)?;
+enum_item   := enum_eq / enum_or / expr;
+# `# .match (T, T) bool { ... }`: how two values of an enum of a struct type
+# are told apart. It comes before the items.
+enum_match  := kw_hash "." "match" . (attrs .)? proc_lit;
+enum_type   := kw_enum (. type_ref)? . "{" (. enum_match)?
+               . (enum_item (. "," . enum_item)* (. ",")? .)? "}";
+
+# @(.ro) ^[data], @(.untag) union { ... }: attributes on a type.
+attr_type := attrs . type_ref;
+
+type_ref := attr_type / anon_template / ptr_type / res_type / err_type / array_type / proc_type
+          / typeof_type / struct_type / union_type / enum_type / type_kw / generic / path;
+
+# Template parameters: <type T>, <type T = sint>.
+# `type T`, or `T` alone: "type is assumed" (template.md).
+tparam  := (attrs .)? (kw_type .)? name (. "=" . type_ref)?;
+tparams := "<" . tparam (. "," . tparam)* . ">";
+
+# A template type used once, without a name: <type T> struct { T a; } <sint> x;
+anon_template := tparams . type_ref . type_args;
+
+#   type byte as u008;   type Pos as struct { sint x, y; };   type Opt as <type T> union { T v; };
+# type X as T;  type X = T; (a type name that can change, variable.md)
+# type X as Base { members }: a struct that inherits Base (struct.md).
+type_eq   := "=";
+type_decl := kw_type . name . (kw_as / type_eq) (. tparams)? . type_ref (. members)?;
+
+# ==== procedures ======================================================================
+#   proc sum as (sint a, sint b) sint { return a + b; }
+#   proc decl_only as (sint, sint) sint;        the signature only
+#   proc zero as () sint then return 0;         one statement
+#   proc count as coroutine (sint a) sint { yield a; }
+#   main { }                                    proc main as () { }
+#
+# A parameter: a type, then `as` (constant), a name and a default, each
+# optional: (sint), (sint x = 1), (sint as f), (sint as).
+param_const   := kw_as;
+param_default := "=" . expr;
+param         := type_ref (. param_const)? (. (deref_name / name))? (. context)? (. param_default)?;
+params        := "(" . (param (. "," . param)* .)? ")";
+# sint &Error: a value, and an error that may come back instead
+# (error_handling.md). `&Error` alone is a type_ref.
+returns       := type_ref (. name)? (. err_type)? (. context)?;
+signature     := params (. returns)?;
+
+proc_kind := (name_chars => texvar k) {k == "coroutine"};
+
+# `then` takes one statement and its `;`; `then;` does nothing.
+then_stmt := kw_then . (semi / stmt (. semi)?);
+proc_body := block / then_stmt;
+proc_lit  := (tparams .)? (proc_kind .)? signature . proc_body;
+proc_sig  := (tparams .)? (proc_kind .)? signature;
+
+# proc f as () { }();  declared and run straight away (procedure.md)
+run_now   := "(" . (args .)? ")";
+proc_decl := kw_proc . name . kw_as . (attrs .)? (proc_lit / proc_sig) (. run_now)?;
+
+main_name := (name_chars => texvar k) {k == "main"};
+main_decl := main_name . block;
+
+# ==== statements ======================================================================
+# A `;` ends a statement. The grammar takes it as optional everywhere and
+# keeps it as a node; the converter asks for it where the manual does: after
+# every statement that does not end in a block, except the last one before
+# a `}`. That gives "expected ';'" at the right place instead of a syntax
+# error further on.
+semi := ";";
+
+op_assign     := "=";
+op_add_assign := "+=";
+op_sub_assign := "-=";
+op_mul_assign := "*=";
+op_div_assign := "/=";
+assign_op := op_add_assign / op_sub_assign / op_mul_assign / op_div_assign / op_assign;
+
+# The target is a `unary`, which has no `+`, so `x += 1` never tries `+`
+# before `+=` (APM HEN-5).
+assign := unary . assign_op . (proc_lit / expr);
+
+return_stmt := kw_return (. expr)?;
+yield_stmt  := kw_yield (. expr)?;
+
+# defer f();   defer check f();   defer { ... }   defer check { ... }
+defer_label := name (spc / nl / comment);    # a label is followed by a space: `defer f(x)` is a call (ST3)
+defer_stmt  := kw_defer . (block / defer_label . block / defer_label . stmt / stmt);
+
+# ---- control flow -------------------------------------------------------------------
+#   if c { } else if d { } else { }      if c then s; else then t;
+if_stmt   := kw_if . expr . (block / then_stmt) (. else_part)?;
+else_part := kw_else . (if_stmt / block / then_stmt);
+
+#   which x  when 0 then a();  when 1, 2 { }  when is Value.sint then;  else then b();
+# A `which` ends after its `else`, or its last `when`; an extra `;` may
+# close it. It is also a value, given by `set`.
+when_is     := kw_is . unary;
+when_value  := when_is / expr;
+when_clause := kw_when . when_value (. "," . when_value)* . (block / then_stmt);
+else_clause := kw_else . (block / then_stmt);
+which_x     := kw_which . expr (. when_clause)+ (. else_clause)?;
+set_stmt    := kw_set . expr;
+
+#   loop { }   loop x < 20 { }   loop .init `sint i;` .cond `i < 20` .next `i++;` { }
+#   loop .init sint i; .cond i < 20 .next i++; { }
+# The block is tried before a condition: `loop {}` is a loop, not `{}`.
+# Actual-code parts: .init/.next hold statements (each ending in `;`) and
+# .cond one expression. The code-string forms keep the code grammar.
+loop_part_stmt := stmt . semi;
+loop_part_stmts := (loop_part_stmt .)+;
+kw_init2 = (name_chars => texvar k) {k == "init"};
+loop_init_str := "." kw_init2 (. "=")? . code;
+loop_init_code := "." kw_init2 . loop_part_stmts;
+loop_init := loop_init_str / loop_init_code;
+loop_cond_str := "." "cond" (. "=")? . code;
+loop_cond_code := "." "cond" . expr (. semi)?;
+loop_cond := loop_cond_str / loop_cond_code;
+loop_next_str := "." "next" (. "=")? . code;
+loop_next_code := "." "next" . loop_part_stmts;
+loop_next := loop_next_str / loop_next_code;
+loop_body := block / then_stmt;
+loop_stmt := kw_loop (. (loop_init / loop_cond / loop_next))* . (loop_body / expr . loop_body);
+
+#   for 1..10 -> sint i { }   for 0..<n { }   for x -> data c then f(c);   for a..b -> c { }
+for_var  := type_ref . (deref_name / name) / name;
+for_stmt := kw_for . expr (. "->" . for_var)? . loop_body;
+
+#   label again;   label outer::loop { }   goto again;   break outer;   continue;
+label_name    := name;
+label_stmt    := kw_label . label_name (. "::" . (if_stmt / loop_stmt / for_stmt / which_x / block))?;
+goto_stmt     := kw_goto . name;
+break_stmt    := kw_break (. name)?;
+continue_stmt := kw_continue (. name)?;
+
+# ---- compiler instructions --------------------------------------------------------
+# `#`, optional space, the instruction's word. Each ends with `;` unless it
+# ends with a block, as statements do (compiler_instructions.md).
+kw_hash = "#" spc*;
+
+#   # import module "math" { sin; cos as cosine; } as m;
+import_name   := name (. kw_as . name)?;
+import_names  := "{" . (import_name (. ";")? .)* "}";
+import_module := kw_ci_module . string (. import_names)? (. kw_as . name)?;
+import_file   := kw_ci_file . string;
+#   # import label "cos" from "libm": proc cos as (r064 x) r064;
+import_from   := kw_ci_from . string;
+import_label  := kw_ci_label . string (. import_from)? . ":" . (proc_decl / var_decl);
+ci_import     := kw_hash kw_ci_import . (import_module / import_file / import_label);
+
+#   # export foo as hen_foo;   # export { foo; Color; };
+export_item   := type_ref . name / name (. kw_as . (string / name))?;
+export_items  := "{" . (export_item (. ";")? .)* "}";
+ci_export     := kw_hash kw_ci_export . (export_items / export_item);
+
+ci_line       := kw_hash kw_ci_line . kw_ci_set . expr;
+ci_feature    := kw_hash kw_ci_feature . name;
+ci_print      := kw_hash kw_ci_print . expr;
+ci_error      := kw_hash kw_ci_error . expr;
+ci_unused     := kw_hash kw_ci_unused . name (. "," . name)*;
+#   # meta module_name shapes      (written by henc in a .henc: a keyword, then
+#   details to the end of the line, in any format)
+meta_details  := rest_of_line;
+ci_meta       := kw_hash kw_ci_meta spc+ name (spc+ meta_details)?;
+interrupt_end := (name_chars => texvar k) {k == "begin" OR k == "end"};
+ci_interrupt  := kw_hash kw_ci_interrupt . kw_ci_off . interrupt_end;
+test_in       := kw_in . string;
+ci_test       := kw_hash kw_ci_test . string (. test_in)? . block;
+ci_code       := kw_hash kw_ci_code . expr;
+
+#   # run if X { }   # run which M ...   # run .limit 25 loop ... { }   # run f();
+run_limit     := "." "limit" . val;
+ci_run        := kw_hash kw_ci_run . (run_limit .)? (if_stmt / loop_stmt / for_stmt / expr);
+
+#   # macro procedure bar { bar1, bar2 };
+macro_proc    := kw_hash kw_ci_macro . kw_ci_procedure . name
+                 . "{" . name (. "," . name)* (. ",")? . "}";
+
+#   # macro object Page { fields; # .public ...; # .state { .init () {} .quit () {} } }
+state_init    := "." "init" . proc_lit;
+state_quit    := "." "quit" . proc_lit;
+obj_state     := kw_hash "." "state" . "{" . ((state_init / state_quit) .)* "}";
+obj_procedure := kw_hash "." "procedure" . name . "{" . path (. "," . path)* (. ",")? . "}";
+obj_public    := kw_hash "." "public" . (attr_decl / obj_procedure / proc_decl / var_decl);
+obj_item      := doc / obj_state / (obj_procedure / obj_public / proc_decl / var_decl / ci_inherit) (. semi)? / semi;
+obj_body      := "{" . (obj_item .)* "}";
+#   # macro object <type T> Heap { ... }: a template object (object.md)
+macro_object  := kw_hash kw_ci_macro . kw_ci_object . (tparams .)? name . obj_body;
+
+# Instructions that stand as a statement or a declaration.
+instr := ci_import / ci_export / ci_line / ci_feature / ci_print / ci_error / ci_unused
+       / ci_interrupt / ci_test / ci_run / ci_code / macro_proc / macro_object;
+
+# Instructions inside an expression: `sint x = # run foo();`, `# address 0x10`.
+ci_address := kw_hash kw_ci_address . val;
+# `[_ data] e = # embed "file.bin";`: the file's bytes, read while compiling
+ci_embed   := kw_hash kw_ci_embed . string;
+instr_x    := ci_run / ci_address / ci_code / ci_embed;
+
+# ---- destructuring (destructuring.md) -----------------------------------------------
+#   var { real x; real y } = foo();   var { x; _ } = f();   var ${ real r:x; real s:y } = f();
+# With explicit types, `,` continues the same type and `;` ends the group.
+# Without types, `,` or `;` separates items. A trailing separator is allowed.
+destr_target := name . ":" . member_name;
+destr_name   := destr_target / name;
+destr_item   := (type_ref . destr_name) / destr_name;
+destr_comma  := ",";
+destr_semi   := ";";
+destr_items  := (destr_item (. (destr_comma / destr_semi) . destr_item)* (. (destr_comma / destr_semi))? .)?;
+destr_pos    := "{" . destr_items "}";
+destr_named  := "${" . destr_items "}";
+destructure  := kw_var . (destr_named / destr_pos) . "=" . expr;
+
+# @(.atleast_once) loop ...   @(.auto_rel) %sint c = ...;   on a whole statement
+attr_stmt := attrs . stmt;
+
+# A statement that starts with a procedure: `(void) void {}` is a procedure,
+# not the group (void) (ST2). It may be run straight away: `() { }();`.
+proc_stmt := proc_lit (. run_now)?;
+
+stmt := instr / destructure / attr_stmt / proc_decl / proc_stmt / type_decl / if_stmt / loop_stmt / for_stmt / label_stmt / goto_stmt / break_stmt / continue_stmt
+      / set_stmt / bf_block / var_decl / assign / return_stmt / yield_stmt / defer_stmt / expr;
+
+stmt_item := doc / stmt (. semi)? / semi;    # @main
+# @diag stmt_item := doc / bad_line / stmt (. semi)? / semi;
+block     := "{" . (stmt_item .)* "}";
+
+# ==== the file ======================================================================
+# An item that does not parse, but whose line holds a string or code string
+# that is not closed: the text before it (closed strings included), then the
+# unclosed one. The converter reports the unclosed string. Any other mistake
+# fails here too and gets the ordinary syntax error, at the farthest point
+# the parse reached.
+#
+# In the text before it, `""` counts as an empty string only when no third
+# quote follows: `"""never` is an unclosed block string, not `""` and `"never`.
+line_string = str_raw_block / str_format_block / str_plain_block / str_raw / str_format
+            / "\"" (str_escape / char::not(<\x22\e\x5C\e\x0A\e\x0D\e>))+ "\""
+            / "\"\"" char::not(<\x22\e\x0A\e\x0D\e>);
+feat {"unused-ignore": TRUE}    # @main
+bad_line := (line_string / code / char::not(<\x22\e\x60\e\x5C\e\x0A\e\x0D\e>) / "\\" char::not(<rf\x22\e>))*
+            (bad_block_string / bad_string / bad_code_fmt_block / bad_code_block / bad_code_fmt / bad_code);
+
+# A file is a list of items. Items are added one feature at a time.
+#
+# Two grammars are built from this file (cmake/HenGrammarVariant.cmake). The
+# main one is what `hen` parses with. The diagnostic one is run only after a
+# parse fails, to name the mistake: a line ending in `# @main` is left out of
+# it, and a line starting `# @diag ` is put in. bad_line stays out of the main
+# grammar because its scan to the end of the line would move APM's reach, the
+# position every other syntax error is reported at.
+attr_decl := attrs . decl;
+decl  := ci_meta / instr / destructure / attr_decl / proc_decl / type_decl / main_decl / bf_block / var_decl;
+# A third grammar, the part variant, reads files inserted with
+# `# import file`: they may go inside a procedure, so their items may also
+# be statements. Where they may stand is checked where they are inserted.
+item  := doc / bad_ml_comment / decl (. semi)? / semi;    # @main @not-part
+# @diag item := doc / bad_ml_comment / bad_line / decl (. semi)? / semi;
+# @part item := doc / bad_ml_comment / decl (. semi)? / stmt (. semi)? / semi;
+
+file := (. (item .)*) -> ([item]);
+
+parser { file; };
+
+# What `.` skips: blanks, line breaks and plain comments.
+. { spc, nl, comment };

@@ -28,18 +28,29 @@ target_link_libraries(tool PRIVATE shapes_c)
 | `hen_executable(name ...)` | a program |
 | `hen_test(name ... [TEST_NAME n] [ARGS ...])` | a program, run as a test by CTest |
 | `hen_library(name ... [SHARED] [C_HEADER])` | a [library](libraries.md) and its `.henc`, and with `C_HEADER` its `.h`, in `<build>/<name>/`; with `C_HEADER`, a target `<name>_c` for C programs |
+| `hen_object(name ...)` | an object file, `<name>.o`, not linked: for another [target](henc.md#targets) |
 
-Options of all three:
+Options of all four:
 
 | Option | Meaning |
 |--------|---------|
 | `SOURCES` | the root `.hen` file first; the others only make the target build again when they change |
 | `LINK` | a `hen_library` (imported by name, linked by its `.henc`), another CMake target, or an object or library file |
 | `MODULE_PATH`, `DEFINES`, `OPTIONS` | `--module-path`, `--define`, and any other henc options |
+| `TARGET` | the [target](henc.md#targets) triple, for this target only |
 | `DEPENDS` | more files or targets the build waits for |
 | `OUTPUT`, `WORKING_DIRECTORY`, `EXCLUDE_FROM_ALL` | as in CMake |
 
-`HEN_MODULE_PATH`, `HEN_DEFINES` and `HEN_OPTIONS` apply to every target.
+`HEN_MODULE_PATH`, `HEN_DEFINES`, `HEN_OPTIONS` and `HEN_TARGET` apply to
+every target. `HEN_TARGET` builds the whole project for another target:
+
+```sh
+cmake -S . -B build-arm -DHEN_TARGET=aarch64-unknown-linux-gnu
+```
+
+```cmake
+hen_object(firmware SOURCES src/main.hen TARGET thumbv7em-none-eabi)
+```
 
 ## The hen command
 
