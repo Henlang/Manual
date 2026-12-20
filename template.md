@@ -1,7 +1,7 @@
 # Templates
 
 A template leaves a placeholder, usually a type, to be filled in where the
-template is used. Procedures, structs and unions can be templates.
+template is used. Procedures, structs, unions and objects can be templates.
 
 ## Procedure templates
 
@@ -50,6 +50,22 @@ A struct template is written the same way as a union template:
 :::{note}
 Enums cannot be templates.
 :::
+
+## Object templates
+
+A [macro object](object.md#template-objects) takes its placeholders after
+its name:
+
+```hen
+# macro object Box <type T> { T n; }
+
+Box<sint> b = Box<sint>();
+Box c = Box<real>();          # -- the placeholders come from the value
+```
+
+A template's name alone, with no `<>`, takes its placeholders from the
+value it is set from. This works for any template type, but not from a
+list (`{...}`).
 
 ## Restrictions and limits
 

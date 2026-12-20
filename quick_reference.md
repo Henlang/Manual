@@ -492,6 +492,9 @@ type Dim as struct {
 Page p = Page(64);                       # -- the .init that takes a sint
 p.clear();                           # -- an rw share of p, made for you
 use(Page(32));                     # -- made inside an expression
+
+# macro object Box <type T> { T n; }    # -- a template object
+Box b = Box<sint>();                     # -- its placeholders taken from the value
 ```
 
 An object is a resource: its `.quit` runs at the end of the scope, or on
