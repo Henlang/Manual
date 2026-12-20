@@ -84,13 +84,18 @@ as an error too.
 
 | Target | henc builds |
 |--------|-------------|
-| `x86_64-w64-windows-gnu` (the default) | programs, object files, static and shared libraries |
+| `x86_64-w64-windows-gnu` (the default on Windows) | programs, object files, static libraries, DLLs |
+| `x86_64-pc-linux-gnu` (the default on Linux), on Linux | programs, object files, static libraries, shared libraries (`.so`) |
 | any other | object files (`--emit-obj`) and static libraries (`--emit-lib`), to link with that target's own tools |
 
-Two limits off Windows x64, for now: henc does not link programs there,
-and a struct or union passed to or returned from a
-[C procedure](foreign.md) by value is a compile error (pass a pointer).
-Linux programs come next.
+On Linux, henc links with the machine's own C library (glibc): its
+development files must be installed (`libc6-dev` on Debian and Ubuntu, with
+GCC). A program is position-independent and finds a shared library that
+sits beside it, as a Windows program finds a DLL.
+
+Off x86-64, a struct or union passed to or returned from a
+[C procedure](foreign.md) by value is a compile error, for now: pass a
+pointer.
 
 ## Option files: .hencompile
 

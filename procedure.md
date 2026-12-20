@@ -647,7 +647,7 @@ A procedure and a procedure type have a calling convention:
 - **`"hen"`** — the default (it may be written explicitly). Hen's own
   calling convention.
 - **`"C"`** — the target platform's C ABI (Microsoft x64 on Windows
-  x86-64).
+  x86-64, System V on Linux x86-64).
 
 Write it after `as` on a procedure declaration, or on a procedure type:
 
@@ -670,8 +670,14 @@ their existing `.name = value` form.
 Under `"C"` the platform C ABI applies to records by value. On Windows x64
 a record of 1, 2, 4 or 8 bytes is passed and returned in an integer
 register; any other record is passed as a pointer to a caller-made copy,
-and returned through a hidden pointer. Scalar and pointer arguments already
-match C.
+and returned through a hidden pointer. On System V x86-64 (Linux) a record
+of up to 16 bytes travels in one or two registers, each 8 bytes of it in an
+integer register or, when it holds only reals, a vector one; a larger
+record, a packed one, or one for which too few registers are left, is
+copied onto the stack, and returned through a hidden pointer. Scalar and
+pointer arguments already match C. Mark every C procedure you import
+`@(.callconv("C"))`: for numbers and pointers the two conventions agree
+today, but they part for records, and may for more later.
 
 ## Variable arguments
 

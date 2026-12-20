@@ -89,8 +89,10 @@ The types follow [Types that match](foreign.md#types-that-match):
 | `T[n]` | `[n T]` |
 | `...` | `Raw<Varg>` |
 
-C types Hen does not have (`long double`, `_Complex`, vector types,
-bit-field records) are skipped, and listed in `report.txt`.
+C types Hen does not have (`long double`, `_Complex`, vector types) are
+skipped, and listed in `report.txt`; so is a bit-field record whose layout
+Hen's [bit-field blocks](struct.md) cannot write, such as, on Linux, one
+where a field of another type shares a bit-field's storage unit.
 
 ### Macros and static inline functions
 

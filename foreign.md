@@ -26,9 +26,10 @@ proc add as @(.callconv("C")) (s032 a, s032 b) s032 { return a + b; }
 ```
 
 - `"C"` is the target platform's C convention: on Windows x86-64, the
-  Microsoft x64 convention. There, a record of 1, 2, 4 or 8 bytes is passed
-  in an integer register; any other record is passed as a pointer to a copy
-  the caller makes, and returned through a hidden pointer.
+  Microsoft x64 convention; on Linux x86-64 (and the other systems that
+  use it), System V's. See
+  [Calling conventions](procedure.md#calling-conventions) for how each
+  passes a record by value.
 - A procedure pointer has a convention too, `@(.callconv("C")) proc<(sint) sint>`.
   A procedure and a pointer meet only when both have the same one: a
   [callback](#callbacks) C calls is `"C"`.
