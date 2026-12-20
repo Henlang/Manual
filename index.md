@@ -172,14 +172,6 @@ samples/showcase
 ```
 
 ```{toctree}
-:caption: Under Consideration
-:maxdepth: 2
-:hidden:
-
-todo/others
-```
-
-```{toctree}
 :caption: Reference
 :maxdepth: 2
 :hidden:
@@ -192,4 +184,12 @@ glossary
 quick_reference
 design_notes
 writing_the_manual
+```
+
+```{toctree}
+:caption: Under Consideration
+:maxdepth: 2
+:hidden:
+
+todo/others
 ```
