@@ -128,5 +128,6 @@ links and graphs, Hen uses shares stored below their owner.
 :class: todo
 
 - Threads: two threads using one resource. Interrupts are covered.
-- A struct whose resource members are released by the struct itself.
+- A struct whose resource members are released by the struct itself: see
+  [Object Automations](../object.md).
 :::

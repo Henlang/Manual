@@ -53,11 +53,11 @@ Enums cannot be templates.
 
 ## Object templates
 
-A [macro object](object.md#template-objects) takes its placeholders after
+A [macro object](object.md#template-objects) takes its placeholders before
 its name:
 
 ```hen
-# macro object Box <type T> { T n; }
+# macro object <type T> Box { T n; }
 
 Box<sint> b = Box<sint>();
 Box c = Box<real>();          # -- the placeholders come from the value

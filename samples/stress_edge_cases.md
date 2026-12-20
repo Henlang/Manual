@@ -1,8 +1,7 @@
 # Stress Test: Edge Cases
 
 Where the newer rules meet each other: null marks, uncertain states,
-coroutines, the destructure swap, contexts and parameter context
-variables. Verdicts: [Stress Test](stress.md).
+coroutines, the destructure swap and contexts. Verdicts: [Stress Test](stress.md).
 
 ## Open
 
@@ -20,9 +19,6 @@ None.
 | F38 | uncertainty is settled before returning an error | **Holds** |
 | F39 | a place named twice in a swap: compile error, or abort | **Holds** |
 | F40 | a swap that is not a reordering: a warning for values; for resources, compile error or abort | **Holds** |
-| F41 | a parameter context variable that is never used | **Scrapped** |
-| F42 | a parameter context variable in a call with one parameter | **Scrapped** |
-| F43 | parameter context variables in any order | **Scrapped** |
 | F44 | `!(.from)` through two calls | **Holds** |
 | F45 | `.mem_alias` with a share from `ptr_offset` | **Holds** |
 | F46 | a result from one of two parameters: `!(.from={a, b})` | **Holds** |
@@ -30,9 +26,6 @@ None.
 | F48 | a coroutine's state is a container | **Holds** |
 | F49 | a mark that contradicts what the compiler knows is a compile error | **Holds** |
 | F50 | `.wrpi` on a length of zero: compile error, or abort | **Holds** |
-| F51 | a parameter context variable holding a resource that no argument takes | **Scrapped** |
-| F52 | a parameter context variable named like a visible variable | **Scrapped** |
-| F53 | one parameter context variable moved into two arguments | **Scrapped** |
 | F54 | `defer` on a resource that becomes uncertain | **Holds** |
 | F55 | a returned share used alongside the share it came from: aliases | **Holds** |
 | F56 | `.from` on procedures that call each other | **Holds** |
@@ -227,11 +220,6 @@ sint b = @(.wrpi) list^[i];          # -- the length is 0 while running?
 A compile error when the length is known to be zero; an abort when it is
 zero while running.
 
-### F41 to F43: parameter context variables
-
-**Scrapped.** `!:`, which named a value inside a call's arguments, is no
-longer part of Hen. Name the value on the line before the call.
-
 ### F44: `.from` through two calls
 
 ```hen
@@ -251,10 +239,6 @@ The dependency passes through each call.
 %^[? data] s = rsrc_share_rw(buf);
 move_bytes(s, ptr_offset(s, 4), n);    # -- fine: move_bytes allows the overlap
 ```
-
-### F51 to F53: resources in parameter context variables
-
-**Scrapped**, with `!:` (F41 to F43).
 
 ### F54: `defer` and an uncertain resource
 

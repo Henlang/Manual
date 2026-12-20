@@ -37,13 +37,11 @@ shorter form or not. **Design:** needs real design work.
 | **Hole** | the rules as written let a bug through |
 | **Missing** | a common use Hen has no way to write yet |
 | **Grammar** | how the code is read, not what it means |
-| **Scrapped** | the feature it tested was taken out of Hen |
 
 The [Showcase](showcase.md) carries on the numbers, from F58.
 
 Findings are numbered F1, F2, ... across all pages. Each page keeps its
-findings' code and verdicts; [Design Notes](../design_notes.md) holds
-only what is still open.
+findings' code and verdicts.
 
 ```{toctree}
 :hidden:
