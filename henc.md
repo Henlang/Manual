@@ -5,10 +5,9 @@ It builds a program, an object file or a library, and links with its own
 built-in linker.
 
 ```sh
-henc main.hen                             # -- main.exe
-henc main.hen -o app.exe                  # -- choose the name
-henc main.hen util.o libSDL3.a -o app.exe # -- link objects and libraries with it
-henc -O2 --release main.hen -o app.exe    # -- optimized, release checks
+henc main.hen -o app                      # -- the program app (on Windows, -o app.exe)
+henc main.hen util.o libSDL3.a -o app     # -- link objects and libraries with it
+henc -O2 --release main.hen -o app        # -- optimized, release checks
 henc --test main.hen                      # -- build and run the file's # test blocks
 henc --check main.hen                     # -- report problems only
 ```
