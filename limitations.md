@@ -21,5 +21,5 @@ If you want to contribute to Hen, these are where help is most welcome:
 
 :::{seealso}
 - [Introduction](introduction.md)
-- [Design Notes](design_notes.md) for what changed, and why.
+- [Design Notes](design_notes.md) for what is not settled.
 :::

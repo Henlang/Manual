@@ -21,7 +21,7 @@ if status < LIMIT {
 :::{warning}
 Hen is still being designed: syntax in this manual can change. See
 [Current Limitations](limitations.md) for what Hen does not do yet, and
-[Design Notes](design_notes.md) for what changed.
+[Design Notes](design_notes.md) for what is not settled.
 :::
 
 ## Where to start

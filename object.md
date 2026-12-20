@@ -155,11 +155,11 @@ unless marked [`# .public`](#public-and-private).
 
 ## Template objects
 
-An object can be a [template](template.md): its placeholders go after its
+An object can be a [template](template.md): its placeholders go before its
 name, written as for any template, kinds and defaults included.
 
 ```hen
-# macro object Box <type T>
+# macro object <type T> Box
 {
     T n;
 
