@@ -7,7 +7,7 @@ them use the C runtime.
 
 | Module | Gives | Needs |
 |--------|-------|-------|
-| `heap` | `alloc<T>(count)`, `zeroed<T>(count)`, `resize<T>(block, count)`, `free(block)`: typed blocks of memory | C `malloc`, `calloc`, `realloc`, `free` |
+| `heap` | `Heap<T>`: an object that owns a typed block of memory | C `malloc`, `calloc`, `realloc`, `free` |
 | `mem` | `alloc(size)`, `alloc_zero(count, size)`, `release(block)`: untyped memory | C `malloc`, `calloc`, `free` |
 | `io` | `print`, `eprint`, `read`, `print_sint`, `print_s064`, `print_u064`, `print_real`, `print_fixed` | C `stdio` |
 | `process` | `run(command)` | C `system` |
@@ -29,18 +29,29 @@ proc main as () s032 {
 
 ## heap
 
-Each block is a [resource](resources.md) that knows its length: a leak, a
-double free or a use after free is a compile error, and every index is
-checked. Running out of memory aborts, and so does a size that overflows.
+`Heap<T>` is a [template object](object.md#template-objects) that owns one
+block of `T` values, which knows its length. The block never leaves the
+object and is freed when the object is taken down, so a leak, a double
+free or a use after free cannot happen, and every index is checked.
+Running out of memory aborts, and so does a size that overflows. `T`
+cannot be a resource.
 
 ```hen
 # import module "heap" as heap;
 
-%^[? sint] a = heap.alloc<sint>(4);       # -- 4 sints, not cleared
-a = heap.resize<sint>(a, 8);              # -- 8 sints, the first 4 kept
-heap.free(a);
+heap.Heap a = heap.Heap<sint>(4);           # -- 4 sints, not cleared
+a.put(0, 7);
+a.resize(8);                                # -- 8 sints, the first 4 kept
+sint x = a.get(0);                          # -- 7
 
-@(.auto_rel) %^[? u008] z = heap.zeroed<u008>(16);    # -- freed at the end of the scope
+heap.Heap z = heap.Heap<u008>(16, true);    # -- 16 bytes, all zero
 ```
 
-`free` takes any block, so it needs no type.
+| Member | Does |
+|--------|------|
+| `Heap<T>(n)` | `n` values of `T`, not cleared |
+| `Heap<T>(n, zero)` | `n` values of `T`; all bytes zero when `zero` is true |
+| `resize(n)` | grown or shrunk to `n` values; what fits is kept |
+| `get(i)` | the value at `i` |
+| `put(i, v)` | sets the value at `i` |
+| `count` | how many values the block holds (read-only) |

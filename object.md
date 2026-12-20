@@ -153,6 +153,36 @@ A procedure of the object itself is written with the object's name first,
 as `A.baz1`. The macro procedure is a member like any other, private
 unless marked [`# .public`](#public-and-private).
 
+## Template objects
+
+An object can be a [template](template.md): its placeholders go after its
+name, written as for any template, kinds and defaults included.
+
+```hen
+# macro object Box <type T>
+{
+    T n;
+
+    # .state {
+        .init (T v) { n = v; }
+        .quit () { }
+    }
+
+    # .public proc get as () T { return n; }
+}
+
+Box<sint> a = Box<sint>(3);
+var b = Box<u008>(2);
+Box c = Box<sint>(10);    # -- Box alone: the placeholders come from the value
+```
+
+| Rule | Why |
+|------|-----|
+| each set of types makes its own object: `Box<sint>` and `Box<u008>` are two types | as for a [struct template](template.md#type-templates) |
+| `Box c = ...;` must be set from a `Box<...>` | the placeholders are taken from it; from anything else, or with no value, it is a compile error |
+| a template object is declared at the top of a module | not inside a procedure |
+| every rule for objects holds for each one | states, public and private, and the closed-state checks are checked once its types are filled in |
+
 ## Returning an object
 
 An object can be returned, as any resource is: it moves to the caller. It

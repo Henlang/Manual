@@ -4,14 +4,16 @@ Hen has no built-in allocator. A program gets memory from an allocator it
 imports, and the memory comes back as a [resource](resources.md): the
 compiler checks that it is freed, once, and not used after.
 
-[CommonLibrary](common_library.md) has two, both over the C runtime:
+[CommonLibrary](common_library.md) has two, both over the C runtime. `heap`
+is an [object](object.md): the memory stays inside it and is freed when the
+object is taken down.
 
 ```hen
 # import module "heap" as heap;
 # import module "mem" as mem;
 
-%^[? sint] list = heap.alloc<sint>(10);    # -- ten sints; every index checked
-heap.free(list);
+heap.Heap list = heap.Heap<sint>(10);     # -- ten sints; every index checked
+list.put(0, 5);                           # -- freed at the end of the scope
 
 %^void p = mem.alloc(64);                  # -- 64 bytes, untyped
 mem.release(p);
