@@ -193,3 +193,12 @@ writing_the_manual
 
 todo/others
 ```
+
+```{toctree}
+:caption: Help
+:maxdepth: 2
+:hidden:
+
+reporting_problems
+legal
+```

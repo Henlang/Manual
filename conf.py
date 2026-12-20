@@ -12,8 +12,10 @@ sys.path.insert(0, os.path.abspath('_ext'))
 # -- Project information -----------------------------------------------------
 
 project = 'Hen Programming Language'
-copyright = '2026, Alrick Grandison'
+copyright = '2026, Alrick Grandison (Algodal). See the License page'
 author = 'Alrick Grandison'
+version = '0.1'
+release = '0.1.0'
 
 # -- General configuration ---------------------------------------------------
 
@@ -43,7 +45,7 @@ templates_path = ['_templates']
 # part of the book. Write ideas there, then fold them into the real pages.
 exclude_patterns = [
     '_build', 'Thumbs.db', '.DS_Store',
-    'concept_designs.md', 'README.md',
+    'concept_designs.md', 'README.md', 'LICENSE.md', '.github',
 ]
 
 # -- Options for HTML output -------------------------------------------------

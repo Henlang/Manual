@@ -1,0 +1,32 @@
+name: Compiler problem
+description: henc, heni, hls or CommonLibrary doing something wrong.
+labels: [compiler]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `henc --version`, and your operating system.
+      placeholder: henc 0.1.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows it
+      render: hen
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The compiler's full output, as text.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: And the manual page that says so, if there is one.

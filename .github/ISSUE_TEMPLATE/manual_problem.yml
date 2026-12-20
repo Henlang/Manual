@@ -1,0 +1,18 @@
+name: Manual problem
+description: A mistake, a missing or unclear explanation, a broken example or link.
+labels: [manual]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page's address, or its title.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong
+      description: What the page says, and what it should say.
+    validations:
+      required: true
