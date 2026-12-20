@@ -81,7 +81,7 @@ Each attribute is explained on the page for its topic.
 | `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
 | `.thread` | boolean | Marks the procedure run inside a thread (the thread's entry point, like Java's `Runnable`); is its own seal and can reach only its parameters and `@(.atomic)` globals. See [Threads](procedure.md#threads). |
 | `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
-| `.callconv` | string | Calling convention of a procedure or procedure type: `"hen"` (default) or `"C"`. See [Calling conventions](procedure.md#calling-conventions). |
+| `.callconv` | proc | Calling convention of a procedure or procedure type, called with the convention: `.callconv("hen")` (default) or `.callconv("C")`. See [Calling conventions](procedure.md#calling-conventions). |
 
 ### Types and layout
 
