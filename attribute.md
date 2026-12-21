@@ -179,13 +179,15 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
 | `.require` | code string | A condition checked at each call: on a parameter, what the caller must give; on the result, what the procedure gives back. See [Requirements](#requirements-require). |
-| `.unprefix` | string, list of strings, or `.toplevel(string or list)` | On `# import module`: the labels are reached without these prefixes, `sdl.Init` for `SDL_Init`. The prefixes go down the chain to submodules; `.toplevel(...)` limits them to the imported module itself. See [Unprefixing names](module.md#unprefixing-names). |
+| `.unprefix` | string, list of strings, or `.level(N, string or list)` | On `# import module`: the labels are reached without these prefixes, `sdl.Init` for `SDL_Init`. The prefixes go down the chain to submodules; `.level(N, ...)` limits them to depths 1..N. See [Unprefixing names](module.md#unprefixing-names). |
+| `.dissolve` | boolean, depth N, or `.level(N)` | On `# import module`: flatten submodules into the imported module; bare dissolves every level, `N` the first N submodule layers. Runs after `.unprefix`. See [Dissolving submodules](module.md#dissolving-submodules). |
 
 An attribute is about **what the value is**, so it is the same on a local
 and on a parameter: `.ro`, `.share_rw`, `.rel_proc`. A context is about **how
 a call relates its values**, so it exists only in a signature: `.from`,
-`.nullcheck`, `.mem_alias`, `.require`. The one exception is `.unprefix`,
-the context of an import: it says how this file names the module's labels.
+`.nullcheck`, `.mem_alias`, `.require`. The exceptions are `.unprefix`
+and `.dissolve`, contexts of an import: they say how this file names the
+module's labels and whether submodules are flattened.
 
 ### Requirements: .require
 

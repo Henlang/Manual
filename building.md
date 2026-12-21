@@ -78,7 +78,9 @@ hen build --starter
   hover, go to definition and completion. Typing `x.` after an import
   lists the module's labels, each with an icon for its kind, its signature
   and its doc comment, by the names the import gives (`.unprefix`, renames,
-  lists). Hover and go to definition follow `x.Name` into the module's file.
+  lists); a `.dissolve` import shows the flattened submodule labels too and
+  hover and go to definition reach the declaring submodule's file. Hover and
+  go to definition follow `x.Name` into the module's file.
   Hovering a variable shows its type in declaration form (`s032 x`), with
   its doc comment; `var x = ...` shows the inferred type, a template's type
   parameter shows the instantiated type when known, and `$1`, `$2`, ... `$0`

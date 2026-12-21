@@ -104,20 +104,21 @@ sdl.init.Init();             # -- SDL_init / SDL_Init, both stripped
 sdl.render.RenderClear();    # -- SDL_render / SDL_RenderClear
 ```
 
-To strip the prefixes from the imported module only, and not from its
-submodules, use `.toplevel(...)`, with one prefix or a list:
+To strip the prefixes only up to a depth, use `.level(N, ...)`: depth 1
+is the imported module itself, depth 2 its direct submodules, and so on.
+The level counts the original module chain, before `.dissolve` runs.
 
 ```hen
-# import module "SDL" !(.unprefix = .toplevel("SDL_")) as sdl;
+# import module "SDL" !(.unprefix = .level(1, "SDL_")) as sdl;
 
 sdl.init.SDL_Init();         # -- top level stripped, submodules keep their names
-# import module "SDL" !(.unprefix = .toplevel({"SDL_", "IMG_"})) as sdl;
+# import module "SDL" !(.unprefix = .level(2, {"SDL_", "IMG_"})) as sdl;
 ```
 
-| Written | Top-level module | Submodules reached through it |
-|---------|------------------|-------------------------------|
-| `.unprefix = "P_"` or `{"P_", "Q_"}` | strips the prefixes | strips the same prefixes, at every depth |
-| `.unprefix = .toplevel("P_")` or `.toplevel({"P_", "Q_"})` | strips the prefixes | no unprefix from this import |
+| Written | Effect |
+|---------|--------|
+| `.unprefix = "P_"` or `{"P_", "Q_"}` | strips the prefixes at every depth |
+| `.unprefix = .level(N, "P_")` or `.level(N, {"P_", "Q_"})` | strips the prefixes at depths 1..N |
 
 The importing context governs the chain: a module reached through another
 module uses the list of the outermost import, not its own import-line
@@ -159,6 +160,43 @@ that has a prefix cannot be reached through the unprefixing import
   import without `.unprefix` reaches both.
 - **Enum items keep their names.** They are reached through their type,
   not the import: `events.EventType.SDL_EVENT_QUIT`.
+
+## Dissolving submodules
+
+An umbrella module such as SDL's only re-exports its submodules. The
+context `!(.dissolve)` flattens them into the imported module: their
+exported labels become labels of the imported module and the submodule
+aliases go away.
+
+```hen
+# import module "SDL" !(.unprefix="SDL_", .dissolve=1) as sdl;
+
+main {
+    if not sdl.Init(sdl.INIT_VIDEO) {
+        ...
+    }
+}
+```
+
+- `.dissolve` (bare) dissolves every level in the chain.
+- `.dissolve = N` or `.dissolve = .level(N)` dissolves N submodule layers.
+  With 1 the direct submodules are dissolved and their labels become labels
+  of the imported module; module namespaces those submodules export are
+  hoisted one level and are not dissolved further. With 2 those are
+  dissolved too. Only exported labels are hoisted; private imports stay
+  private.
+- Dissolve runs last, after `.unprefix` at its level on the original
+  chain. So `.unprefix = .level(1, "P_")` with `.dissolve = 1` does not
+  strip labels that were at depth 2; `.unprefix = "P_"` (every depth) does.
+  A label hoisted from a submodule keeps the prefix context of its original
+  depth.
+- A dissolved module alias is gone (`sdl.init` is not a label). Deeper
+  module namespaces stay reachable until dissolved.
+- Names left ambiguous after unprefixing and dissolving (two hoisted labels
+  with the same final name, or one clashing with the imported module's own
+  label) are compile errors naming both sources.
+- An import list selects labels of the flattened exports by their full
+  names; an item renamed with `as` keeps the given name.
 
 ## One module, one file
 
