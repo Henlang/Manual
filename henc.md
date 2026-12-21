@@ -40,7 +40,7 @@ A program has a `proc main as () s032`, or
 | `--emit-lib[=static\|shared]` | a [library](libraries.md#building-a-library) |
 | `--emit-henc[=<file>]` | the [compiled module interface](libraries.md#the-compiled-module-interface-henc) |
 | `--emit-c[=<file>]` | a [C header](foreign.md#a-c-header) of the exports |
-| `--list-exports` | what the module exports, one label a line: kind, name, signature and doc comment, separated by tabs (for editors) |
+| `--list-exports` | what the module exports, one label a line: kind, name, signature and doc comment, separated by tabs (for editors); a module's line has the import's doc and then the module's own (`# -- !^`) |
 | `--lib=<names>` | link libraries by name, comma-separated |
 | `--linker=<options>` | options for the linker |
 | `--time-report` | the time each phase took |

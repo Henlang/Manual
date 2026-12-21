@@ -47,26 +47,30 @@ line_comment = comment_mark
 comment      = ml_comment / line_comment;
 
 # ---- doc comments (kept) -----------------------------------------------------------
-# A doc comment documents the item after it (`!`) or before it (`!<`). It is
-# an item of its own here; AstGen attaches it.
+# A doc comment documents the item after it (`!`), the item before it (`!<`)
+# or the module it is in (`!^`). It is an item of its own here; AstGen
+# attaches it.
 #
-#   # -- ! text             # -- !< text
-#   # -- ! [[ ... # -- ]]   # -- !< [[ ... # -- ]]   (the closer may repeat the marker)
+#   # -- ! text             # -- !< text             # -- !^ text
+#   # -- ! [[ ... # -- ]]   # -- !< [[ ... # -- ]]   # -- !^ [[ ... # -- ]]
+#   (the closer may repeat the marker)
 #
 # doc_body runs to the closer and includes it; the converter drops the closer.
 # A plain block comment inside a doc block nests, as it does anywhere.
 doc_text  = rest_of_line;
-doc_close = comment_mark ("!<" spc* / "!" spc*)? "]]";
+doc_close = comment_mark ("!<" spc* / "!^" spc* / "!" spc*)? "]]";
 doc_body  = (ml_comment / char)*::until(doc_close);
 
 doc_block_prev := (comment_mark "!<" spc* "[[" doc_body) -> (doc_body);
 doc_block_next := (comment_mark "!" spc* "[[" doc_body) -> (doc_body);
+doc_block_mod  := (comment_mark "!^" spc* "[[" doc_body) -> (doc_body);
 doc_line_prev  := (comment_mark "!<" spc* doc_text eol) -> (doc_text);
 doc_line_next  := (comment_mark "!" spc* doc_text eol) -> (doc_text);
+doc_line_mod   := (comment_mark "!^" spc* doc_text eol) -> (doc_text);
 
 # An unclosed block is tried before the line forms, which would otherwise
 # read `# -- ! [[` as a one-line doc comment whose text is "[[".
-doc := doc_block_prev / doc_block_next / bad_doc_comment / doc_line_prev / doc_line_next;
+doc := doc_block_prev / doc_block_mod / doc_block_next / bad_doc_comment / doc_line_prev / doc_line_mod / doc_line_next;
 
 # ---- malformed input, kept so the converter can report it ------------------------------
 # APM's error() carries no position, and one raised in the inbetween is dropped
@@ -75,7 +79,7 @@ doc := doc_block_prev / doc_block_next / bad_doc_comment / doc_line_prev / doc_l
 
 # A multiline comment or doc comment with no closer runs to the end of the file.
 bad_ml_comment  := comment_mark "[[" char*;
-bad_doc_comment := comment_mark "!" "<"? spc* "[[" char*;
+bad_doc_comment := comment_mark "!" ("<" / "^")? spc* "[[" char*;
 
 # ==== names =====================================================================
 # A name is a letter or `_`, then letters, digits and `_`. A keyword is not a

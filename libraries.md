@@ -35,6 +35,8 @@ names it). It is Hen source, made from the module's own text:
 - the exported types, constants and templates as written, with the private
   types and procedures they use;
 - each exported label's doc comment (`# -- !`), so editors show it;
+- the module's own doc comment (`# -- !^`), so editors show it on the
+  module's name;
 - the `# export` list.
 
 A `.henc` belongs in the build folder, not beside the source. Never edit

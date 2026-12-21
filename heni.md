@@ -132,6 +132,13 @@ commands are made readable: `\param x` is `x:`, `\returns` is
 `\code` block is indented. Editors show them on hover and in completion.
 `--no-docs` leaves them out.
 
+A doc comment that documents the header itself becomes the module's own doc
+([`# -- !^`](comment.md#module-documentation)) at the top of the generated
+module: the one that says `\file` or `@file`, or else the first doc comment
+before the header's code when a blank line or `#include`, `#if`, `#ifndef`
+or `#pragma` follows it (so it belongs to no declaration). The `\file` line
+is left out; the rest is kept as written.
+
 ### C attributes
 
 What C says of a declaration with no meaning in Hen is kept as a
