@@ -447,7 +447,9 @@ typed_init := (array_type / generic / path) . "{" . init_elem (. "," . init_elem
 #   !(.from=items, .require=`n >= 0`)        after a parameter or a return type
 # `.not(.res, .ptr)`: attributes inside an attribute; `.callconv("C")`: a value
 attr_args := attr_item (. "," . attr_item)* (. ",")?;
-attr_call := "." member_name . "(" . (attr_args / expr) . ")";
+# .format("printf", 1, 2): a C marker's values (inside .C only)
+attr_vals := expr (. "," . expr)+;
+attr_call := "." member_name . "(" . (attr_args / attr_vals / expr) . ")";
 attr_item := attr_call / "." member_name (. "=" . expr)?;
 attr_list := "(" . attr_item (. "," . attr_item)* (. ",")? . ")";
 attrs     := "@" . attr_list;
