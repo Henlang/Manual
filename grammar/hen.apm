@@ -564,8 +564,9 @@ enum_item   := enum_eq / enum_or / expr;
 # `# .match (T, T) bool { ... }`: how two values of an enum of a struct type
 # are told apart. It comes before the items.
 enum_match  := kw_hash "." "match" . (attrs .)? proc_lit;
+# Doc comments may come before an item, after its comma, and before the `}`.
 enum_type   := kw_enum (. type_ref)? . "{" (. enum_match)?
-               . (enum_item (. "," . enum_item)* (. ",")? .)? "}";
+               . ((doc .)* enum_item (. "," . (doc .)* enum_item)* (. ",")? .)? (doc .)* "}";
 
 # @(.ro) ^[data], @(.untag) union { ... }: attributes on a type.
 attr_type := attrs . type_ref;
