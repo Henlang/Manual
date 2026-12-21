@@ -179,7 +179,7 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
 | `.require` | code string | A condition checked at each call: on a parameter, what the caller must give; on the result, what the procedure gives back. See [Requirements](#requirements-require). |
-| `.unprefix` | string, list of strings | On `# import module`: the labels are reached without these prefixes, `sdl.Init` for `SDL_Init`. See [Unprefixing names](module.md#unprefixing-names). |
+| `.unprefix` | string, list of strings, or `.toplevel(string or list)` | On `# import module`: the labels are reached without these prefixes, `sdl.Init` for `SDL_Init`. The prefixes go down the chain to submodules; `.toplevel(...)` limits them to the imported module itself. See [Unprefixing names](module.md#unprefixing-names). |
 
 An attribute is about **what the value is**, so it is the same on a local
 and on a parameter: `.ro`, `.share_rw`, `.rel_proc`. A context is about **how

@@ -86,6 +86,18 @@ hen build --starter
   a variable goes to its declaration, and hovering a type name shows the
   whole type declaration. Nothing is shown where there is nothing to say
   (keywords, literals, comments, strings).
+  Completion also knows where the cursor is: after `#` it suggests the
+  compiler instructions (and their words, such as `module`, `file`, `label`
+  after `# import `); inside `# import module "` it lists the modules the
+  compiler can see (next to the file as `./name`, and the
+  `hen.modulePaths` and bundled library modules) and inside `# import file "`
+  or `# embed "` the files under the folder; inside `# import module "x" {`
+  it lists the module's labels and inside `# export {` this file's top-level
+  declarations; and after `@(.` or `!(.` it offers the attributes for the
+  thing the list is on (or nothing when it cannot tell). Elsewhere it lists
+  the names in scope (locals, parameters, top-level declarations) with their
+  types, plus the keywords and built-in types. No list appears inside
+  comments or ordinary strings.
   It runs `henc`, which must be on `PATH` or beside it.
 - **Syntax highlighting**: the SyntaxHighlighters repository has a folder
   for each editor, VS Code first.

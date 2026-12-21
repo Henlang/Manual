@@ -94,11 +94,36 @@ tag is said twice. The context `!(.unprefix)` on an import takes it away:
 sdl.Init(sdl.INIT_VIDEO);    # -- SDL_Init(SDL_INIT_VIDEO)
 ```
 
-Its value is one prefix or a list of them:
+Its value is one prefix or a list of them. The prefixes go down the whole
+chain of modules the import reaches, submodules included:
 
 ```hen
-# import module "SDL_image" !(.unprefix={"IMG_", "SDL_"}) as img;
+# import module "SDL" !(.unprefix="SDL_") as sdl;
+
+sdl.init.Init();             # -- SDL_init / SDL_Init, both stripped
+sdl.render.RenderClear();    # -- SDL_render / SDL_RenderClear
 ```
+
+To strip the prefixes from the imported module only, and not from its
+submodules, use `.toplevel(...)`, with one prefix or a list:
+
+```hen
+# import module "SDL" !(.unprefix = .toplevel("SDL_")) as sdl;
+
+sdl.init.SDL_Init();         # -- top level stripped, submodules keep their names
+# import module "SDL" !(.unprefix = .toplevel({"SDL_", "IMG_"})) as sdl;
+```
+
+| Written | Top-level module | Submodules reached through it |
+|---------|------------------|-------------------------------|
+| `.unprefix = "P_"` or `{"P_", "Q_"}` | strips the prefixes | strips the same prefixes, at every depth |
+| `.unprefix = .toplevel("P_")` or `.toplevel({"P_", "Q_"})` | strips the prefixes | no unprefix from this import |
+
+The importing context governs the chain: a module reached through another
+module uses the list of the outermost import, not its own import-line
+context. Its own context applies when it is imported directly. A full name
+that has a prefix cannot be reached through the unprefixing import
+(`sdl.init.SDL_Init` is an error when the chain still strips `SDL_`).
 
 - **Front only, case-sensitive.** A name that starts with a prefix loses it.
   With a list, the first prefix in the list that the name starts with is
