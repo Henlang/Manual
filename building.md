@@ -79,6 +79,13 @@ hen build --starter
   lists the module's labels, each with an icon for its kind, its signature
   and its doc comment, by the names the import gives (`.unprefix`, renames,
   lists). Hover and go to definition follow `x.Name` into the module's file.
+  Hovering a variable shows its type in declaration form (`s032 x`), with
+  its doc comment; `var x = ...` shows the inferred type, a template's type
+  parameter shows the instantiated type when known, and `$1`, `$2`, ... `$0`
+  and `$-1` take the types from the procedure signature. Go to definition on
+  a variable goes to its declaration, and hovering a type name shows the
+  whole type declaration. Nothing is shown where there is nothing to say
+  (keywords, literals, comments, strings).
   It runs `henc`, which must be on `PATH` or beside it.
 - **Syntax highlighting**: the SyntaxHighlighters repository has a folder
   for each editor, VS Code first.
