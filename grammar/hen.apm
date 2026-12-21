@@ -554,8 +554,10 @@ member      := type_ref (. bind (. "," . bind)*)?;
 ci_inherit  := kw_hash kw_ci_inherit . type_ref;
 member_item := doc / (ci_inherit / bf_block / member) (. semi)? / semi;
 members     := "{" . (member_item .)* "}";
-struct_type := kw_struct . members;
-union_type  := kw_union . members;
+# struct {?}: opaque, known only through a pointer (a C type declared, never defined).
+opaque_body := "{" . "?" . "}";
+struct_type := kw_struct . (opaque_body / members);
+union_type  := kw_union . (opaque_body / members);
 
 # RED = 0,  BLUE,  8,  PURPLE or 3,  GREY or
 enum_eq     := name . "=" . expr;
@@ -712,7 +714,8 @@ ci_import     := kw_hash kw_ci_import . (import_module / import_file / import_la
 #   # export foo as hen_foo;   # export { foo; Color; };
 # q.i, B.malloc: a label of a named import, exported under its own name.
 export_member := name ("." name)+;
-export_item   := type_ref . name / (export_member / name) (. kw_as . (string / name))?;
+# Color !(.make(.opaque)): exported as a type known only through a pointer.
+export_item   := type_ref . name / (export_member / name) (. kw_as . (string / name))? (. context)?;
 export_items  := "{" . (export_item (. ";")? .)* "}";
 ci_export     := kw_hash kw_ci_export . (export_items / export_item);
 
