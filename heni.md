@@ -44,6 +44,11 @@ var LIMIT as 7;
 # export { P; add; LIMIT; };
 ```
 
+C names carry their library's tag (`SDL_`, `IMG_`). To leave it out in
+Hen, import with [`!(.unprefix)`](module.md#unprefixing-names):
+`# import module "SDL_init" !(.unprefix="SDL_") as sdl;` makes `SDL_Init`
+`sdl.Init`.
+
 ## One module per header
 
 Each header of the library becomes a module of its own, holding everything

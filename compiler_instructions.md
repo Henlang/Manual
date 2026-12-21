@@ -85,6 +85,7 @@ without a local name. See [Modules](module.md).
 # import module "math" as math;                        # -- all of it, as math
 # import module "math" { sin; tan; cos as cosine; };   # -- three labels
 # import module "io" { read; } as io;                  # -- one label, as io.read
+# import module "SDL_init" !(.unprefix="SDL_") as sdl;  # -- SDL_Init as sdl.Init
 ```
 
 ### import file

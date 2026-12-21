@@ -65,6 +65,67 @@ Without a local name, the chosen labels join your own code's names, and
 the [clash rule](#without-a-name) applies to them. Choosing only what you
 use keeps clashes few.
 
+One module can be imported more than once, each import with its own
+local name and its own list. Every import reaches the same labels:
+
+```hen
+# import module "math" { sin; cos; } as trig;
+# import module "math" { abs; } as calc;
+```
+
+## Unprefixing names
+
+C libraries put a tag in front of every name, and [heni](heni.md) keeps
+the names as they are: `SDL_Init`, `SDL_INIT_VIDEO`. Behind a local name the
+tag is said twice. The context `!(.unprefix)` on an import takes it away:
+
+```hen
+# import module "SDL_init" !(.unprefix="SDL_") as sdl;
+
+sdl.Init(sdl.INIT_VIDEO);    # -- SDL_Init(SDL_INIT_VIDEO)
+```
+
+Its value is one prefix or a list of them:
+
+```hen
+# import module "SDL_image" !(.unprefix={"IMG_", "SDL_"}) as img;
+```
+
+- **Front only, case-sensitive.** A name that starts with a prefix loses it.
+  With a list, the first prefix in the list that the name starts with is
+  taken away, once. A name that starts with none of them, or is only a
+  prefix, keeps its name.
+- **Only in the source.** The labels do not change: their symbols, the
+  module, and every other import of it stay as they are. The import only
+  gives them other names in this file.
+- **The full name is not reachable through that import.** `sdl.SDL_Init` is
+  a compile error that names `sdl.Init`. To have both, import the module
+  again without `.unprefix`:
+
+  ```hen
+  # import module "SDL_init" !(.unprefix="SDL_") as sdl;
+  # import module "SDL_init" as SDL;          # -- sdl.Init and SDL.SDL_Init are one label
+  ```
+
+- **A list names labels in full.** Each one is then known by its stripped
+  name, unless `as` in the list renames it:
+
+  ```hen
+  # import module "SDL_init" !(.unprefix="SDL_") { SDL_Init; SDL_Quit as stop; } as sdl;
+
+  sdl.Init(0);
+  sdl.stop();
+  ```
+
+- **Clashes.** Behind a local name, the names cannot clash with yours.
+  Without one, the stripped names join your code's names and the
+  [clash rule](#without-a-name) applies. Two labels of the module that
+  strip to the same name (`SDL_Rect` and `Rect`) cannot be told apart
+  through the import: using that name is a compile error, and another
+  import without `.unprefix` reaches both.
+- **Enum items keep their names.** They are reached through their type,
+  not the import: `events.EventType.SDL_EVENT_QUIT`.
+
 ## One module, one file
 
 A module is one file. Its name is its path from the project's root, with

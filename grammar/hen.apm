@@ -698,9 +698,10 @@ continue_stmt := kw_continue (. name)?;
 kw_hash = "#" spc*;
 
 #   # import module "math" { sin; cos as cosine; } as m;
+#   # import module "SDL_init" !(.unprefix="SDL_") as sdl;   (context: .unprefix)
 import_name   := name (. kw_as . name)?;
 import_names  := "{" . (import_name (. ";")? .)* "}";
-import_module := kw_ci_module . string (. import_names)? (. kw_as . name)?;
+import_module := kw_ci_module . string (. context)? (. import_names)? (. kw_as . name)?;
 import_file   := kw_ci_file . string;
 #   # import label "cos" from "libm": proc cos as (r064 x) r064;
 import_from   := kw_ci_from . string;
