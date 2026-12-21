@@ -454,7 +454,7 @@ attr_args := attr_item (. "," . attr_item)* (. ",")?;
 # .format("printf", 1, 2): a C marker's values (inside .C only)
 attr_vals := expr (. "," . expr)+;
 attr_call := "." member_name . "(" . (attr_args / attr_vals / expr) . ")";
-attr_item := attr_call / "." member_name (. "=" . expr)?;
+attr_item := attr_call / "." member_name (. "=" . (attr_call / expr))?;
 attr_list := "(" . attr_item (. "," . attr_item)* (. ",")? . ")";
 attrs     := "@" . attr_list;
 context   := "!" . attr_list;
