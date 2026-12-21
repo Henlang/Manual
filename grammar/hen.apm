@@ -705,7 +705,8 @@ kw_hash = "#" spc*;
 #   # import module "math" { sin; cos as cosine; } as m;
 #   # import module "SDL_init" !(.unprefix="SDL_") as sdl;   (context: .unprefix)
 import_name   := name (. kw_as . name)?;
-import_names  := "{" . (import_name (. ";")? .)* "}";
+# items end with ; or , (Phase 16: { g, h } as the user writes it)
+import_names  := "{" . (import_name (. (";" / ","))? .)* "}";
 import_module := kw_ci_module . string (. context)? (. import_names)? (. kw_as . name)?;
 import_file   := kw_ci_file . string;
 #   # import label "cos" from "libm": proc cos as (r064 x) r064;
@@ -718,7 +719,7 @@ ci_import     := kw_hash kw_ci_import . (import_module / import_file / import_la
 export_member := name ("." name)+;
 # Color !(.make(.opaque)): exported as a type known only through a pointer.
 export_item   := type_ref . name / (export_member / name) (. kw_as . (string / name))? (. context)?;
-export_items  := "{" . (export_item (. ";")? .)* "}";
+export_items  := "{" . (export_item (. (";" / ","))? .)* "}";
 ci_export     := kw_hash kw_ci_export . (export_items / export_item);
 
 ci_line       := kw_hash kw_ci_line . kw_ci_set . expr;

@@ -67,6 +67,41 @@ never become modules: their typedefs are written as Hen types
 | `--module-header=<header>` | make this header a module |
 | `--skip-header=<header>` | never make this header a module |
 
+### Umbrella headers
+
+A header with nothing of its own that includes other headers, such as
+`SDL3/SDL.h` or `vulkan/vulkan.h`, becomes a module that imports those
+modules and exports them, by name: each `#include` becomes a
+[`# import module`](module.md#with-a-local-name). Its modules are reached
+through it, at any depth:
+
+```hen
+# -- SDL.hen, written by heni
+# import module "SDL_render.hen" as SDL_render;
+# import module "SDL_video.hen" as SDL_video;
+# export { SDL_render; SDL_video; };
+```
+
+```hen
+# import module "SDL" as sdl;
+sdl.SDL_render.SDL_RenderClear(renderer);
+```
+
+An include guard (`#define VULKAN_H_ 1`) is not part of the API, so it
+does not count. `--no-umbrella` turns umbrellas off: such a header then
+makes no module.
+
+### Several entries
+
+The entries of one run are read in order, each after the ones before it.
+A later entry therefore uses an earlier one's declarations instead of its
+own: given `vulkan/vulkan.h` before `SDL3/SDL_vulkan.h`, SDL's Vulkan
+functions take Vulkan's own handle types.
+
+```text
+heni -I <sdl>/include -I <vulkan>/Include vulkan/vulkan.h SDL3/SDL.h SDL3/SDL_vulkan.h
+```
+
 ## What is generated
 
 Every module is plain Hen: [`# import label`](compiler_instructions.md#import-label)
@@ -81,6 +116,47 @@ a [`# export`](module.md#exporting-labels) list.
 | a typedef | a type alias; one with its record's name is that type |
 | a function pointer | `@(.callconv("C")) proc<(...) R>` |
 | `#define N 7`, `#define S "x"` | `var N as 7;`, `[data] S as "x";` |
+| a struct declared and never defined | `type T as struct {?};`, an [opaque type](struct.md#opaque-types) |
+| a doc comment (`/** */`, `///`, `/*!`, `//!<`, ...) | [`# -- !` lines](comment.md), Doxygen commands made readable |
+| an attribute (`__attribute__`, `[[...]]`, `__declspec`) | a [C marker](attribute.md#c-markers) |
+
+A macro that expands only to attributes or keywords (`SDL_INLINE`,
+`SDL_NODISCARD`) is not a value, so it is not written.
+
+### Doc comments
+
+A C doc comment is kept: on a function, a type, a field, an enum item or
+a `#define`, before it or after it on its line (`/**<`, `///<`). Doxygen
+commands are made readable: `\param x` is `x:`, `\returns` is
+`Returns:`, `\sa` is `See also:`, `\since` is `Since:`, and a
+`\code` block is indented. Editors show them on hover and in completion.
+`--no-docs` leaves them out.
+
+### C attributes
+
+What C says of a declaration with no meaning in Hen is kept as a
+[C marker](attribute.md#c-markers):
+
+```hen
+# import label "SDL_malloc": proc SDL_malloc as @(.callconv("C"), .C(.malloc)) (u064 size) Raw<^void>;
+# import label "SDL_Log": proc SDL_Log as @(.callconv("C"), .C(.format("printf", 1, 2))) (@(.ro) Raw<^[data]> fmt, Raw<Varg>);
+```
+
+`noreturn` becomes [`.noreturn`](attribute.md), and a calling convention
+`.callconv`. `fallthrough` belongs to a statement and is dropped.
+
+### The target
+
+C is read for one target: the machine heni runs on, or `--target`. A
+header says different things on different targets, so every module
+records the target and the defines it was read with:
+
+```hen
+# meta heni target "x86_64-w64-windows-gnu" define "LIB_FEATURE=1";
+```
+
+henc refuses a module read for another target than the one it builds for,
+and says to run heni again with `--target`.
 
 The types follow [Types that match](foreign.md#types-that-match):
 
@@ -150,6 +226,8 @@ heni [options] [file.henimport] <entry.h|entry.c>...
 | `--target=<triple>` | target triple for C types and layouts |
 | `--library=<name>` | a C library the generated modules link with |
 | `--context=<file>` | a [`.hencontext`](#hencontext-files) file |
+| `--no-docs` | leave C doc comments out |
+| `--no-umbrella` | no [umbrella](#umbrella-headers) modules |
 | `--per-header`, `--no-per-header`, `--module-header`, `--skip-header` | see [One module per header](#one-module-per-header) |
 | `--c-wrappers`, `--brute`, `--cc` | see [C wrappers](#c-wrappers) |
 | `--check` | exit 1 if a generated file is out of date; write nothing |
@@ -177,7 +255,8 @@ brute       = false
 
 The keys are the long option names: `entry`, `include-dir`, `define`,
 `undef`, `clang-arg`, `target`, `library`, `context`, `output`,
-`per-header`, `module-header`, `skip-header`, `c-wrappers`, `brute`, `cc`.
+`per-header`, `module-header`, `skip-header`, `c-wrappers`, `brute`, `cc`,
+`no-docs`, `no-umbrella`.
 `import = other.henimport` reads another option file. Options on the
 command line come after the file: a single value replaces it, a list adds
 to it.

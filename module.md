@@ -226,6 +226,47 @@ an exported procedure's signature is exported with it. `as` gives the label
 another name; [`as "name"`](foreign.md#the-name-c-sees) gives the exact name
 C sees.
 
+## Modules inside modules
+
+A module can export a module it imports **with a name**, and a label of
+one. An exported module is a namespace inside the one that exports it:
+everything it exports is reached through it, at any depth: procedures,
+variables, constants, types, enum items, and the modules it exports in
+turn.
+
+```hen
+# -- A.hen
+# import module "B" as B;
+# import module "C" { g, h };
+# import module "D" { i } as q;
+# import module "E";
+# export { B, g, h, q.i, };
+# export { q, B.malloc, B.free };
+```
+
+```hen
+# import module "A" as A;
+A.B.malloc();  A.g();  A.h = 5;  A.i = 7;
+A.q.i = 7;     A.malloc();  A.free();
+```
+
+`q.i` exports the label `i` of the module named `q`, under its own name; a
+variable exported so is that variable, not a copy. **No name, no export:**
+a module imported without a name (`E` above) cannot be exported, nor a
+label that came in through it; import it with a name and export
+`Name.label`. A name that is not declared in the module cannot be
+exported either.
+
+A type can be exported as [opaque](struct.md#opaque-types):
+
+```hen
+type Color as struct { u008 r, g, b, a; };
+# export { Color !(.make(.opaque)); };
+```
+
+Inside its module `Color` is whole; outside, it is known only through a
+pointer.
+
 :::{seealso}
 - [Libraries](libraries.md): a module built once, and used by Hen or C.
 - [High-Level Types](high_level_types.md) for what to export.

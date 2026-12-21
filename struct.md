@@ -154,6 +154,34 @@ p.x = 10;
 Pos q = {5};    # -- too few values: y is 0
 ```
 
+## Opaque types
+
+`{?}` in place of the members declares a struct (or union) whose members
+are not known here: an **opaque** type, as a C struct that is declared
+and never defined. It is used only through a pointer.
+
+```hen
+type Window as struct {?};
+proc open_window as () Raw<^Window>;          # -- fine: a pointer to one
+Raw<^Window> w = open_window();
+```
+
+Outside the module that knows its members, an opaque type cannot be:
+
+| Use | Example |
+|-----|---------|
+| a variable | `Window w;` |
+| a member | `type T as struct { Window w; };` |
+| a parameter or a result | `proc f as (Window w)`, `proc g as () Window` |
+| followed through a pointer | `w^`, `w^.width` |
+| measured | `sizeof(Window)`, `alignof(Window)` |
+
+A type whose members a module knows can still be opaque to everyone
+else: export it with
+[`!(.make(.opaque))`](module.md#modules-inside-modules). In a
+[.henc](libraries.md) it is written `struct {?}`.
+[heni](heni.md) writes `{?}` for a C struct declared and never defined.
+
 ## Structs inside structs
 
 A struct can hold another struct as a member. Its members are reached

@@ -135,6 +135,32 @@ Each attribute is explained on the page for its topic.
 | `.procptr` | boolean, code string | Procedure pointers only; with a code string, procedure pointers of that signature. |
 | `.raw` | boolean | Only types explicitly written `Raw<T>`. |
 
+### C markers
+
+`.C(...)` holds what C says of a declaration that has no meaning in Hen:
+markers, kept so a binding reads as its C header does, and shown by
+editors. [heni](heni.md#c-attributes) writes them from C's attributes.
+The known markers' shapes are checked; anything else goes in `.custom`.
+
+```hen
+@(.C(.inline, .nodiscard)) proc area as (sint w, sint h) sint { return w * h; }
+# import label "SDL_malloc": proc SDL_malloc as @(.callconv("C"), .C(.malloc)) (u064 size) Raw<^void>;
+```
+
+| Marker | C |
+|--------|---|
+| `.inline` | `inline`, `__inline__`, `__forceinline`, `always_inline` |
+| `.nodiscard` | `[[nodiscard]]`, `warn_unused_result` |
+| `.deprecated`, `.deprecated("why")` | `[[deprecated]]`, `deprecated` |
+| `.malloc` | `malloc` |
+| `.alloc_size(n)`, `.alloc_size(n, m)` | `alloc_size` |
+| `.format("printf", i, j)` | `format(printf, i, j)`: parameter `i` is the format, its values start at `j` (0 for a `va_list`) |
+| `.dllimport`, `.dllexport` | `__declspec(dllimport)`, `__declspec(dllexport)` |
+| `.custom("text")` | anything else, as C writes it |
+
+`noreturn` is Hen's own [`.noreturn`](#procedures), and a calling
+convention [`.callconv`](#procedures). A marker with any other name, or
+with values of the wrong kind, is a compile error.
 
 ## Context
 
