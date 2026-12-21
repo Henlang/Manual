@@ -75,8 +75,11 @@ hen build --starter
 ## Editors
 
 - **hls**, the Hen language server, speaks LSP: problems as you type,
-  hover, go to definition and completion. It runs `henc`, which must be on
-  `PATH` or beside it.
+  hover, go to definition and completion. Typing `x.` after an import
+  lists the module's labels, each with an icon for its kind, its signature
+  and its doc comment, by the names the import gives (`.unprefix`, renames,
+  lists). Hover and go to definition follow `x.Name` into the module's file.
+  It runs `henc`, which must be on `PATH` or beside it.
 - **Syntax highlighting**: the SyntaxHighlighters repository has a folder
   for each editor, VS Code first.
 
