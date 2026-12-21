@@ -56,6 +56,20 @@ sint n = cast(c);     # -- the base type's number
 Color d = cast(n);    # -- back to the enum
 ```
 
+## Comparing
+
+Two values of the same enum compare with `==` and `!=`, and with `<`, `>`,
+`<=` and `>=` in the order of their base type's numbers. An enum compared
+with an integer is a compile error unless the integer is a cast, or a
+literal the enum lists (see [Enumerating literals](#enumerating-literals)):
+
+```hen
+Color c = RED;
+bool same = c == Color.GREEN;           # -- ok: both Color
+bool zero = c == 0;                     # -- compile error: cast it
+bool also = cast<sint>(c) == 0;         # -- ok
+```
+
 ## Enumerating literals
 
 An enum can list plain values instead of labels.
