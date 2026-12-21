@@ -51,6 +51,15 @@ real b = cosine(x);    # -- cos, under the name given with as
 Inside the list, `as` renames a label, as `# export` does. Naming a
 label the module does not export is a compile error.
 
+Items are separated by `;` or `,`, and one may follow the last item. A
+label renamed with `as` must end with `;`, so the rename stands out; the
+same holds in a `# export` list:
+
+```hen
+# import module "math" { sin, tan, cos as cosine; };
+# export { area, perimeter as edge; };
+```
+
 The chosen labels can still be put under a local name, with `as` after the
 list:
 
