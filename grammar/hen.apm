@@ -710,7 +710,9 @@ import_label  := kw_ci_label . string (. import_from)? . ":" . (proc_decl / var_
 ci_import     := kw_hash kw_ci_import . (import_module / import_file / import_label);
 
 #   # export foo as hen_foo;   # export { foo; Color; };
-export_item   := type_ref . name / name (. kw_as . (string / name))?;
+# q.i, B.malloc: a label of a named import, exported under its own name.
+export_member := name ("." name)+;
+export_item   := type_ref . name / (export_member / name) (. kw_as . (string / name))?;
 export_items  := "{" . (export_item (. ";")? .)* "}";
 ci_export     := kw_hash kw_ci_export . (export_items / export_item);
 
