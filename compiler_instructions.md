@@ -357,8 +357,8 @@ with no file, line or `note:` in front.
 
 ## error
 
-Stops compilation and reports a message, as an error with its file,
-line and column.
+Prints its message, as an error with its file, line and column, then
+stops compilation there: nothing after it is compiled.
 
 ```hen
 # error "unable to define z";
