@@ -346,7 +346,8 @@ up to the platform. See [Interrupts](memory_safety.md#interrupts).
 
 ## print
 
-Prints a message while compiling.
+Prints a message while compiling: the message alone, on its own line,
+with no file, line or `note:` in front.
 
 ```hen
 # run if foo() {
@@ -356,7 +357,8 @@ Prints a message while compiling.
 
 ## error
 
-Stops compilation and reports a message.
+Stops compilation and reports a message, as an error with its file,
+line and column.
 
 ```hen
 # error "unable to define z";
