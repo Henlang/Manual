@@ -158,8 +158,19 @@ that has a prefix cannot be reached through the unprefixing import
   strip to the same name (`SDL_Rect` and `Rect`) cannot be told apart
   through the import: using that name is a compile error, and another
   import without `.unprefix` reaches both.
-- **Enum items keep their names.** They are reached through their type,
-  not the import: `events.EventType.SDL_EVENT_QUIT`.
+- **Enum items lose the prefixes too.** An enum's labels are named
+  through the imports of the file that reach its module, as the module's
+  own labels are, with the type or alone where the type is known:
+
+  ```hen
+  # import module "SDL" !(.unprefix="SDL_", .dissolve=1) as sdl;
+
+  sdl.LogPriority p = LOG_PRIORITY_INFO;             # -- SDL_LOG_PRIORITY_INFO
+  sdl.SetLogPriorities(sdl.LogPriority.LOG_PRIORITY_WARN);
+  ```
+
+  The full name is an error when every such import strips it; an import
+  without `.unprefix` makes it reachable. Literal items stay as written.
 
 ## Dissolving submodules
 

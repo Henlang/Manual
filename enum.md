@@ -44,6 +44,18 @@ Feeling f = Feeling.BLUE;
 Two enums can use the same labels, as `Color` and `Feeling` do. The type on
 the left decides which one is meant.
 
+A label alone works wherever the type is known: a declaration, an
+assignment, a call argument, a `return`, a comparison and a `when`:
+
+```hen
+bool warm = c == RED;       # -- c is a Color: Color.RED
+paint(GREEN);               # -- proc paint as (Color c)
+```
+
+An enum from a module imported with
+[`.unprefix`](module.md#unprefixing-names) has its labels named without the
+prefixes.
+
 ## Casting to the base type
 
 An enum is its base type. A cast converts an enum value to its base type,
