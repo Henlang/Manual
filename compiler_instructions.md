@@ -367,6 +367,11 @@ Put `# error` inside a compile-time [`# run`](#run) `if` to reject a
 configuration you do not support, with a clear message, at build time.
 :::
 
+`# error` is checked while compiling, wherever the compiler reaches it. An
+ordinary `if` around it does not stop it: it runs only when the program
+runs, so the build fails every time. To fail while the program runs,
+report the problem and return.
+
 ## unused
 
 Says a parameter or a local variable is left unused on purpose. Without
