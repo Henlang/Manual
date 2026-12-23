@@ -86,7 +86,9 @@ hen build --starter
   parameter shows the instantiated type when known, and `$1`, `$2`, ... `$0`
   and `$-1` take the types from the procedure signature. Go to definition on
   a variable goes to its declaration, and hovering a type name shows the
-  whole type declaration. Nothing is shown where there is nothing to say
+  whole type declaration. Hovering a member (`a.b`, `.b = v`) shows its type,
+  the type it belongs to and its doc comment; a procedure or a macro shows its
+  signature. Nothing is shown where there is nothing to say
   (keywords, literals, comments, strings).
   Completion also knows where the cursor is: after `#` it suggests the
   compiler instructions (and their words, such as `module`, `file`, `label`

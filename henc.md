@@ -41,7 +41,7 @@ A program has a `proc main as () s032`, or
 | `--emit-henc[=<file>]` | the [compiled module interface](libraries.md#the-compiled-module-interface-henc) |
 | `--emit-c[=<file>]` | a [C header](foreign.md#a-c-header) of the exports |
 | `--list-exports` | what the module exports, one label a line: kind, name, signature and doc comment, separated by tabs (for editors); a module's line has the import's doc and then the module's own (`# -- !^`) |
-| `--type-at=<line>:<col>` | the resolved type(s) of the variable declared at that 1-based position, one per line (for editors) |
+| `--type-at=<line>:<col>` | the resolved type(s) of the variable declared at that 1-based position, one per line; on a member's name (`a.b`, `.b = v`) its type, declaration, record and doc, separated by tabs (for editors) |
 | `--list-modules` | the modules an import may write, one per line: the text, its kind (`local`, `path` or `std`) and where it came from, separated by tabs (for editors); uses the same `--module-path` and library folders as a build and does not parse the file |
 | `--list-files` | relative paths of the files under the given file's folder, one per line (for editors) |
 | `--lib=<names>` | link libraries by name, comma-separated |
