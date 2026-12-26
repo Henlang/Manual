@@ -125,7 +125,9 @@ last byte is `\0`, wherever they are written, and `ptrof` keeps it. A
 
 On a C import, write it on each parameter that takes a C string, beside
 `Raw`. The compiler then checks every call: a pointer to data that is not
-`.nullterm` is a compile error, so C never reads on past the end.
+`.nullterm` is a compile error, so C never reads on past the end. For text
+you know ends in a `0`, say so with
+[`@(.trust) cast`](cast.md#memory-the-compiler-knows-nothing-about-trust).
 
 ```hen
 # import label "puts": proc puts as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> text) s032;

@@ -33,7 +33,8 @@ A program has a `proc main as () s032`, or
 | `--narrow-check`, `--no-narrow-check` | narrowing-cast check (on in a debug build) |
 | `--no-assert` | leave every `assert` out |
 | `--test`, `--filter=<text>` | build the file's [tests](testing.md) and run them; only those whose names contain the text |
-| `--check` | check the file; print only problems |
+| `--check` | check the file and what it imports; print only problems |
+| `--check-syntax` | only parse the file; print only problems |
 | `--target=<triple>` | build for that [target](#targets) (default: the machine henc runs on) |
 | `--list-targets` | show the targets this henc can build for |
 | `--emit-obj` | an object file, not linked |

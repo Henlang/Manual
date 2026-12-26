@@ -211,6 +211,13 @@ A number or an `Anything` is an address with no length, so casting it to
 `Raw`, may be made from a number or an `Anything` for unknown-length
 memory, with the programmer owning the risk.
 
+It also vouches that text ends in a `0`, which a plain cast cannot
+([`.nullterm`](foreign.md#marking-a-terminated-string-nullterm)):
+
+```hen
+@(.ro, .nullterm) Raw<^[data]> name = @(.trust) cast(text);
+```
+
 ### Back from `Anything`
 
 A `^Anything` is cast back to the pointer it holds. The type is
