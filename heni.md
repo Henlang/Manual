@@ -172,7 +172,7 @@ The types follow [Types that match](foreign.md#types-that-match):
 | `int8_t` ... `int64_t`, `uint8_t` ... `uint64_t` | `s008` ... `s064`, `u008` ... `u064` |
 | `bool`, `float`, `double` | `bool`, `r032`, `r064` |
 | `T *`, `const T *` | `Raw<^T>`, `@(.ro) Raw<^T>` |
-| `char *`, `const char *` | `Raw<^[data]>`, `@(.ro) Raw<^[data]>`; a `const char *` parameter is `@(.ro, .nullterm)`, so a string passed to it [must end in 0](foreign.md#marking-a-terminated-string-nullterm) (`"text" 0`) |
+| `char *`, `const char *` | `Raw<^[data]>`, `@(.ro) Raw<^[data]>`; a `const char *` parameter or result is `@(.ro, .nullterm)`, so a string passed to it [must end in 0](foreign.md#marking-a-terminated-string-nullterm) (`"text" 0`) |
 | `void *` | `Raw<^void>` |
 | `T[n]` | `[n T]` |
 | `...` | `Raw<Varg>` |
@@ -312,6 +312,7 @@ Context attributes:
 |---|---|
 | `readonly`, `constant` | `.ro` on the type: `@(.ro) Raw<^T>` |
 | `nullterm` | `.nullterm` on a pointer/data type |
+| `no_nullterm` | a `const char *` that is not a C string: no `.nullterm` |
 | `resource` | resource layout: `Raw<%T>` / `Raw<%^T>` |
 | `release {p}` | resource plus `.rel_proc=p` on returns/variables |
 | `share {ro}`, `share {rw}` | `@(.share_ro)` / `@(.share_rw)` (implies resource) |
