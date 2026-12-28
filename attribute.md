@@ -217,7 +217,7 @@ memory, `.align` on a pointer to a packed member, `.share_rw` or `.share_ro` on 
 with everything filled in:
 
 ```hen
-@(.direct) ^[data] py = ptrof("Hello");
+^[data] py = @(.direct) ptrof("Hello");
 typeof(py);       # -- @(.ro) ^[5 data]: read-only and the length, filled in
 ```
 
