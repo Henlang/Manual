@@ -539,7 +539,10 @@ generic     := path . type_args;
 array_any   := "?";
 array_infer := "_";
 array_len   := array_any / array_infer / val;
-array_type  := "[" . array_len . type_ref . "]" / "[" . type_ref . "]";
+# `[10 ^sint]`, `[n ^sint]`: the ^ belongs to the type. One written against a
+# name, `[p^ sint]`, follows it: the length is what p points at.
+array_type  := "[" . int_lit . ptr_type . "]" / "[" . name spc+ ptr_type . "]"
+             / "[" . array_len . type_ref . "]" / "[" . type_ref . "]";
 ptr_type    := "^" . type_ref;
 res_type    := "%" . type_ref;
 err_type    := "&" . type_ref;

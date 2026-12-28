@@ -164,6 +164,20 @@ written; the compiler fills it in:
 ^sint w = @(.reduce) cast(q);                  # -- still read-only
 ```
 
+`.ro` is part of the type. A definition is filled in; a member, an
+element and a variable at the top of a module that is given its value
+later say it themselves, as a parameter does:
+
+```hen
+type Entry as struct { @(.ro) ^[? data] name; sint value; };
+Entry e = { @(.direct) ptrof("one"), 1 };    # -- without @(.ro): a compile error
+
+[2 @(.ro) ^[? data]] names = { @(.direct) ptrof("a"), @(.direct) ptrof("b") };
+```
+
+The address of a read-only pointer is `^@(.ro) ^T`: it does not go into a
+`^^T`, through which the data could be written.
+
 Writing through a read-only pointer is a compile error. When it is known
 only while running whether the pointer is read-only, as when one path
 points it into the binary and another at a variable, its hidden cell

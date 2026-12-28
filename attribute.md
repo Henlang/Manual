@@ -53,6 +53,7 @@ a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 |-----------|-------|---------|
 | `.rel_proc` | procedure | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
 | `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
+| `.rsrc` | `.share_rw` or `.share_ro` | The long form of the [shares](resources.md#sharing) below: `@(.rsrc(.share_rw)) %T x`. |
 | `.share_rw` | boolean | A [share](resources.md#sharing) that can read, write and replace the resource. Required on a parameter; optional on a local. Short for `.rsrc(.share_rw)`. |
 | `.share_ro` | boolean | A [share](resources.md#sharing) that can only read. Required on a parameter; optional on a local. Short for `.rsrc(.share_ro)`. |
 | `.share_rw_thread`, `.share_ro_thread` | boolean | A share handed to a [thread](procedure.md#threads). |
@@ -83,6 +84,7 @@ a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 | `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
 | `.thread` | boolean | Marks the procedure run inside a thread (the thread's entry point, like Java's `Runnable`); is its own seal and can reach only its parameters and `@(.atomic)` globals. See [Threads](procedure.md#threads). |
 | `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
+| `.abort` | boolean | The program's own [abort handler](error_handling.md#aborts): what runs when a check fails. |
 | `.callconv` | proc | Calling convention of a procedure or procedure type, called with the convention: `.callconv("hen")` (default) or `.callconv("C")`. See [Calling conventions](procedure.md#calling-conventions). |
 
 ### Types and layout
@@ -135,6 +137,7 @@ a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 | `.macro_obj` | boolean | Objects only: `# macro object` types. |
 | `.proc` | boolean, code string | Procedure values or non-pointer procedure types; with a code string, procedures of that signature. |
 | `.procptr` | boolean, code string | Procedure pointers only; with a code string, procedure pointers of that signature. |
+| `.cdstr` | boolean | [Code strings](literal.md#code-strings): the placeholder takes code. |
 | `.raw` | boolean | Only types explicitly written `Raw<T>`. |
 
 ### C markers
@@ -183,6 +186,7 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
 | `.require` | code string | A condition checked at each call: on a parameter, what the caller must give; on the result, what the procedure gives back. See [Requirements](#requirements-require). |
 | `.unprefix` | string, list of strings, or `.level(N, string or list)` | On `# import module`: the labels are reached without these prefixes, `sdl.Init` for `SDL_Init`. The prefixes go down the chain to submodules; `.level(N, ...)` limits them to depths 1..N. See [Unprefixing names](module.md#unprefixing-names). |
+| `.make` | `.opaque` | On a type in `# export`: the module's users know it [only through a pointer](module.md#modules-inside-modules). |
 | `.dissolve` | boolean, depth N, or `.level(N)` | On `# import module`: flatten submodules into the imported module; bare dissolves every level, `N` the first N submodule layers. Runs after `.unprefix`. See [Dissolving submodules](module.md#dissolving-submodules). |
 
 An attribute is about **what the value is**, so it is the same on a local
