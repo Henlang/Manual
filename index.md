@@ -122,6 +122,7 @@ high_level_types
 
 memory_safety
 resources
+threads
 allocator
 ```
 
@@ -146,6 +147,7 @@ module
 libraries
 foreign
 heni
+linker_script
 ```
 
 ```{toctree}

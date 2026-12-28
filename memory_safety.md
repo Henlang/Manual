@@ -19,7 +19,7 @@ The categories follow a
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void{_}` |
 | Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
-| Data race | two threads touching the same memory | Hen does not start threads; `@(.atomic)` globals are read and written atomically, a thread procedure reaches only its parameters and `@(.atomic)` globals, and other sharing is left to the program's design ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
+| Data race | two threads touching the same memory | data that two threads can reach must be read-only, `@(.atomic)`, guarded by a lock or lent to one of them, checked while compiling ([Threads and Locks](threads.md)); [interrupts](#interrupts) are covered too |
 
 ## What the compiler tracks
 
@@ -93,63 +93,106 @@ two instructions and run a handler. A write that takes several
 instructions, such as a 32-bit value on a 16-bit CPU, `count++`, or a
 struct update, can then be seen half done, or lost.
 
-A procedure that handles an interrupt is marked `@(.interrupt)`. It can
-only use resources given to it as shares. Code that touches one of those
-outside the handler must do it with interrupts off, between two
-instructions:
+A procedure that handles an interrupt is marked `@(.interrupt)`. The
+processor calls it, so it has no parameters and gives nothing back, and
+the program cannot call it. It shares with the program through module
+variables. Outside the handler they are used with interrupts off, between
+two instructions:
 
 ```hen
-proc on_tick as @(.interrupt) (@(.share_rw) %Counter c) { c^.n++; }
+u032 presses;
+u032 since;
 
-# interrupt off begin;
-total = counter^.n;            # -- the handler cannot run in between
-counter^.n = 0;
-# interrupt off end;
+proc on_button as @(.interrupt) () { presses++; since = 0; }
 
-counter^.n = 0;                # -- compile error: shared with on_tick, outside a block
+proc take as () u032 {
+    # interrupt off begin;
+    u032 n = presses;          # -- the handler cannot run in between
+    presses = 0;
+    # interrupt off end;
+    return n;
+}
+
+proc peek as () u032 { return presses; }    # -- compile error: shared with on_button, outside a block
 ```
 
+The rules, all checked while compiling:
+
 - Every `begin` has its `end` on every path out: a `return`, an error, a
-  `break`. A path that leaves without it is a compile error.
+  `break`. A path that leaves without it is a compile error, and so is an
+  `end` without its `begin`.
+- A block cannot hold a loop that never ends, or a `yield`.
+- `henc` warns about a loop or a call to foreign code in a block, since
+  interrupts wait for it, about a block with nothing in it to guard, and
+  about a block in a handler.
 - `end` puts back the state from before `begin`, so a block inside
   another, or in a procedure called from one, does not turn interrupts
-  on too early.
-- The platform says how interrupts are turned off; Hen only marks where.
+  on too early. There is no separate "interrupts on".
+
+The processor finds a handler through its vector table, which the linker
+script writes, with one line for each handler:
+[Linker Scripts for Small Chips](linker_script.md) shows how.
+
+What `# interrupt off` does depends on where the program runs:
+
+| Platform | `# interrupt off` |
+|----------|-------------------|
+| No operating system: Arm, AArch64, RISC-V, AVR, MSP430, x86 | the chip's own instruction |
+| No operating system, another chip | nothing, and `henc` warns |
+| An operating system, or WebAssembly | nothing: a program there has no interrupts. The rules are still checked |
 
 :::{note}
-`# interrupt off` is not implemented yet: `henc` reads it and warns, and
-interrupts stay on.
+A block does not stop another thread, or another core of the chip.
 :::
 
 ### Atomic types
 
-A value that the hardware can read or write in one step can be
-`@(.atomic)` instead, and needs no block:
+A value that is read, written or changed in one step can be `@(.atomic)`
+instead, and needs no block:
 
 ```hen
-@(.atomic) u032 ticks;    # -- each read and each write is one step
-ticks = 0;
+@(.atomic) u032 ticks;
+@(.atomic) bool ready;
+
+ticks++;                    # -- one step: nothing gets lost
+ticks += 2;                 # -- one step
+ticks = 0;                  # -- one step
+ticks = ticks + 1;          # -- warning: a read, then a write
+@(.wrpv) ticks++;           # -- one step, and starts again at 0 after the last number
 ```
 
-`@(.atomic)` globals of integer or data widths 8, 16, 32 or 64 bits emit
-real atomic loads and stores (sequentially consistent). Any other width is
-a compile error on this platform.
+It is for integers, bools, enums and data, of 8 to 64 bits: variables,
+members, the elements of an array, and what a pointer points at. A pointer
+to one says so, `^@(.atomic) u032`, and does not go into a `^u032`.
+
+Two more changes come from the `asm` module, and each is one step:
+
+```hen
+u032 before = asm.swap(ticks, 0);             # -- writes 0, gives what was there
+bool mine = asm.swap_if(lock, false, true);   # -- writes true only if it was false: was it?
+```
+
+How it is one step depends on the chip:
+
+| The chip | An `@(.atomic)` change |
+|----------|------------------------|
+| has an instruction for it | uses that |
+| has none, and there is no operating system | turns interrupts off for a moment |
+| neither | is a plain read and write, and `henc` warns |
 
 :::{note}
-`@(.atomic)` is not fully implemented yet: `ticks++` and `ticks += 1` are a
-read, then a write, and `henc` warns. When two handlers or threads both
-change the same variable, one change can be lost; with one writer it cannot.
+Turning interrupts off guards against a handler, not against a second
+core. A chip with two cores and no such instruction (a Cortex-M0+ pair)
+needs its own hardware lock.
 :::
 
 ## What is not covered
 
-Hen does not start threads: a library does. A procedure marked `@(.thread)`
-is the entry point run inside a thread (like Java's `Runnable`); it may
-reach only its parameters and `@(.atomic)` globals, and resources reach it
-only through thread shares. Data races on other shared memory are left to
-the program's design.
+What C code does with memory it is given, and the other
+[limits of the thread checks](threads.md#what-is-not-covered).
 
 :::{seealso}
+- [Threads and Locks](threads.md)
 - [Resources and Ownership](resources.md)
 - [Pointers](pointer.md)
 - [High-Level Types](high_level_types.md)

@@ -12,6 +12,7 @@ them use the C runtime.
 | `io` | `print`, `eprint`, `read`, `print_sint`, `print_s064`, `print_u064`, `print_real`, `print_fixed` | C `stdio` |
 | `process` | `run(command)` | C `system` |
 | `test` | `check(ok, what)`, `failed()`, `summary()` | `io` |
+| `threads` | `start`, `join`, `detach`, `sleep`, `init`, `quit`, `lock`, `unlock`, and C11's `thrd_*`, `mtx_*` and `cnd_*` | TinyCThread, in the same folder |
 | `C` | `modulus`: C's `%`, for code [heni](heni.md) translates | nothing |
 
 Put the CommonLibrary folder on `--module-path` (in CMake,
@@ -26,6 +27,26 @@ proc main as () s032 {
     return test.summary();
 }
 ```
+
+## threads
+
+Threads and locks, [checked while compiling](threads.md), for Windows, Linux
+and macOS. The C part is TinyCThread (zlib licence), in CommonLibrary's
+`tinycthread` folder: compile it once and link it.
+
+```sh
+cc -O2 -c tinycthread/tinycthread.c -o tinycthread.o
+henc main.hen tinycthread.o -o main
+```
+
+| Member | Does |
+|--------|------|
+| `start<T>(run, job)` | runs `run(job)` on a thread; gives a `Thread`, or an error |
+| `join(t)` | waits until it has ended; gives what `run` returned |
+| `detach(t)` | lets it run by itself; it must borrow nothing |
+| `sleep(ms)` | does nothing for so many milliseconds |
+| `init(m)`, `quit(m)` | makes a `Mutex` ready before its first use, and takes it down |
+| `lock(m)`, `unlock(m)` | takes the lock, and gives it back |
 
 ## heap
 

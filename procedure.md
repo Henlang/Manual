@@ -931,38 +931,9 @@ coroutine name (`foo h;`) to run the same logic on a separate state.
 
 ## Threads
 
-Hen does not start threads: the platform or a library does. `@(.thread)`
-marks the procedure that is run inside a thread — the thread's entry
-point, like a `Runnable` in Java — and it is handed to the platform's or
-library's own way of starting one. `@(.thread)` is its own seal: no
-separate `@(.seal)` is needed. A thread procedure may reach only its
-parameters and `@(.atomic)` globals; any other global is a compile error,
-and resources reach it only through thread shares.
-
-```hen
-# import module "os" as os;          # -- the platform's module
-
-proc log_line as @(.seal) (@(.share_rw) %Log log, sint id) { ... }
-
-proc worker as @(.thread) (@(.share_rw_thread) %Log log, sint id) {
-    log_line(rsrc_share_rw(log), id);
-}
-
-@(.auto_rel) %Log log = log_open();
-os.spawn(worker, rsrc_share_rw_thread(log), 1);
-```
-
-A resource reaches a thread only through a **thread share**:
-`rsrc_share_rw_thread(x)` or `rsrc_share_ro_thread(x)`, marked
-`.share_rw_thread` or `.share_ro_thread` on the parameter.
-
-:::{warning}
-Hen does not yet promise anything about data races between threads. A
-thread share marks where a resource crosses into a thread, and
-`@(.atomic)` globals are read and written in one step each, but the rules that would
-make other sharing safe are future work: see
-[Current Limitations](limitations.md).
-:::
+`@(.thread)` marks a procedure that runs on a thread of its own. The platform
+or a C library starts it, and the compiler checks what it shares with other
+threads: see [Threads and Locks](threads.md).
 
 ## Writing the kind out
 

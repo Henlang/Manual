@@ -38,89 +38,103 @@ The same shortcut works anywhere a struct member is a boolean.
 
 ## Known attributes
 
-Each attribute is explained on the page for its topic. Each belongs to a
+Each attribute is explained on the page for its topic. The tables say what
+each does, **where** it may be written, and whether you **write** it or the
+compiler [fills it in](#what-the-compiler-fills-in). Each belongs to a
 specific thing: one that Hen does not know, or on something it is not for, is
 a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 
 ### Variables and memory
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.volatile` | boolean | The value can change outside the program's control; every read and write really happens. On a type it counts wherever the type is used, through a pointer too: `^@(.volatile) u032`, `type Reg as @(.volatile) u032`. A pointer to volatile data becomes an ordinary one only by a [cast](cast.md). |
-| `.register` | boolean | Ask for the variable to be kept in a CPU register. |
-| `.ro` | boolean | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
-| `.bin`, `.stack`, `.heap` | boolean | On a pointer: [where it points](pointer.md#where-a-pointer-points); several together mean any of them. |
-| `.direct` | boolean | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
-| `.nullterm` | boolean | On data, or a pointer to it: it [ends in a `0`](foreign.md#marking-a-terminated-string-nullterm), as C strings do. Filled in for `"text\0"` and `"text" 0`. |
-| `.wrpv` | boolean | Wrap a value: on an integer expression, `@(.wrpv)(m + n)`, [wrap on overflow](operator.md#integer-overflow), in every build. |
-| `.ud0` | boolean | On an expression, `@(.ud0)(m / n)`: anything [undefined](operator.md#division), such as dividing by zero, is `0`, in every build. |
-| `.wrpi` | boolean | Wrap an index: on an [array index](array.md#reading-elements) or [`ptr_offset`](pointer.md#pointer-arithmetic), count round the length instead of aborting. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.volatile` | boolean | a type, a variable, a member, a parameter, a result | written | The value can change outside the program's control; every read and write really happens. Said of a type, it counts wherever the type is used, through a pointer too: `^@(.volatile) u032`, `type Reg as @(.volatile) u032`. A pointer to volatile data becomes an ordinary one only by a [cast](cast.md). |
+| `.register` | boolean | a variable | written | Ask for the variable to be kept in a CPU register. |
+| `.ro` | boolean | a variable, a member, a parameter, a result, a pointer inside a type | filled in on a variable; written on a parameter, a result and a member | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
+| `.bin`, `.stack`, `.heap` | boolean | a variable, a member, a parameter, a result, a pointer inside a type | filled in on a variable; written on a parameter, a result and a member | On a pointer: [where it points](pointer.md#where-a-pointer-points); several together mean any of them. |
+| `.direct` | boolean | `ptrof` of a literal | written | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
+| `.nullterm` | boolean | a variable, a member, a parameter, a result, a pointer inside a type | filled in on a variable; written on a parameter, a result and a member | On data, or a pointer to it: it [ends in a `0`](foreign.md#marking-a-terminated-string-nullterm), as C strings do. Filled in for `"text\0"` and `"text" 0`. |
+| `.wrpv` | boolean | `+ - *`, a change such as `n++`, a cast | written | Wrap a value: on an integer expression, `@(.wrpv)(m + n)`, or a change, `@(.wrpv) n++`, [wrap on overflow](operator.md#integer-overflow), in every build. |
+| `.ud0` | boolean | `/` and other arithmetic, a cast | written | On an expression, `@(.ud0)(m / n)`: anything [undefined](operator.md#division), such as dividing by zero, is `0`, in every build. |
+| `.wrpi` | boolean | an index, `ptr_offset` | written | Wrap an index: on an [array index](array.md#reading-elements) or [`ptr_offset`](pointer.md#pointer-arithmetic), count round the length instead of aborting. |
 
 ### Resources
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.rel_proc` | procedure | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
-| `.auto_rel` | boolean | Release the resource at the end of its scope, with its `.rel_proc`. |
-| `.rsrc` | `.share_rw` or `.share_ro` | The long form of the [shares](resources.md#sharing) below: `@(.rsrc(.share_rw)) %T x`. |
-| `.share_rw` | boolean | A [share](resources.md#sharing) that can read, write and replace the resource. Required on a parameter; optional on a local. Short for `.rsrc(.share_rw)`. |
-| `.share_ro` | boolean | A [share](resources.md#sharing) that can only read. Required on a parameter; optional on a local. Short for `.rsrc(.share_ro)`. |
-| `.share_rw_thread`, `.share_ro_thread` | boolean | A share handed to a [thread](procedure.md#threads). |
-| `.snap` | boolean | On a copy made through a share: the old value is [wanted on purpose](resources.md#shares-are-aliases), even if an alias changes it. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.rel_proc` | procedure | a resource type, a variable, a result | written | The procedure that [releases](resources.md#every-resource-must-be-released) the resource: on the resource type, or on the variable beside `.auto_rel`. |
+| `.auto_rel` | boolean | a variable, a result | written | Release the resource at the end of its scope, with its `.rel_proc`. |
+| `.rsrc` | `.share_rw` or `.share_ro` | a variable, a parameter, a result | written | The long form of the [shares](resources.md#sharing) below: `@(.rsrc(.share_rw)) %T x`. |
+| `.share_rw` | boolean | a variable, a parameter, a result | filled in on a variable; written on a parameter | A [share](resources.md#sharing) that can read, write and replace the resource. Required on a parameter; optional on a local. Short for `.rsrc(.share_rw)`. |
+| `.share_ro` | boolean | a variable, a parameter, a result | filled in on a variable; written on a parameter | A [share](resources.md#sharing) that can only read. Required on a parameter; optional on a local. Short for `.rsrc(.share_ro)`. |
+| `.share_rw_thread`, `.share_ro_thread` | boolean | a parameter | written | A share handed to a [thread](threads.md#what-is-lent). |
+| `.snap` | boolean | a variable, an expression | written | On a copy made through a share: the old value is [wanted on purpose](resources.md#shares-are-aliases), even if an alias changes it. |
+
+### Threads and locks
+
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.start` | boolean | the parameter that receives a thread's id; the result, when the id is returned | written | This procedure [starts a thread](threads.md#starting-and-joining): the pointers it is given are lent until the thread is joined. |
+| `.join` | boolean | the parameter that takes a thread's id | written | This procedure waits until [that thread has ended](threads.md#starting-and-joining): what was lent to it is back. |
+| `.detach` | boolean | the parameter that takes a thread's id | written | This procedure lets that thread [run by itself](threads.md#a-thread-that-never-ends). It must borrow nothing. |
+| `.mutex` | boolean | a type | written | The type is a [lock](threads.md#locks): never copied or moved. |
+| `.guard` | the name of the lock beside it | a module's variable, a struct's member | written | Used only [while that lock is held](threads.md#locks). |
+| `.lock` | boolean | the parameter that points at a lock | written | The lock is [held](threads.md#locks) when this procedure is done. |
+| `.unlock` | boolean | the parameter that points at a lock | written | The lock is [held](threads.md#locks) before this procedure, and free after it. |
 
 ### Interrupts
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.interrupt` | boolean | On a procedure: it [handles an interrupt](memory_safety.md#interrupts), and uses only the shares it is given. |
-| `.atomic` | boolean | On a type: read and written [in one step](memory_safety.md#atomic-types). Atomic globals are integer or data widths 8, 16, 32 or 64 bits; other widths are a compile error. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.interrupt` | boolean | a procedure | written | On a procedure: it [handles an interrupt](memory_safety.md#interrupts). It has no parameters, gives nothing back, and is not called. |
+| `.atomic` | boolean | a type, a variable, a member, a parameter, a result | written | On an integer, bool, enum or data type: read, written and changed (`x++`, `x += 2`) [in one step](memory_safety.md#atomic-types). |
 
 ### Casting
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.reduce` | boolean | Information is [lost on purpose](memory_safety.md#losing-information). |
-| `.map` | boolean | [Map members](cast.md#between-structs-that-are-not-related-map) between unrelated structs. |
-| `.bits` | boolean | [Keep the bits](cast.md#keeping-the-bits-bits), change the type. |
-| `.trust` | boolean | [State what unknown memory is](cast.md#memory-the-compiler-knows-nothing-about-trust). |
-| `.interm` | type | The type to pass through on the way. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.reduce` | boolean | a cast | written | Information is [lost on purpose](memory_safety.md#losing-information). |
+| `.map` | boolean | a cast | written | [Map members](cast.md#between-structs-that-are-not-related-map) between unrelated structs. |
+| `.bits` | boolean | a cast | written | [Keep the bits](cast.md#keeping-the-bits-bits), change the type. |
+| `.trust` | boolean | a cast, a call that starts a thread or locks | written | [State what unknown memory is](cast.md#memory-the-compiler-knows-nothing-about-trust). |
+| `.interm` | type | a cast | written | The type to pass through on the way. |
 
 ### Procedures
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.seal` | boolean | No global variables unless passed in. See [Seal procedures](procedure.md#seal-procedures). |
-| `.pure` | boolean | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
-| `.thread` | boolean | Marks the procedure run inside a thread (the thread's entry point, like Java's `Runnable`); is its own seal and can reach only its parameters and `@(.atomic)` globals. See [Threads](procedure.md#threads). |
-| `.noreturn` | boolean | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
-| `.abort` | boolean | The program's own [abort handler](error_handling.md#aborts): what runs when a check fails. |
-| `.callconv` | proc | Calling convention of a procedure or procedure type, called with the convention: `.callconv("hen")` (default) or `.callconv("C")`. See [Calling conventions](procedure.md#calling-conventions). |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.seal` | boolean | a procedure, a procedure type | written | No global variables unless passed in. See [Seal procedures](procedure.md#seal-procedures). |
+| `.pure` | boolean | a procedure, a procedure type | written | A mathematically pure function. See [Pure procedures](procedure.md#pure-procedures). |
+| `.thread` | boolean | a procedure, a procedure type | written | It [runs on a thread](threads.md#starting-and-joining); everything it touches keeps to [the one rule](threads.md#the-one-rule). |
+| `.noreturn` | boolean | a procedure, a procedure type | written | It [never returns](procedure.md#procedures-that-never-return), and the compiler checks. |
+| `.abort` | boolean | a procedure | written | The program's own [abort handler](error_handling.md#aborts): what runs when a check fails. |
+| `.callconv` | proc | a procedure, a procedure type | written | Calling convention of a procedure or procedure type, called with the convention: `.callconv("hen")` (default) or `.callconv("C")`. See [Calling conventions](procedure.md#calling-conventions). |
 
 ### Types and layout
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.pack` | boolean | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
-| `.align` | number | On a struct: the boundary it starts on, in bytes. On a pointer: the alignment of what it points at, filled in for a [packed member](pointer.md#past-the-end-and-misaligned); never removed. |
-| `.untag` | boolean | On a union: [no hidden tag](union.md#tagged-by-default). |
-| `.distinct` | boolean | On `type`: a [new type](variable.md#distinct-types), not only a new name. |
-| `.LEnd` | boolean | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
-| `.BEnd` | boolean | On `0c`: big-endian order, the default. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.pack` | boolean | a struct | written | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
+| `.align` | number | a struct; a pointer | written on a struct; filled in on a pointer | On a struct: the boundary it starts on, in bytes. On a pointer: the alignment of what it points at, filled in for a [packed member](pointer.md#past-the-end-and-misaligned); never removed. |
+| `.untag` | boolean | a union | written | On a union: [no hidden tag](union.md#tagged-by-default). |
+| `.distinct` | boolean | `type` | written | On `type`: a [new type](variable.md#distinct-types), not only a new name. |
+| `.LEnd` | boolean | `0c` | written | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
+| `.BEnd` | boolean | `0c` | written | On `0c`: big-endian order, the default. |
 
 ### Ranges and loops
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.step` | number | The fixed [step](loop.md#changing-the-step) of a range. |
-| `.iter` | code string | A procedure that gives a range's next value. |
-| `.atleast_once` | boolean | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
-| `.limit` | integer | On a `# run` `loop`: the most times it may [go round](compile_time.md#generating-code-code) while compiling. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.step` | number | a range | written | The fixed [step](loop.md#changing-the-step) of a range. |
+| `.iter` | code string | a range | written | A procedure that gives a range's next value. |
+| `.atleast_once` | boolean | a `loop` | written | On a `loop`: [run once](loop.md#running-at-least-once) before the first test. |
+| `.limit` | integer | a `loop` run while compiling | written | On a `# run` `loop`: the most times it may [go round](compile_time.md#generating-code-code) while compiling. |
 
 ### Strings
 
-| Attribute | Value | Meaning |
-|-----------|-------|---------|
-| `.strof` | boolean | The string came from [`strof`](compile_time.md#strof). Given only by `strof`; writing it is a compile error. |
+| Attribute | Value | Where | Written or filled in | Meaning |
+|-----------|-------|-------|----------------------|---------|
+| `.strof` | boolean | a code string | filled in; never written | The string came from [`strof`](compile_time.md#strof). Given only by `strof`; writing it is a compile error. |
 
 ### Template placeholders
 
@@ -198,8 +212,8 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | `.make` | `.opaque` | On a type in `# export`: the module's users know it [only through a pointer](module.md#modules-inside-modules). |
 | `.dissolve` | boolean, depth N, or `.level(N)` | On `# import module`: flatten submodules into the imported module; bare dissolves every level, `N` the first N submodule layers. Runs after `.unprefix`. See [Dissolving submodules](module.md#dissolving-submodules). |
 
-An attribute is about **what the value is**, so it is the same on a local
-and on a parameter: `.ro`, `.share_rw`, `.rel_proc`. A context is about **how
+An attribute is about **what stands next to it**: `.ro`, `.share_rw`,
+`.lock`. A context is about **how
 a call relates its values**, so it exists only in a signature: `.from`,
 `.nullcheck`, `.mem_alias`, `.require`. The exceptions are `.unprefix`
 and `.dissolve`, contexts of an import: they say how this file names the
@@ -246,6 +260,9 @@ proc first as (^[4 sint] a) ^sint { return ptrof(a^[0]); }
 
 typeof(first);    # -- proc (^[4 sint] a) ^sint !(.from=a)
 ```
+
+This is for variables. A parameter, a result and a struct's member are read
+by whoever uses them, so there an attribute is written.
 
 Anything filled in may also be written. Then the compiler checks it
 against what it found, and a mismatch is a compile error. Where the
