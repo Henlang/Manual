@@ -331,23 +331,19 @@ It has two features.
 
 `# interrupt off begin;` and `# interrupt off end;` mark a block that runs
 with interrupts off, so an interrupt handler cannot run in the middle of
-it. Code that touches a resource shared with an interrupt handler must be
-inside one.
+it. Code that touches a module variable shared with an interrupt handler
+must be inside one, unless the variable is `@(.atomic)`.
 
 ```hen
 # interrupt off begin;
-counter^.n = 0;
+presses = 0;
 # interrupt off end;
 ```
 
 Every `begin` needs its `end` on every path out of the block, and `end`
-puts back the state from before `begin`. How interrupts are turned off is
-up to the platform. See [Interrupts](memory_safety.md#interrupts).
-
-:::{note}
-Not implemented yet: `henc` reads the block and warns, and interrupts stay
-on.
-:::
+puts back the state from before `begin`. Where a program has no
+interrupts, as on a PC or a phone, the block makes no code. See
+[Interrupts](memory_safety.md#interrupts).
 
 ## print
 

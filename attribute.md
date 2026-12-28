@@ -52,7 +52,7 @@ a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 | `.bin`, `.stack`, `.heap` | boolean | On a pointer: [where it points](pointer.md#where-a-pointer-points); several together mean any of them. |
 | `.direct` | boolean | On `ptrof` of a literal: point [straight into the binary](pointer.md#pointing-into-the-binary). |
 | `.nullterm` | boolean | On data, or a pointer to it: it [ends in a `0`](foreign.md#marking-a-terminated-string-nullterm), as C strings do. Filled in for `"text\0"` and `"text" 0`. |
-| `.wrpv` | boolean | Wrap a value: on an integer expression, `@(.wrpv)(m + n)`, [wrap on overflow](operator.md#integer-overflow), in every build. |
+| `.wrpv` | boolean | Wrap a value: on an integer expression, `@(.wrpv)(m + n)`, or a change, `@(.wrpv) n++`, [wrap on overflow](operator.md#integer-overflow), in every build. |
 | `.ud0` | boolean | On an expression, `@(.ud0)(m / n)`: anything [undefined](operator.md#division), such as dividing by zero, is `0`, in every build. |
 | `.wrpi` | boolean | Wrap an index: on an [array index](array.md#reading-elements) or [`ptr_offset`](pointer.md#pointer-arithmetic), count round the length instead of aborting. |
 
@@ -72,8 +72,8 @@ a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
-| `.interrupt` | boolean | On a procedure: it [handles an interrupt](memory_safety.md#interrupts), and uses only the shares it is given. |
-| `.atomic` | boolean | On a type: read and written [in one step](memory_safety.md#atomic-types). Atomic globals are integer or data widths 8, 16, 32 or 64 bits; other widths are a compile error. |
+| `.interrupt` | boolean | On a procedure: it [handles an interrupt](memory_safety.md#interrupts). It has no parameters, gives nothing back, and is not called. |
+| `.atomic` | boolean | On an integer, bool, enum or data type: read, written and changed (`x++`, `x += 2`) [in one step](memory_safety.md#atomic-types). |
 
 ### Casting
 

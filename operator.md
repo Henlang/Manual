@@ -139,7 +139,9 @@ x = asm.and(x, 0xff);    # -- keep the low byte
 x = asm.ror(x, 2);       # -- rotate right
 ```
 
-The module also has the other common instructions.
+The module also has the other common instructions. `asm.swap` and
+`asm.swap_if` change an `@(.atomic)` variable in one step: see
+[Atomic types](memory_safety.md#atomic-types).
 
 On a signed number, `asm.shr` keeps the sign, as the arithmetic shift of
 almost every CPU and C compiler does. `asm.ashr` always keeps the sign and
@@ -278,6 +280,7 @@ need this:
 ```hen
 u008 counter = 255;
 counter = @(.wrpv)(counter + 1);    # -- 0, in every build
+@(.wrpv) counter++;                 # -- the same way: 1
 ```
 
 ### Checks in each build

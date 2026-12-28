@@ -337,13 +337,16 @@ layouts are written with `Raw`, and so are foreign signatures.
 
 ```hen
 # interrupt off begin;                 # -- a handler cannot run in between
-counter^.n = 0;
+presses = 0;
 # interrupt off end;
-@(.atomic) u032 ticks;                 # -- real atomic loads/stores (8/16/32/64-bit int/data)
+@(.atomic) u032 ticks;                 # -- integer, bool, enum or data
+ticks++;                               # -- one step
+u032 old = asm.swap(ticks, 0);         # -- one step: what was there
+bool did = asm.swap_if(ticks, 0, 1);   # -- one step: 1 only if it was 0
 ```
 
-A resource shared with an `@(.interrupt)` procedure is touched only with
-interrupts off. A thread gets resources through `rsrc_share_rw_thread`
+A module variable shared with an `@(.interrupt)` procedure is touched only
+with interrupts off, or is `@(.atomic)`. A thread gets resources through `rsrc_share_rw_thread`
 and `rsrc_share_ro_thread`; thread safety is not promised yet.
 [High-Level Types](high_level_types.md) · [Memory Safety](memory_safety.md)
 
