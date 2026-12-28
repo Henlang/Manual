@@ -34,7 +34,7 @@ KEYWORDS = ('if', 'then', 'else', 'struct', 'union', 'enum', 'proc', 'return',
 DECLARATION_KEYWORDS = ('type', 'var')
 
 # Keywords that behave like operators.
-WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'declareof', 'defineof', 'attrof', 'consistof', 'alignof', 'offsetof', 'countof', 'ptrof', 'strof', 'rsrc_share_rw_releasable', 'rsrc_share_rw_thread', 'rsrc_share_ro_thread', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active',
+WORD_OPERATORS = ('is', 'sizeof', 'typeof', 'declareof', 'defineof', 'attrof', 'consistof', 'alignof', 'offsetof', 'countof', 'ptrof', 'strof', 'rsrc_share_rw_releasable', 'rsrc_share_rw_thread', 'rsrc_share_ro_thread', 'rsrc_share_rw', 'rsrc_share_ro', 'rsrc_acquire', 'rsrc_release', 'rsrc_leak', 'rsrc_active', 'mtx_lock', 'mtx_unlock',
                   'cast', 'as', 'and', 'or', 'xor', 'not',
                   'ptr_offset', 'ptr_notnull', 'ptr_isnull')
 

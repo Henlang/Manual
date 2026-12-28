@@ -92,7 +92,7 @@ semvar keyword =
     "alignof", "and", "as", "assert", "attrof", "break", "cast", "cdstr",
     "consistof", "continue", "coroutine", "countof", "declareof", "defer",
     "defineof", "else", "enum", "for", "goto", "if", "is", "label", "loop",
-    "not", "offsetof", "or", "proc", "ptr_isnull", "ptr_notnull",
+    "mtx_lock", "mtx_unlock", "not", "offsetof", "or", "proc", "ptr_isnull", "ptr_notnull",
     "ptr_offset", "ptrof", "return", "rsrc_acquire", "rsrc_active",
     "rsrc_leak", "rsrc_release", "rsrc_share_ro",
     "rsrc_share_ro_thread", "rsrc_share_rw", "rsrc_share_rw_releasable",
@@ -403,7 +403,7 @@ placeholder := "$" ("-" digits / digits)?;
 # Keywords used like procedures: sizeof(x), cast(x), ptrof(x), ...
 semvar builtin =
     "alignof", "assert", "attrof", "cast", "cdstr", "consistof", "countof", "declareof",
-    "defineof", "offsetof", "ptr_isnull", "ptr_notnull", "ptr_offset",
+    "defineof", "mtx_lock", "mtx_unlock", "offsetof", "ptr_isnull", "ptr_notnull", "ptr_offset",
     "ptrof", "rsrc_acquire", "rsrc_active", "rsrc_leak",
     "rsrc_release", "rsrc_share_ro", "rsrc_share_ro_thread", "rsrc_share_rw",
     "rsrc_share_rw_releasable", "rsrc_share_rw_thread", "sizeof", "strof",

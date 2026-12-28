@@ -29,6 +29,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `is`, `is not` | test a type, or a kind of type: `typeof(x) is sint` | [Compile-Time Code](compile_time.md#testing-types-is), [Templates](template.md#limiting-a-placeholder) |
 | `label`  | name a place, a loop or a block | [Loops](loop.md#labels) |
 | `loop`   | loop while a condition holds, or forever | [Loops](loop.md#loop) |
+| `mtx_lock`, `mtx_unlock` | mark where a lock written in Hen is taken and given back | [Threads and Locks](threads.md#a-lock-written-in-hen) |
 | `not` | negate a condition | [Operators](operator.md#logic) |
 | `offsetof` | byte offset of a member or element | [Compile-Time Code](compile_time.md#offsetof) |
 | `or`     | either condition; in an enum, join a label and a literal | [Enums](enum.md#labels-and-literals-together) |
@@ -44,7 +45,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `rsrc_release` | mark a resource as released, giving back its plain number | [Resources](resources.md#acquiring-and-releasing) |
 | `rsrc_share_ro` | share a resource, to read | [Resources](resources.md#sharing) |
 | `rsrc_share_rw` | share a resource, to read and write | [Resources](resources.md#sharing) |
-| `rsrc_share_ro_thread`, `rsrc_share_rw_thread` | share a resource with a thread | [Procedures](procedure.md#threads) |
+| `rsrc_share_ro_thread`, `rsrc_share_rw_thread` | share a resource with a thread | [Threads and Locks](threads.md#what-is-lent) |
 | `rsrc_share_rw_releasable` | share a resource with a foreign procedure that may release it | [Resources](resources.md#when-c-may-or-may-not-release-it) |
 | `set`    | the value chosen by `which` or a `try` block | [Control Flow](control_flow.md#choosing-a-value-set) |
 | `sizeof` | size of a type or value | [Compile-Time Code](compile_time.md#asking-about-types) |

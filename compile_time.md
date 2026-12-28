@@ -141,6 +141,16 @@ typeof(b) is @(.proc) type;      # -- true for a procedure b
 sint is @(.num) type;            # -- true: a type's own name
 ```
 
+`.atomic`, `.volatile`, `.mutex` and `.thread` are asked in the same way.
+They do not make another type, so the plain type matches too:
+
+```hen
+@(.atomic) u032 ticks;
+
+typeof(ticks) is @(.atomic) type;    # -- true
+typeof(ticks) is u032;               # -- true
+```
+
 Inside a template, that lets one body do different things for different
 kinds:
 
@@ -195,6 +205,23 @@ sint y as 5;
 consistof(attrof(x), ".const");    # -- false: x can change
 consistof(attrof(y), ".const");    # -- true
 ```
+
+An attribute that comes with a named type is there too:
+
+```hen
+type Tick as @(.atomic) u032;
+Tick t;
+
+consistof(attrof(t), ".atomic");   # -- true
+```
+
+In short:
+
+| Ask | To know |
+|-----|---------|
+| `typeof(x) is u032` | which type it is |
+| `typeof(x) is @(.atomic) type` | what kind of type it is |
+| `consistof(attrof(x), ".ro")` | whether an attribute is on `x`, written or filled in |
 
 `which` tests types and kinds with `when is`:
 

@@ -19,7 +19,7 @@ The categories follow a
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void{_}` |
 | Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
-| Data race | two threads touching the same memory | Hen does not start threads; `@(.atomic)` globals are read and written atomically, a thread procedure reaches only its parameters and `@(.atomic)` globals, and other sharing is left to the program's design ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
+| Data race | two threads touching the same memory | data that two threads can reach must be read-only, `@(.atomic)`, guarded by a lock or lent to one of them, checked while compiling ([Threads and Locks](threads.md)); [interrupts](#interrupts) are covered too |
 
 ## What the compiler tracks
 
@@ -188,13 +188,11 @@ needs its own hardware lock.
 
 ## What is not covered
 
-Hen does not start threads: a library does. A procedure marked `@(.thread)`
-is the entry point run inside a thread (like Java's `Runnable`); it may
-reach only its parameters and `@(.atomic)` globals, and resources reach it
-only through thread shares. Data races on other shared memory are left to
-the program's design.
+What C code does with memory it is given, and the other
+[limits of the thread checks](threads.md#what-is-not-covered).
 
 :::{seealso}
+- [Threads and Locks](threads.md)
 - [Resources and Ownership](resources.md)
 - [Pointers](pointer.md)
 - [High-Level Types](high_level_types.md)

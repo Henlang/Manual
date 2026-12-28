@@ -169,7 +169,7 @@ sint x = # run sum(3, 4);    # -- at the top of a module: run while compiling
 | seal | `@(.seal) () {}` | no globals, not even constants, unless passed in |
 | pure | `@(.pure) (sint) sint {}` | no global state; same input, same output |
 | coroutine | `coroutine () {}` | keeps its place between calls with `yield`; parameters come in fresh on every call |
-| thread | `@(.thread) () {}` | entry point run inside a thread started by the platform or a library (like `Runnable`); its own seal; reaches only parameters and `@(.atomic)` globals; resources go in through thread shares |
+| thread | `@(.thread) () {}` | run on a thread; everything it touches keeps to [the one rule](threads.md#the-one-rule) |
 
 ```hen
 sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
@@ -346,8 +346,8 @@ bool did = asm.swap_if(ticks, 0, 1);   # -- one step: 1 only if it was 0
 ```
 
 A module variable shared with an `@(.interrupt)` procedure is touched only
-with interrupts off, or is `@(.atomic)`. A thread gets resources through `rsrc_share_rw_thread`
-and `rsrc_share_ro_thread`; thread safety is not promised yet.
+with interrupts off, or is `@(.atomic)`. Data two threads can reach is
+read-only, `@(.atomic)`, guarded (`@(.guard=m)`) or lent until the join: [Threads and Locks](threads.md).
 [High-Level Types](high_level_types.md) · [Memory Safety](memory_safety.md)
 
 ## Templates

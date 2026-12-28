@@ -122,6 +122,7 @@ high_level_types
 
 memory_safety
 resources
+threads
 allocator
 ```
 

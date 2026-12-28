@@ -6,5 +6,5 @@ say is not part of Hen yet.
 
 ## Still to do
 
-See [Current Limitations](limitations.md): thread safety, a build program
+See [Current Limitations](limitations.md): a build program
 and a standard library.
