@@ -29,7 +29,9 @@ The same shortcut works anywhere a struct member is a boolean.
 
 ## Known attributes
 
-Each attribute is explained on the page for its topic.
+Each attribute is explained on the page for its topic. Each belongs to a
+specific thing: one that Hen does not know, or on something it is not for, is
+a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 
 ### Variables and memory
 
@@ -140,7 +142,8 @@ Each attribute is explained on the page for its topic.
 `.C(...)` holds what C says of a declaration that has no meaning in Hen:
 markers, kept so a binding reads as its C header does, and shown by
 editors. [heni](heni.md#c-attributes) writes them from C's attributes.
-The known markers' shapes are checked; anything else goes in `.custom`.
+The known markers' shapes are checked. Any other name is kept as it is
+written; text that is not a name goes in `.custom`.
 
 ```hen
 @(.C(.inline, .nodiscard)) proc area as (sint w, sint h) sint { return w * h; }
@@ -159,8 +162,8 @@ The known markers' shapes are checked; anything else goes in `.custom`.
 | `.custom("text")` | anything else, as C writes it |
 
 `noreturn` is Hen's own [`.noreturn`](#procedures), and a calling
-convention [`.callconv`](#procedures). A marker with any other name, or
-with values of the wrong kind, is a compile error.
+convention [`.callconv`](#procedures). A known marker with values of the
+wrong kind is a compile error.
 
 ## Context
 
