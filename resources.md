@@ -881,6 +881,19 @@ mem.release(a);
 q^.n = 3;              # -- compile error: a was released
 ```
 
+A procedure that puts a new block in what it is given leaves a plain
+pointer at the old one. The compiler knows which procedures do, and asks
+for the pointer again after the call:
+
+```hen
+^Log q = a;
+grow(rsrc_share_rw(a));    # -- a may be a new block
+q = a;                     # -- without this, q^.n is a compile error
+q^.n = 3;
+```
+
+A `%^Log q = rsrc_share_rw(a);` follows its owner, and needs no such step.
+
 `ptr_offset` into an array gives a section of it: a smaller array, with
 its own length, that is a share of the whole. Several sections can be
 written in turn, as the pieces an arena hands out:
