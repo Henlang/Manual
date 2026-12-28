@@ -10,12 +10,21 @@ dot.
 
 Names are **case sensitive**: `.LEnd` and `.lend` are different names.
 
+In an expression, an attribute is on what stands right next to it. `( )`
+groups more:
+
+```hen
+if @(.wrpv)(now - before) >= 500 { ... }    # -- on now - before, not on the test
+```
+
 Some attributes take a value:
 
 ```hen
 for @(.step=2) 1..10 {
 }
 ```
+
+`.step` and `.iter` are for ranges, and cover the whole range.
 
 Most are booleans. Writing the name alone sets it to `true`, so these are
 the same:

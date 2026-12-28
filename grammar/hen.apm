@@ -459,9 +459,14 @@ attr_list := "(" . attr_item (. "," . attr_item)* (. ",")? . ")";
 attrs     := "@" . attr_list;
 context   := "!" . attr_list;
 
-# In an expression, @( ) covers the expression to its right, up to a pipe:
-# `@(.step=2) 0..20` is the whole range, `@(.wrpv)(c + 1)` the sum.
-attr_expr := attrs . (proc_lit / val);
+# In an expression, @( ) is on what stands next to it, as a prefix operator
+# is: in `@(.wrpv)(a - b) >= 3` the ( ), in `@(.trust) p^.n + 1` p^.n.
+# `.step` and `.iter` are for ranges: `@(.step=2) 0..20` is the whole range.
+range_name  := (name_chars => texvar k) {k == "step" OR k == "iter"};
+range_attr  := "." range_name . "=" . expr;
+range_attrs := "@" . "(" . range_attr (. "," . attr_item)* (. ",")? . ")"
+             / "@" . "(" . attr_item . "," . range_attr (. "," . attr_item)* (. ",")? . ")";
+attr_expr   := range_attrs . val / attrs . (proc_lit / unary);
 
 atom := instr_x / attr_expr / group / proc_lit / init_list / builtin_call / placeholder / prefix_expr
       / which_x / if_value / if_stmt / undef / typed_init / generic / any_type / value;

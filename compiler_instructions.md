@@ -344,6 +344,11 @@ Every `begin` needs its `end` on every path out of the block, and `end`
 puts back the state from before `begin`. How interrupts are turned off is
 up to the platform. See [Interrupts](memory_safety.md#interrupts).
 
+:::{note}
+Not implemented yet: `henc` reads the block and warns, and interrupts stay
+on.
+:::
+
 ## print
 
 Prints a message while compiling: the message alone, on its own line,

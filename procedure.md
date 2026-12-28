@@ -959,7 +959,7 @@ A resource reaches a thread only through a **thread share**:
 :::{warning}
 Hen does not yet promise anything about data races between threads. A
 thread share marks where a resource crosses into a thread, and
-`@(.atomic)` globals are updated in one step, but the rules that would
+`@(.atomic)` globals are read and written in one step each, but the rules that would
 make other sharing safe are future work: see
 [Current Limitations](limitations.md).
 :::

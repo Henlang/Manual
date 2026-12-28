@@ -19,7 +19,7 @@ The categories follow a
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
 | Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with `void{_}` |
 | Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
-| Data race | two threads touching the same memory | Hen does not start threads; `@(.atomic)` globals are updated atomically, a thread procedure reaches only its parameters and `@(.atomic)` globals, and other sharing is left to the program's design ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
+| Data race | two threads touching the same memory | Hen does not start threads; `@(.atomic)` globals are read and written atomically, a thread procedure reaches only its parameters and `@(.atomic)` globals, and other sharing is left to the program's design ([Threads](procedure.md#threads)); [interrupts](#interrupts) are covered |
 
 ## What the compiler tracks
 
@@ -116,19 +116,30 @@ counter^.n = 0;                # -- compile error: shared with on_tick, outside 
   on too early.
 - The platform says how interrupts are turned off; Hen only marks where.
 
+:::{note}
+`# interrupt off` is not implemented yet: `henc` reads it and warns, and
+interrupts stay on.
+:::
+
 ### Atomic types
 
-A value that the hardware can update in one step can be `@(.atomic)`
-instead, and needs no block:
+A value that the hardware can read or write in one step can be
+`@(.atomic)` instead, and needs no block:
 
 ```hen
-@(.atomic) u032 ticks;    # -- read and written in one step
-ticks++;
+@(.atomic) u032 ticks;    # -- each read and each write is one step
+ticks = 0;
 ```
 
 `@(.atomic)` globals of integer or data widths 8, 16, 32 or 64 bits emit
 real atomic loads and stores (sequentially consistent). Any other width is
 a compile error on this platform.
+
+:::{note}
+`@(.atomic)` is not fully implemented yet: `ticks++` and `ticks += 1` are a
+read, then a write, and `henc` warns. When two handlers or threads both
+change the same variable, one change can be lost; with one writer it cannot.
+:::
 
 ## What is not covered
 
