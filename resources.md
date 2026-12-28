@@ -487,6 +487,15 @@ show(x);                     # -- compile error: show expects a share
 `.share_rw` and `.share_ro` are short for `.rsrc(.share_rw)` and
 `.rsrc(.share_ro)`.
 
+Nothing is written through an `ro` share: not the resource, not a member of
+it, not what it points at.
+
+```hen
+proc peek as (@(.share_ro) Conn c) {
+    c.sent = 5;    # -- compile error: c is a share to read only
+}
+```
+
 ### How a share is passed
 
 A share is never a copy. Under the hood it is a pointer to a small
@@ -511,6 +520,16 @@ This is the same for every resource: a `%sint`, a struct or array that
 holds one, an [object](object.md). Passed **without** an attribute, a
 resource moves instead. A plain value, with no resource in it, is copied
 as in C.
+
+A `%Log` that is a struct is used as the struct itself, on the owner and
+through its shares. Only a `%^Log` is a pointer, followed with `^`:
+
+```hen
+type Log as struct { u032 n; };
+
+proc add as (@(.share_rw) %Log log) { log.n += 1; }      # -- the owner's log.n
+proc add_to as (@(.share_rw) %^Log log) { log^.n += 1; }
+```
 
 The compiler may pass an `ro` share of a small resource, such as a
 `%sint`, by value, since nothing can change through it. It means the same.
@@ -767,7 +786,7 @@ A [foreign procedure](#foreign-procedures) has no body to read. Its
 `!(.from)` is written, and taken on trust:
 
 ```hen
-# import label "mtx_lock": proc lock as @(.callconv("C")) (@(.share_rw) Raw<%Mutex> m) @(.rel_proc=unlock) Raw<%Lock> !(.from=m);
+# import label "mtx_lock": proc lock as @(.callconv("C")) (@(.share_rw) Raw<^%Mutex> m) @(.rel_proc=unlock) Raw<%Lock> !(.from=m);
 # import label "first_item": proc first as @(.callconv("C")) (Raw<^[4 sint]> a) Raw<^sint> !(.from=a);
 ```
 
@@ -961,6 +980,17 @@ like calls to any Hen procedure:
 
 %sint h = sopen();
 os_close(h);    # -- h moves in, and is released
+```
+
+C gets what the declaration says, with no pointer added. An `ro` share
+passes the value, a share of a `Raw<%^T>` passes that pointer, and an `rw`
+share of anything else must show its pointer:
+
+```hen
+# import label "c_look": proc c_look as @(.callconv("C")) (@(.share_ro) Raw<%sint> fd);     # -- int
+# import label "c_fill": proc c_fill as @(.callconv("C")) (@(.share_rw) Raw<%^void> buf);   # -- void *
+# import label "c_swap": proc c_swap as @(.callconv("C")) (@(.share_rw) Raw<^%sint> fd);    # -- int *
+# import label "c_bad": proc c_bad as @(.callconv("C")) (@(.share_rw) Raw<%sint> fd);       # -- compile error: write its pointer
 ```
 
 The compiler cannot see into C, so the declaration is taken on trust: it

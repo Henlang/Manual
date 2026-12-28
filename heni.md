@@ -315,7 +315,7 @@ Context attributes:
 | `no_nullterm` | a `const char *` that is not a C string: no `.nullterm` |
 | `resource` | resource layout: `Raw<%T>` / `Raw<%^T>` |
 | `release {p}` | resource plus `.rel_proc=p` on returns/variables |
-| `share {ro}`, `share {rw}` | `@(.share_ro)` / `@(.share_rw)` (implies resource) |
+| `share {ro}`, `share {rw}` | `@(.share_ro)` / `@(.share_rw)` (implies resource); `rw` only on a pointer |
 | `nullcheck` | `!(.nullcheck)` on a return value |
 | `from {a, b}` or `from {_}` | `!(.from=...)` on a return value |
 | `alias {b}` | `!(.mem_alias=b)` on a parameter |
