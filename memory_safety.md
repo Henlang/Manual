@@ -130,13 +130,8 @@ The rules, all checked while compiling:
   on too early. There is no separate "interrupts on".
 
 The processor finds a handler through its vector table, which the linker
-script writes: export the procedure, and put its name in the table, at the
-place the chip's manual gives. On an Arm Cortex-M, for `on_button` in the
-module `main` of the project `app`:
-
-```text
-LONG(hen_app_main_on_button | 1)
-```
+script writes, with one line for each handler:
+[Linker Scripts for Small Chips](linker_script.md) shows how.
 
 What `# interrupt off` does depends on where the program runs:
 

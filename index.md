@@ -146,6 +146,7 @@ module
 libraries
 foreign
 heni
+linker_script
 ```
 
 ```{toctree}
