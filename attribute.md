@@ -35,7 +35,7 @@ Each attribute is explained on the page for its topic.
 
 | Attribute | Value | Meaning |
 |-----------|-------|---------|
-| `.volatile` | boolean | The value can change outside the program's control; every read and write really happens. |
+| `.volatile` | boolean | The value can change outside the program's control; every read and write really happens. On a type it counts wherever the type is used, through a pointer too: `^@(.volatile) u032`, `type Reg as @(.volatile) u032`. A pointer to volatile data becomes an ordinary one only by a [cast](cast.md). |
 | `.register` | boolean | Ask for the variable to be kept in a CPU register. |
 | `.ro` | boolean | On a pointer: the data it points to is [read-only](pointer.md#constant-pointers-and-read-only-data). |
 | `.bin`, `.stack`, `.heap` | boolean | On a pointer: [where it points](pointer.md#where-a-pointer-points); several together mean any of them. |

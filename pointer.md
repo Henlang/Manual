@@ -268,7 +268,8 @@ which.)
 ### Pointing into the binary
 
 This holds at the top of a module too: the string is copied into the
-program's storage, unless `.direct` is given.
+program's storage, unless `.direct` is given. A variable there that points
+into the binary must be marked `@(.ro)`.
 
 The string is also stored in the program's binary. To point straight at that
 stored copy, with no copy on the stack, add the `.direct`
@@ -676,6 +677,14 @@ A number has no length, so it cannot become a `^[n T]` or a `^[? T]` by a
 cast: that is a compile error. The same holds for an `Anything`. Only a
 `Raw<^[? T]>`, wrapped in `Raw`, may be made from a number or an `Anything`
 for unknown-length memory, and you own the risk.
+
+A fixed address, such as a register of a chip, is made the same way, also
+at the top of a module. Only address `0` is null:
+
+```hen
+type Reg as @(.volatile) u032;
+^Reg LED as @(.trust) cast(0x50000018);
+```
 
 For read-only memory it is always a compile error: the way back would
 give a writable pointer. A pointer that owns memory becomes a
