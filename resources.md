@@ -1,11 +1,12 @@
 # Resources and Ownership
 
 A **resource** is something created outside your code, such as heap
-memory, an open file or a port, and represented in it by a number. The
-number is usually what a system call gives back: an address, a file
-handle. In the machine it is a number like any other. What makes it a
-resource is what stands behind it: one day it must be released, exactly
-once, and not used afterwards.
+memory, an open file or a port, and represented in it by a value. The
+value is usually a number a system call gives back, an address or a file
+handle; it can also be a struct, as some C libraries give. In the machine
+it is a value like any other. What makes it a resource is what stands
+behind it: one day it must be released, exactly once, and not used
+afterwards.
 
 Hen tracks resources to rule out the bugs C programs have with them: using
 memory after it is freed, freeing it twice, and never freeing it. The
@@ -39,6 +40,13 @@ it, and anything it cannot prove on a `Raw` type is a compile error.
 %sint port = sopen();
 %^void block = mem.alloc(64);    # -- heap memory is a resource too
 ```
+
+| Type | Is |
+|------|----|
+| `%sint` | a number that must be released |
+| `%Log` | a struct that must be released: `log.n` |
+| `%^Log` | a pointer that must be released: `p^.n` |
+| `^%sint` | a pointer to somebody's resource |
 
 `^` is an address. `%^` is an address that must be released. Stack and
 binary memory are never resources: they are looked after already.
@@ -226,6 +234,15 @@ and so does casting it: `cast(x)` moves `x`. A cast never gives a
 plain number out of a resource; that would
 [lose information](memory_safety.md#losses-that-are-never-allowed).
 
+Nor does an assignment copy one into a plain value. The number can be
+compared, `if x < 0`, but it is taken out only by giving the resource up:
+
+```hen
+%sint x = sopen();
+sint n = x;                # -- compile error: a resource is not copied
+sint m = rsrc_release(x);  # -- given up: a plain number again
+```
+
 A dead variable cannot be used until another resource is assigned to it.
 Assigning to a variable that still owns a resource is a compile error,
 because the first resource would be lost:
@@ -363,7 +380,9 @@ compile error.
 
 A container with a resource member is itself a resource, even when it is
 not declared as one: an **implicit resource**. This holds for every
-container: a struct, a struct inside a struct, an array.
+container: a struct, a struct inside a struct, an array. It needs no `%` of
+its own: write `Conn c;`, and release what it holds. `%Conn` would say that
+the struct itself must be given back too, besides the `%sint` in it.
 
 Releasing a container's memory does not release what it holds. Freeing
 memory whose members, or elements, still hold resources is a compile
@@ -471,6 +490,14 @@ While its resource is shared, the owner can still be read and written:
 it is one more alias, under the same rule as the shares
 ([Shares are aliases](#shares-are-aliases)). Moving or releasing it
 [ends](#when-shares-end) every share.
+
+A share kept in a local is another name for the owner's place, a struct's
+as well:
+
+```hen
+Conn d = rsrc_share_rw(c);
+d.sent = 4;                    # -- c.sent is 4
+```
 
 A local can leave the attribute out: the compiler sees `rsrc_share_rw` or
 `rsrc_share_ro`. A parameter must say it, since the procedure cannot see
@@ -811,7 +838,8 @@ grow(rsrc_share_rw(list), 2 * n);    # -- list still owns, now the bigger block
 ```
 
 A share that releases must put a resource back on every path, so the owner
-never finds itself empty.
+never finds itself empty. The same holds for a pointer to a resource,
+`^%sint p`: `p^` is full when the procedure starts, and when it returns.
 
 Other shares of the same owner see the new block: they reach the memory
 through the owner, and keep an offset into it, not an address. One whose
@@ -841,6 +869,16 @@ kind as what it was worked out from:
 ```hen
 ^sint third = ptr_offset(list, 3);                   # -- an rw share of list
 ^sint peek = ptr_offset(rsrc_share_ro(list), 3);     # -- an ro share: read only
+```
+
+A `^T` given a `%^T` is such a pointer too. All of them end with the
+resource:
+
+```hen
+%^Log a = make_log();
+^Log  q = a;           # -- an rw share of a
+mem.release(a);
+q^.n = 3;              # -- compile error: a was released
 ```
 
 `ptr_offset` into an array gives a section of it: a smaller array, with
