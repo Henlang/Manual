@@ -105,6 +105,17 @@ proc foo as (%sint a) {
 }    # -- compile error: a was not released or passed on
 ```
 
+What a call gives is a resource too, even before it has a name. If nothing
+keeps it, that is a compile error:
+
+```hen
+proc make as () %sint { return rsrc_acquire(1); }
+
+proc bar as () {
+    make();    # -- compile error: nothing keeps the resource
+}
+```
+
 `.auto_rel` releases it at the end of its scope instead. It is paired with
 `.rel_proc`, the procedure that releases the resource. `.rel_proc` is given
 on the resource type, where the resource comes from, or beside `.auto_rel`
