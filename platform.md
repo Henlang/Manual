@@ -49,6 +49,7 @@ They can be tested the same way.
 | `IS_ENDIAN_LITTLE` | the platform stores the lowest byte of a number first |
 | `IS_ENDIAN_BIG` | the platform stores the highest byte of a number first |
 | `IS_OS_WINDOWS`, `IS_OS_LINUX`, `IS_OS_MACOS` | the program is for that operating system |
+| `IS_OS_EMSCRIPTEN` | the program is for a web page, through Emscripten (`wasm32-unknown-emscripten`) |
 | `IS_OS_NONE` | the program runs with no operating system (`thumbv7em-none-eabi`, `wasm32-unknown-unknown`) |
 | `IS_ARCH_X86_64`, `IS_ARCH_X86` | x86-64; 32-bit x86 |
 | `IS_ARCH_AARCH64`, `IS_ARCH_ARM` | 64-bit ARM; 32-bit ARM and Thumb |

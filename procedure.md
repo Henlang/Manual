@@ -674,7 +674,10 @@ and returned through a hidden pointer. On System V x86-64 (Linux) a record
 of up to 16 bytes travels in one or two registers, each 8 bytes of it in an
 integer register or, when it holds only reals, a vector one; a larger
 record, a packed one, or one for which too few registers are left, is
-copied onto the stack, and returned through a hidden pointer. Scalar and
+copied onto the stack, and returned through a hidden pointer. On
+WebAssembly a struct with one number or pointer in it travels as that
+number or pointer; any other record as on Windows, by a pointer to a copy
+and through a hidden pointer. Scalar and
 pointer arguments already match C. Mark every C procedure you import
 `@(.callconv("C"))`: for numbers and pointers the two conventions agree
 today, but they part for records, and may for more later.

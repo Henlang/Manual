@@ -135,6 +135,9 @@ free_expr(e.add.right);
 e.num = 3;                       # -- fine: e.add is empty
 ```
 
+Through a pointer, only the tag tells what the union holds. Moving the
+resource out clears the tag, so the union then holds nothing.
+
 An `@(.untag)` union cannot hold a resource at any level: it does not
 know which member it holds.
 

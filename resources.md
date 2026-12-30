@@ -105,6 +105,17 @@ proc foo as (%sint a) {
 }    # -- compile error: a was not released or passed on
 ```
 
+What a call gives is a resource too, even before it has a name. If nothing
+keeps it, that is a compile error:
+
+```hen
+proc make as () %sint { return rsrc_acquire(1); }
+
+proc bar as () {
+    make();    # -- compile error: nothing keeps the resource
+}
+```
+
 `.auto_rel` releases it at the end of its scope instead. It is paired with
 `.rel_proc`, the procedure that releases the resource. `.rel_proc` is given
 on the resource type, where the resource comes from, or beside `.auto_rel`
@@ -839,7 +850,19 @@ grow(rsrc_share_rw(list), 2 * n);    # -- list still owns, now the bigger block
 
 A share that releases must put a resource back on every path, so the owner
 never finds itself empty. The same holds for a pointer to a resource,
-`^%sint p`: `p^` is full when the procedure starts, and when it returns.
+`^%sint p`: `p^` is full when the procedure starts, and when it returns. And
+for a pointer to a struct that holds one:
+
+```hen
+proc reopen as (^Conn c) {
+    sclose(c^.fd);
+    c^.fd = sopen();      # -- must be put back
+}
+```
+
+Through a pointer from somewhere the compiler does not follow, such as
+another struct's member or a call, a resource can be swapped or shared, but
+not moved out or written over.
 
 Other shares of the same owner see the new block: they reach the memory
 through the owner, and keep an offset into it, not an address. One whose
@@ -1042,6 +1065,16 @@ share of anything else must show its pointer:
 # import label "c_fill": proc c_fill as @(.callconv("C")) (@(.share_rw) Raw<%^void> buf);   # -- void *
 # import label "c_swap": proc c_swap as @(.callconv("C")) (@(.share_rw) Raw<^%sint> fd);    # -- int *
 # import label "c_bad": proc c_bad as @(.callconv("C")) (@(.share_rw) Raw<%sint> fd);       # -- compile error: write its pointer
+```
+
+The same holds for a Hen procedure made for C, one with
+`@(.callconv("C"))` and a body. Write the procedure for Hen, and a wrapper
+for C:
+
+```hen
+proc renew as (@(.share_rw) %sint fd) { sclose(fd); fd = sopen(); }
+
+proc c_renew as @(.callconv("C")) (Raw<^%sint> fd) { renew(rsrc_share_rw(fd^)); }    # -- int *
 ```
 
 The compiler cannot see into C, so the declaration is taken on trust: it

@@ -97,9 +97,9 @@ development files must be installed (`libc6-dev` on Debian and Ubuntu, with
 GCC). A program is position-independent and finds a shared library that
 sits beside it, as a Windows program finds a DLL.
 
-Off x86-64, a struct or union passed to or returned from a
-[C procedure](foreign.md) by value is a compile error, for now: pass a
-pointer.
+A struct or union is passed to or returned from a
+[C procedure](foreign.md) by value on x86-64 and WebAssembly. For any other
+machine it is a compile error, for now: pass a pointer.
 
 ## Option files: .hencompile
 
