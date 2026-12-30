@@ -839,7 +839,19 @@ grow(rsrc_share_rw(list), 2 * n);    # -- list still owns, now the bigger block
 
 A share that releases must put a resource back on every path, so the owner
 never finds itself empty. The same holds for a pointer to a resource,
-`^%sint p`: `p^` is full when the procedure starts, and when it returns.
+`^%sint p`: `p^` is full when the procedure starts, and when it returns. And
+for a pointer to a struct that holds one:
+
+```hen
+proc reopen as (^Conn c) {
+    sclose(c^.fd);
+    c^.fd = sopen();      # -- must be put back
+}
+```
+
+Through a pointer from somewhere the compiler does not follow, such as
+another struct's member or a call, a resource can be swapped or shared, but
+not moved out or written over.
 
 Other shares of the same owner see the new block: they reach the memory
 through the owner, and keep an offset into it, not an address. One whose
