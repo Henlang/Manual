@@ -8,7 +8,7 @@ them use the C runtime.
 | Module | Gives | Needs |
 |--------|-------|-------|
 | `heap` | `Heap<T>`: an object that owns a typed block of memory | C `malloc`, `calloc`, `realloc`, `free` |
-| `mem` | `alloc(size)`, `alloc_zero(count, size)`, `release(block)`: untyped memory | C `malloc`, `calloc`, `free` |
+| `mem` | `alloc(size)`, `alloc_zero(count, size)`, `release(block)`: untyped memory; the size is [checked](cast.md#room-for-a-type-sizeof) against what it is cast to | C `malloc`, `calloc`, `free` |
 | `io` | `print`, `eprint`, `read`, `print_sint`, `print_s064`, `print_u064`, `print_real`, `print_fixed` | C `stdio` |
 | `process` | `run(command)` | C `system` |
 | `test` | `check(ok, what)`, `failed()`, `summary()` | `io` |

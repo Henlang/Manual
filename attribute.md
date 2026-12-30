@@ -208,6 +208,8 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
 | `.require` | code string | A condition checked at each call: on a parameter, what the caller must give; on the result, what the procedure gives back. See [Requirements](#requirements-require). |
+| `.sizeof` | alone, or `.target` | On a parameter: the caller gives a size written with `sizeof`; with `.target`, the size of the type the result is [cast to](cast.md#room-for-a-type-sizeof). |
+| `.max` | number | On an array's length, `[n !(.max=1024) sint]`: the most elements it may have [on the stack](array.md#a-length-known-only-while-running). |
 | `.unprefix` | string, list of strings, or `.level(N, string or list)` | On `# import module`: the labels are reached without these prefixes, `sdl.Init` for `SDL_Init`. The prefixes go down the chain to submodules; `.level(N, ...)` limits them to depths 1..N. See [Unprefixing names](module.md#unprefixing-names). |
 | `.make` | `.opaque` | On a type in `# export`: the module's users know it [only through a pointer](module.md#modules-inside-modules). |
 | `.dissolve` | boolean, depth N, or `.level(N)` | On `# import module`: flatten submodules into the imported module; bare dissolves every level, `N` the first N submodule layers. Runs after `.unprefix`. See [Dissolving submodules](module.md#dissolving-submodules). |
@@ -215,9 +217,10 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 An attribute is about **what stands next to it**: `.ro`, `.share_rw`,
 `.lock`. A context is about **how
 a call relates its values**, so it exists only in a signature: `.from`,
-`.nullcheck`, `.mem_alias`, `.require`. The exceptions are `.unprefix`
-and `.dissolve`, contexts of an import: they say how this file names the
-module's labels and whether submodules are flattened.
+`.nullcheck`, `.mem_alias`, `.require`, `.sizeof`. The exceptions are
+`.max`, on an array's length, and `.unprefix` and `.dissolve`, contexts of
+an import: they say how this file names the module's labels and whether
+submodules are flattened.
 
 ### Requirements: .require
 

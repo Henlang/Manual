@@ -16,7 +16,7 @@ costs nothing in the finished program.
 
 | Keyword | Gives |
 |---------|-------|
-| `sizeof(x)` | the size of a type or value, in bytes |
+| `sizeof(x)` | the size of a type or value, in bytes, with its [hidden cell](high_level_types.md#under-the-hood) |
 | `typeof(x)` | the type of a value |
 | `alignof(T)` | the alignment of a type, in bytes |
 | `countof(x)` | the number of elements in an array |
@@ -57,7 +57,9 @@ offsetof(Bar.list.[5]);    # -- element 5 of the member list
 offsetof(Dim.Pos.x);       # -- x, through the inherited Pos
 ```
 
-`offsetof` is worked out while compiling and gives a `u064`, in bytes.
+`offsetof` is worked out while compiling and gives a `u064`, in bytes. For
+a member with a [hidden cell](high_level_types.md#under-the-hood), it is
+where the value is, after the cell.
 An element's index must be known while compiling, and inside the array.
 A bit field that does not start on a byte has no byte offset: asking for
 one is a compile error.

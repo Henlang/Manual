@@ -76,7 +76,7 @@ bits.b = 1;                          # -- fields are reached directly
 No two members of a union share a type. A union auto-casts to any member's
 type (member name optional); a tagged union checks the tag and aborts on a
 wrong member, while `@(.untag)` still needs `@(.trust) cast`. A tagged
-union may hold a resource. There is no `Raw<union>`: `@(.untag)` is the C
+union may hold a resource. `@(.untag)`, or `Raw<union { ... }>`, is the C
 layout.
 
 [Primitive Types](primitive_types.md) ·
@@ -204,7 +204,7 @@ Attributes, `@( )`, go in front of a declaration or expression and say
 what a value is. A boolean attribute alone, like `.volatile`, means
 `.volatile=true`. A context, `!( )`, goes after a parameter or return type
 and says how a call relates its values: `.from`, `.nullcheck`,
-`.mem_alias`, `.require`. The compiler fills in what it can; `typeof` shows it all.
+`.mem_alias`, `.require`, `.sizeof`. The compiler fills in what it can; `typeof` shows it all.
 `!(.from)` is filled in from the body; where the compiler cannot tell, it
 is written: `!(.from=a)`, `!(.from={a, b})`, or `!(.from=_)` for none.
 [Attributes](attribute.md)
@@ -222,9 +222,15 @@ a = 44;                      # -- every element is 44
 [4 sint] f = @(.trust) cast(some);       # -- from a [? sint]: your word for the length
 ```
 
-Exactly `10 * sizeof(sint)` bytes. The compiler tracks the length while
-compiling, with nothing stored at runtime. An index outside the array is a
+In memory, the count and then the elements: `sizeof(a)` is 48 on a 64-bit
+target. `Raw<[10 sint]>` is only the elements, as in C. An index outside the array is a
 compile error, or an abort when known only while running.
+
+```hen
+[n sint] a;                       # -- n known only while running: on the stack, at most 64 KB
+[n !(.max=1024) sint] b;          # -- at most 1024 elements; more aborts
+```
+
 [Static Arrays](array.md)
 
 ## Pointers
@@ -323,14 +329,16 @@ number. For a foreign procedure that may or may not release, share with
 |---------|----------|
 | `^sint` | `Raw<^sint>` |
 | `%sint` | `Raw<%sint>` |
+| `[10 sint]` | `Raw<[10 sint]>` |
+| `Hold`, a struct | `Raw<Hold>`, or declared `Raw<struct { ... }>` |
 
 ```hen
 proc bar as () Raw<%^void> { return Raw(foo()); }    # -- exported: C layout, still tracked
 ```
 
-Pointers and resources are high-level by default: a hidden cell, at most
-a size the compiler picks, keeps what the compiler cannot prove, and the compiler removes
-it wherever it is not needed. A hidden return context lets the caller
+Pointers, resources and arrays are high-level by default: a hidden cell
+just before the value keeps its state, its kind of memory or its count.
+`sizeof` counts it; the compiler leaves it out of locals. A hidden return context lets the caller
 hold what a procedure returns. `Raw<T>` has no cell: still tracked, but
 what cannot be proved is a compile error. Exported signatures and fixed
 layouts are written with `Raw`, and so are foreign signatures.
@@ -484,7 +492,7 @@ type Dim as struct {
     # .procedure show { show_text, Page.show_hex };    # -- one member name, several procedures
 
     # .state {
-        .init (sint n) { text = @(.trust) cast(mem.alloc(n)); }
+        .init (sint n) { text = @(.trust) cast(mem.alloc(cast(n * sizeof(data)))); }
         .quit () { mem.release(text); }  # -- runs on its own, never by hand
     }
 

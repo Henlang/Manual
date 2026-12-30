@@ -413,7 +413,9 @@ builtin_name := (name_chars => texvar k) {builtin::is(k)};
 # f(1, .y = 2): an argument may name its parameter; `.$1 = 3` names it by number.
 arg          := field_init / expr;
 args         := arg (. "," . arg)*;
-builtin_call := builtin_name (. type_args)? . "(" . (args .)? ")";
+# sizeof(%sint), sizeof([4 r032]): a type no expression starts like.
+type_x       := ptr_type / res_type / err_type / array_type;
+builtin_call := builtin_name (. type_args)? . "(" . (type_x . ")" / (args .)? ")");
 group        := "(" . expr . ")";
 
 # {1, 2, 3}   {.x = 1, .y = 2}   {.[4] = 5}   {}   a trailing comma is fine
@@ -454,7 +456,9 @@ attr_args := attr_item (. "," . attr_item)* (. ",")?;
 # .format("printf", 1, 2): a C marker's values (inside .C only)
 attr_vals := expr (. "," . expr)+;
 attr_call := "." member_name . "(" . (attr_args / attr_vals / expr) . ")";
-attr_item := attr_call / "." member_name (. "=" . (attr_call / expr))?;
+# .sizeof=.target: the size of what the result is cast to
+attr_word := "." member_name;
+attr_item := attr_call / "." member_name (. "=" . (attr_call / expr / attr_word))?;
 attr_list := "(" . attr_item (. "," . attr_item)* (. ",")? . ")";
 attrs     := "@" . attr_list;
 context   := "!" . attr_list;
@@ -544,10 +548,11 @@ generic     := path . type_args;
 array_any   := "?";
 array_infer := "_";
 array_len   := array_any / array_infer / val;
+# `[n !(.max=1024) sint]`: on the stack, never more than 1024.
 # `[10 ^sint]`, `[n ^sint]`: the ^ belongs to the type. One written against a
 # name, `[p^ sint]`, follows it: the length is what p points at.
 array_type  := "[" . int_lit . ptr_type . "]" / "[" . name spc+ ptr_type . "]"
-             / "[" . array_len . type_ref . "]" / "[" . type_ref . "]";
+             / "[" . array_len . (context .)? type_ref . "]" / "[" . type_ref . "]";
 ptr_type    := "^" . type_ref;
 res_type    := "%" . type_ref;
 err_type    := "&" . type_ref;

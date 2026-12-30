@@ -36,7 +36,7 @@ An object is set up by an **initializer**, `.init`, and taken down by its
 
     # .state {
         .init (sint n) {
-            text = @(.trust) cast(mem.alloc(n));
+            text = @(.trust) cast(mem.alloc(cast(n * sizeof(data))));
         }
 
         .quit () {

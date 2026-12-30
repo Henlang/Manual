@@ -32,17 +32,17 @@ Type default
 
 Low-level type
 : A type that is exactly its data and nothing more, like its C equivalent.
-  `sint` and `[10 sint]` are low-level types; so is any `Raw` type.
+  `sint` is a low-level type; so is any `Raw` type.
 
 High-level type
 : A type that can keep, inside the compiled program, what the compiler
-  could not prove about it, in a hidden cell. Pointers and resources are
-  high-level by default. See [High-Level Types](high_level_types.md).
+  could not prove about it, in a hidden cell. Pointers, resources and
+  arrays are high-level by default. See [High-Level Types](high_level_types.md).
 
 Hidden cell
 : The small piece of memory beside a high-level value where its state is
-  kept while running, when the compiler cannot prove it. Removed wherever
-  it is not needed. See [The hidden cell](high_level_types.md#the-hidden-cell).
+  kept while running. Part of the type's size; left out of what only the
+  compiler sees. See [The hidden cell](high_level_types.md#the-hidden-cell).
 
 Raw
 : A type in the plain layout C uses, with no hidden cell: `Raw<^sint>`.

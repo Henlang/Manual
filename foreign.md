@@ -54,8 +54,9 @@ conversion:
 | `@(.ro) Raw<^T>` | `const T *` |
 | `Raw<^[data]>` | `char *` |
 | `Raw<^void>` | `void *` |
-| `struct` | `struct`, laid out the same by default |
-| `@(.untag) union` | `union` |
+| `Raw<[n T]>`, a member or a variable | `T name[n]` |
+| `Raw<struct>`, or a `struct` of plain members | `struct` |
+| `Raw<union>`, `@(.untag) union` | `union` |
 | `enum s032` | an `enum`, or an `int` of named values |
 | `proc<(sint) sint>` | `int (*)(int)` |
 | `Raw<Varg>` | `...` |
@@ -63,6 +64,24 @@ conversion:
 `sint`, `uint`, `real` and `data` are [type defaults](platform.md#type-defaults):
 they follow the platform, as `int` does. For a C library, use the sized
 type that matches the C declaration.
+
+### High-level types in C terms
+
+No high-level type goes to C: write a [wrapper](#limits-and-the-way-around-them)
+with `Raw` types. This is what each one is in memory, for reading it in a
+debugger ([Under the hood](high_level_types.md#under-the-hood)), and what
+to write instead:
+
+| Hen | In C terms, on a 64-bit target | For C, write | C sees |
+|-----|--------------------------------|--------------|--------|
+| `%s032` | `struct { uint8_t state; int32_t value; }` | `Raw<%s032>` | `int32_t` |
+| `^T` | `struct { uint8_t kind; T *value; }` | `Raw<^T>` | `T *` |
+| `%^T` | `struct { uint8_t state; T *value; }` | `Raw<%^T>` | `T *` |
+| `[4 s032]` | `struct { uint64_t count; int32_t value[4]; }` | `Raw<[4 s032]>` | `int32_t name[4]` |
+| `[2 [4 s032]]` | `struct { uint64_t count[2]; int32_t value[2][4]; }` | `Raw<[2 [4 s032]]>` | `int32_t name[2][4]` |
+| `^[n T]`, `^[? T]` | `struct { uint64_t count; T *value; }` | `Raw<^[? T]>` and a length | `T *`, and a number |
+| a tagged union | `struct { uint16_t tag; union { ... } value; }` | `Raw<union>` and an enum | `union`, and a number |
+| `Error` | a struct of its own | a return code | `int32_t` |
 
 ### Pointers need the C layout
 
@@ -188,7 +207,9 @@ must match the real C function.
 ### C structs
 
 A C struct is declared as a Hen struct with the same members in the same
-order. It is laid out the way C lays it out:
+order. One of plain members is laid out the way C lays it out. For one
+with pointers or arrays, write
+[`Raw<struct { ... }>`](high_level_types.md#raw-structs-and-unions):
 
 ```hen
 # -- C: struct timespec { int64_t tv_sec; int64_t tv_nsec; };
@@ -196,6 +217,12 @@ type TimeSpec as struct {
     s064 seconds;
     s064 nanoseconds;
 };
+
+# -- C: struct user { char name[32]; struct user *next; };
+type User as Raw<struct {
+    Raw<[32 data]> name;
+    Raw<^User> next;
+}>;
 
 # import label "clock_gettime": proc clock_gettime as @(.callconv("C")) (s032 clock, Raw<^TimeSpec> t) s032;
 
@@ -440,7 +467,8 @@ used only from Hen, through its [`.henc`](libraries.md), has no such limit.
 
 | Hen | C sees |
 |-----|--------|
-| the [types that match](#types-that-match), structs, `@(.untag)` unions, enums | the same |
+| the [types that match](#types-that-match), enums | the same |
+| `Raw<Hold>`, `Raw<^Hold>` of a Hen struct | a `struct` of its own name, in the C layout |
 | `Raw<%s032>` | the plain number |
 | `Raw<^T>`, `Raw<%^T>` | the plain address |
 | a share parameter of a `Raw` type | the plain number or address |

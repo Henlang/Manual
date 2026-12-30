@@ -174,7 +174,8 @@ The types follow [Types that match](foreign.md#types-that-match):
 | `T *`, `const T *` | `Raw<^T>`, `@(.ro) Raw<^T>` |
 | `char *`, `const char *` | `Raw<^[data]>`, `@(.ro) Raw<^[data]>`; a `const char *` parameter or result is `@(.ro, .nullterm)`, so a string passed to it [must end in 0](foreign.md#marking-a-terminated-string-nullterm) (`"text" 0`) |
 | `void *` | `Raw<^void>` |
-| `T[n]` | `[n T]` |
+| `T[n]` | `Raw<[n T]>` |
+| `struct`, `union` | `Raw<struct>`, `Raw<union>` |
 | `...` | `Raw<Varg>` |
 
 C types Hen does not have (`long double`, `_Complex`, vector types) are

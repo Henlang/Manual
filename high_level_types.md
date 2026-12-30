@@ -6,14 +6,16 @@ into the running program, so safety is checked there too where the
 compiler could not prove it. `Raw<T>` gives the same type in the plain
 layout C uses.
 
-Numbers, booleans, `data`, and structs and arrays made only of them, are
-plain: exactly their bytes, as in C.
+Numbers, booleans, `data`, and structs made only of them, are plain:
+exactly their bytes, as in C.
 
 | Written | C layout |
 |---------|----------|
 | `^sint` | `Raw<^sint>` |
 | `%sint` | `Raw<%sint>` |
 | `^[? sint]` | `Raw<^[? sint]>` |
+| `[10 sint]` | `Raw<[10 sint]>` |
+| a struct holding any of them, `Hold` | `Raw<Hold>` |
 | `sint` | `sint` is already plain |
 
 Settings for a pointer or a resource, such as
@@ -26,7 +28,9 @@ it, managed by the compiler. It keeps what the compiler could not prove
 while compiling:
 
 - whether a [resource](resources.md) is held, has moved, or was released;
-- the length of an array that a pointer points at;
+- the length of an array, and of an array that a pointer points at;
+- what kind of memory a pointer points into: the stack, the binary or the
+  heap;
 - what a [share](resources.md#sharing) is a share of, and whether it may
   write.
 
@@ -44,20 +48,63 @@ The cell follows a few rules:
 - **It lives where the owner lives**: on the stack for a local, or inside
   the heap memory that holds the owner. It does not move when the owner
   moves on; it records the move instead.
-- **It is small**: at most 8 bytes beside the value, 16 where really
-  needed, with room kept for later use. The compiler sizes it for the
-  target.
-- **It costs nothing where it is not needed.** Inside a module, the
-  compiler removes every cell, and every check, that it can prove is not
-  needed. In most code, that is all of them.
+- **It is part of the size.** `sizeof` counts it, and always gives the
+  same number for a type.
+- **It costs nothing where nobody else sees it.** The compiler leaves the
+  cell out of a local, a parameter or a result when it sees every use, and
+  leaves out every check it can prove is not needed.
 
-What the cell holds, and how, is not part of the language. Only what it
-does is.
+An index through a `^[? sint]` is checked against the length in its cell.
 
-An [array](array.md) of plain values, `[10 sint]`, needs no cell: its
-length is part of its type. A pointer to an array of unknown length,
-`^[? sint]`, keeps the length in its cell, and every index through it is
-checked.
+## Under the hood
+
+A high-level type is a real struct that the compiler writes. Its name is
+hidden: it cannot be written in Hen. **The value always comes last**, and
+the cell just before it, so an address is always the address of the value.
+
+| Written | Is the hidden type | In memory |
+|---------|--------------------|-----------|
+| `%T` | `Resource<T>` | its state, then the value |
+| a struct, union or object that holds a resource | `Resource<T>` | its state, then its members |
+| `^T` | `Pointer<T>` | the kind of memory it points into, then the address |
+| `[n T]` | `Array<T>` | the count, then the elements |
+| `[n [m T]]` | `MultiArray<T>` | every count, then all the elements |
+| `^[n T]`, `^[? T]` | `ArrayPointer<T>` | the count, then the address of the first element |
+| a tagged union | `Tag<T>` | the tag, then the member |
+
+The state and the kind are one byte, with room up to the alignment of the
+value. A count is a `uptr`. On a 64-bit target:
+
+```hen
+sizeof(%sint);          # -- 8: the state, a sint
+sizeof(^sint);          # -- 16: the kind, an address
+sizeof([10 sint]);      # -- 48: the count, ten sint
+sizeof(Raw<%sint>);     # -- 4
+sizeof(Raw<^sint>);     # -- 8
+sizeof(Raw<[10 sint]>); # -- 40
+```
+
+:::{warning}
+`sizeof(a)` of an array is more than its elements. To give C the size of a
+buffer, count the elements: `countof(a) * sizeof(data)`.
+:::
+
+- **What a pointer points at is only the value.** `^[10 sint]` leads to
+  ten `sint`, with no count before them, and heap memory for
+  `%^[n sint]` is `n * sizeof(sint)` bytes. A struct on the heap is whole:
+  its members keep their cells.
+- **An element is only its elements.** In `[4 [8 data]]`, the counts are
+  in front of the whole.
+- **Whole where others see it:** in heap memory, in a struct, in an
+  exported variable, in an exported signature, and in a procedure called
+  through a pointer.
+- **Slim where only the compiler does:** a local variable, or a procedure
+  called only in its own file.
+- The length of an array is in its type, so the count is never read back.
+  A variable at the top of a module that starts all zero keeps a zero
+  there, and takes no room in the file.
+
+`Error`, `Anything`, `Varg` and coroutines have layouts of their own.
 
 ## The return context
 
@@ -75,11 +122,9 @@ context is removed wherever the compiler can do without it.
 
 ## Raw: the C layout
 
-`Raw<T>` is `T` with no hidden cell: exactly the bytes C would have.
-`Raw<Varg>` is C's `...` in a C signature
-([Variable arguments](procedure.md#variable-arguments)). There is no
-`Raw<union>`: mark the union [`@(.untag)`](union.md#leaving-the-tag-out)
-for the C layout.
+`Raw<T>` is `T` with no hidden cell, all the way through: exactly the
+bytes C would have. `Raw<Varg>` is C's `...` in a C signature
+([Variable arguments](procedure.md#variable-arguments)).
 
 ```hen
 Raw<^void> p;           # -- a plain C pointer
@@ -103,6 +148,36 @@ if ready then sclose(x);    # -- compile error: x is uncertain, and Raw has no c
 Raw<%^void> r = Raw(foo());    # -- still a resource, still to be released
 ```
 
+### Raw structs and unions
+
+`Raw<struct { ... }>` and `Raw<union { ... }>` declare a type in the C
+layout. Every member must be plain or `Raw`: a high-level member is a
+compile error. A `Raw<union>` has no tag, as with
+[`@(.untag)`](union.md#leaving-the-tag-out).
+
+```hen
+type Packet as Raw<struct {
+    u032 kind;
+    Raw<[16 data]> name;    # -- char name[16]
+    Raw<^void> user;        # -- void *user
+}>;
+```
+
+`Raw<Hold>`, of a struct that exists, is a new struct with the same
+members, each one `Raw`. `Raw(h)` makes one from `h`, member by member,
+and moves the resources in it. `cast` turns it back:
+
+```hen
+type Hold as struct { sint n; %sint fd; };
+
+Hold h = {1, sopen()};
+Raw<Hold> r = Raw(h);    # -- h.fd moved into r
+Hold back = cast(r);     # -- and back
+```
+
+A pointer to one layout does not become a pointer to the other. Memory
+that C made is in the C layout: keep it `Raw`.
+
 ### Where Raw is required
 
 `Raw` is written where the layout is a contract with code outside Hen:
@@ -110,10 +185,11 @@ Raw<%^void> r = Raw(foo());    # -- still a resource, still to be released
 | Where | Example |
 |-------|---------|
 | an exported signature | `proc bar as () Raw<%^void>` |
-| a struct whose layout is fixed: exported, used by C, or `.pack` | `Raw<^Node> next;` |
+| a struct whose layout is fixed: used by C, written to a file, or the registers of a chip | `Raw<struct { Raw<^Node> next; }>` |
+| a variable of C's | `# import label "table": Raw<[8 s032]> table;` |
 | a [foreign procedure](resources.md#foreign-procedures)'s signature | `# import label "free": proc c_free as @(.callconv("C")) (Raw<%^void> p);` |
 
-A high-level type in any of them is a compile error. To export a
+A high-level type in what goes to C is a compile error. To export a
 procedure written with high-level types, wrap it in one written with
 `Raw`:
 
@@ -204,7 +280,7 @@ var r = Raw(p);       # -- Raw<^sint>
 
 | | High-level (default) | `Raw` |
 |-|----------------------|-------|
-| Size | the value, plus a cell where needed | exactly the value |
+| Size | the value and its cell | exactly the value |
 | Checked while compiling | yes | yes |
 | Checked while running | where the compiler could not prove it | never: unprovable is a compile error |
 | Best for | everything inside Hen | exports, foreign procedures, fixed layouts |

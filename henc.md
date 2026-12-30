@@ -32,6 +32,7 @@ A program has a `proc main as () s032`, or
 | `--div0-check`, `--no-div0-check` | division-by-zero check (on in a debug build) |
 | `--narrow-check`, `--no-narrow-check` | narrowing-cast check (on in a debug build) |
 | `--no-assert` | leave every `assert` out |
+| `--stack-array-max=<bytes>` | the most room for an array whose [length is known only while running](array.md#a-length-known-only-while-running) and has no `!(.max)` (default 65536) |
 | `--test`, `--filter=<text>` | build the file's [tests](testing.md) and run them; only those whose names contain the text |
 | `--check` | check the file and what it imports; print only problems |
 | `--check-syntax` | only parse the file; print only problems |
