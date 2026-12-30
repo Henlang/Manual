@@ -243,6 +243,29 @@ A value whose state is still [uncertain](resources.md#moves-on-only-some-paths)
 cannot become `Raw`, since only the cell knew its state: that is a compile
 error until the state is settled.
 
+A struct is converted member by member, and `cast` turns it back
+([Raw structs and unions](high_level_types.md#raw-structs-and-unions)):
+
+```hen
+Raw<Hold> r = Raw(h);
+Hold back = cast(r);
+```
+
+## Room for a type: .sizeof
+
+A cast from untyped memory to a typed pointer takes your word for the
+size. A parameter marked `!(.sizeof=.target)` lets the compiler check it:
+the number given must be the size of what the pointer is cast to. Marked
+`!(.sizeof)`, it must be written with a `sizeof`.
+
+```hen
+proc alloc as (u064 size !(.sizeof=.target)) %^void { ... }
+
+%^Log p = @(.trust) cast(alloc(sizeof(Log)));     # -- fine
+%^Log q = @(.trust) cast(alloc(sizeof(sint)));    # -- compile error: not the size of a Log
+%^[n Log] r = @(.trust) cast(alloc(n * sizeof(Log)));    # -- fine: n is a u064
+```
+
 ## An integer as bytes
 
 A cast turns an integer into an array of bytes, and back, in this

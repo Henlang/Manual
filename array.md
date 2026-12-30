@@ -223,11 +223,43 @@ z = 44;               # -- all ten are 44
 z = {1, 2, 3};        # -- the first three; the rest are 0
 ```
 
+## A length known only while running
+
+The length of a local array may be known only while the program runs. The
+array is on the stack, starts at zero, and ends with its scope:
+
+```hen
+proc sum as (sint n) sint {
+    [n sint] squares;
+    for 0..<n -> sint i { squares[i] = i * i; }
+    ...
+}
+```
+
+The stack is small, so the length has a limit. Give it with `!(.max)`, in
+elements; without it, the array may take 64 KB, or what
+[`--stack-array-max`](henc.md) says. A longer or a negative length
+[aborts](error_handling.md#aborts):
+
+```hen
+[n !(.max=1024) sint] a;    # -- aborts if n is more than 1024
+```
+
+Such an array cannot hold resources, and cannot be declared in a
+coroutine. For more room, use the [heap](allocator.md).
+
+## Size in memory
+
+An array is its count, then its elements, and `sizeof` gives the size of
+both. See [Under the hood](high_level_types.md#under-the-hood). The size of
+the elements alone is `countof(a) * sizeof(sint)`.
+
+`Raw<[10 sint]>` is only the elements, as in C.
+
 ## Exporting an array
 
-An array of plain values, `[10 sint]`, is exactly its bytes, as in C, so
-it can be exported as it is. What the compiler knows about it, such as
-its length, does not travel with it: C must keep to it.
+An array that C reads, a variable or a member of a struct, is written
+`Raw<[10 sint]>`. Its length does not travel with it: C must keep to it.
 
 To give C an array whose length is known only while running, export a
 [`Raw`](high_level_types.md#raw-the-c-layout) pointer and the length, the

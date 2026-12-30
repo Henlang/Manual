@@ -183,7 +183,10 @@ what it holds:
 - Otherwise each member, or element, is released with its own
   `.rel_proc`: the last first, and an inner container in the same way.
 - A resource with no `.rel_proc` must be released, passed on or leaked by
-  hand before the scope ends. Otherwise it is a compile error.
+  hand before the scope ends. Otherwise it is a compile error, or an abort
+  when that is known only while running.
+- Heap memory that holds resources is treated the same: what is in it goes
+  first, then the memory.
 - A container with no resource at any level: `.auto_rel` does nothing.
 
 ```hen
@@ -697,6 +700,21 @@ type TreeNode as struct {
 %^TreeNode c = p^.children[0];         # -- compile error: c still holds a share of p
 ```
 
+The same holds for a plain pointer, `^T`: one that is kept where it would
+outlive what it points at is a compile error, or an abort when known only
+while running ([Where a pointer points](pointer.md#where-a-pointer-points)):
+
+```hen
+^Node first;
+
+first = ptrof(list^.head);      # -- compile error: list may be released before first ends
+b^.parent = ptrof(a^);          # -- compile error: a does not own b
+a^.child^.parent = ptrof(a^);   # -- fine: a owns its child
+```
+
+`@(.bits) cast` copies bits, so it refuses a resource, and anything that
+holds one: there would be two owners.
+
 The compiler proves all of this inside each procedure and its signature.
 
 ### Links between things side by side
@@ -979,31 +997,32 @@ rather than filling in a variable.
 
 ## The hidden cell
 
-A resource, a pointer, and a container that holds them have a **hidden
-cell**: a small piece of memory, next to the value, that the compiler
-manages. It keeps what the compiler cannot prove while compiling: whether
-the resource is held, whether it has moved, how long an array is. A share
-refers to its owner's cell, so it sees a move or a release as soon as it
-happens.
-
-- The cell lives **where the owner lives**: on the stack for a local, or
-  inside the heap memory that holds the owner. It never moves, even when
-  the owner moves on.
-- Its size is the compiler's choice, and can differ by target: on a
-  desktop, at most 8 bytes, 16 where really needed.
-- The compiler **removes it** wherever it can prove it is not needed,
-  which in most code is everywhere.
-
-What the cell holds, and how, is not part of the language. Only what it
-does is. See [High-Level Types](high_level_types.md#the-hidden-cell).
-
+A resource, and a container that holds one, has a **hidden cell** just
+before the value: its state, held or not. The compiler follows a local
+owner while compiling and leaves the cell out; in heap memory, in a
+struct and in a module variable it is always there. `sizeof` counts it.
+See [Under the hood](high_level_types.md#under-the-hood).
 
 ## Resources at module level
 
-A resource declared at the top of a module lives until the program ends.
-In a program, the end of `main` is the end of its scope, and the usual
-rules apply there. A library has no `main`, so the compiler cannot check
-it: it warns instead.
+A resource declared at the top of a module lives until the program ends,
+and any procedure may change it. Its state is kept in the variable:
+
+```hen
+%sint port;
+
+proc open as () { port = sopen(); }     # -- aborts if port already holds one
+proc close as () { sclose(port); }      # -- aborts if port holds none
+
+proc main as () {
+    open();
+    close();
+}    # -- port still held here: a compile error, or an abort when known only while running
+```
+
+Where the compiler can tell, breaking a rule is a compile error. Marked
+`.auto_rel`, with a `.rel_proc`, it is released when `main` ends. A library
+has no `main`: what its module variables hold is for its users to release.
 
 The module is the outermost scope, so a module resource can be shared
 with every procedure below it.

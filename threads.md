@@ -28,12 +28,13 @@ This is a whole program, over the C library's own names:
 ```hen
 type thrd_t as uptr;
 type Work as struct { u032 from; u032 to; u064 sum; };
-type WorkFn as @(.callconv("C"), .thread) proc<(Raw<^Work>) s032>;
+type WorkFn as @(.callconv("C"), .thread) proc<(Raw<^void>) s032>;
 
-# import label "thrd_create": proc thrd_create as @(.callconv("C")) (@(.start) Raw<^thrd_t> t, WorkFn run, Raw<^Work> work) s032;
+# import label "thrd_create": proc thrd_create as @(.callconv("C")) (@(.start) Raw<^thrd_t> t, WorkFn run, Raw<^void> work) s032;
 # import label "thrd_join": proc thrd_join as @(.callconv("C")) (@(.join) thrd_t t, Raw<^s032> result) s032;
 
-proc add as @(.callconv("C"), .thread) (Raw<^Work> w) s032 {
+proc add as @(.callconv("C"), .thread) (Raw<^void> arg) s032 {
+    ^Work w = @(.trust) cast(arg);
     for w^.from..w^.to -> u032 i { w^.sum += i; }
     return 0;
 }
@@ -113,7 +114,7 @@ It may use atomic and guarded module variables, and what it owns.
 ```hen
 @(.atomic) u032 beats;
 
-proc beat as @(.callconv("C"), .thread) (Raw<^Work>) s032 { loop { beats++; } }
+proc beat as @(.callconv("C"), .thread) (Raw<^void>) s032 { loop { beats++; } }
 
 thrd_create(ptrof(t), beat, 0);
 thrd_detach(t);

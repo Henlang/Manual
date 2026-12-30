@@ -735,6 +735,29 @@ proc keep as (@(.heap) ^[? data] p) { ... }
 keep(ptrof(buf));    # -- compile error: buf is on the stack
 ```
 
+A `^T` also carries the kind of memory it points into while the program
+runs, in its [hidden cell](high_level_types.md#under-the-hood). So a
+pointer to a local that would be kept for longer is caught in both cases:
+a compile error where the compiler can tell, and an abort where it cannot.
+
+```hen
+^sint kept;
+
+proc keep as (^sint p) { kept = p; }
+
+type Box as struct { ^sint p; };
+
+proc foo as (Box b) {
+    sint x = 5;
+    kept = ptrof(x);    # -- compile error: x ends before kept
+    keep(ptrof(x));     # -- compile error: keep keeps it
+    keep(b.p);          # -- checked while running: aborts if it points into the stack
+}
+```
+
+A `Raw` pointer and a pointer to an array, `^[n T]` or `^[? T]`, do not
+carry the kind: they are checked only while compiling.
+
 ## Owning memory
 
 A pointer that owns heap memory is a [resource](resources.md): `%^sint`
@@ -747,14 +770,13 @@ read-only data becoming writable, is stopped. See
 
 ## The high-level and the C layout
 
-A `^sint` is [high-level](high_level_types.md): where the compiler cannot
-prove something about it, such as the length of what it points at, its
-hidden cell keeps that while running.
+A `^sint` is [high-level](high_level_types.md): its hidden cell keeps the
+kind of memory it points into, and that of a `^[? sint]` the length.
 `Raw<^sint>` is a plain C address, with no cell, still tracked while
 compiling.
 
 ```hen
-^sint x;               # -- high-level: a hidden cell where needed
+^sint x;               # -- high-level: a hidden cell, then the address
 Raw<^sint> y;          # -- exactly a C pointer
 ```
 
