@@ -413,7 +413,9 @@ builtin_name := (name_chars => texvar k) {builtin::is(k)};
 # f(1, .y = 2): an argument may name its parameter; `.$1 = 3` names it by number.
 arg          := field_init / expr;
 args         := arg (. "," . arg)*;
-builtin_call := builtin_name (. type_args)? . "(" . (args .)? ")";
+# sizeof(%sint), sizeof([4 r032]): a type no expression starts like.
+type_x       := ptr_type / res_type / err_type / array_type;
+builtin_call := builtin_name (. type_args)? . "(" . (type_x . ")" / (args .)? ")");
 group        := "(" . expr . ")";
 
 # {1, 2, 3}   {.x = 1, .y = 2}   {.[4] = 5}   {}   a trailing comma is fine
