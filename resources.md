@@ -1056,6 +1056,16 @@ share of anything else must show its pointer:
 # import label "c_bad": proc c_bad as @(.callconv("C")) (@(.share_rw) Raw<%sint> fd);       # -- compile error: write its pointer
 ```
 
+The same holds for a Hen procedure made for C, one with
+`@(.callconv("C"))` and a body. Write the procedure for Hen, and a wrapper
+for C:
+
+```hen
+proc renew as (@(.share_rw) %sint fd) { sclose(fd); fd = sopen(); }
+
+proc c_renew as @(.callconv("C")) (Raw<^%sint> fd) { renew(rsrc_share_rw(fd^)); }    # -- int *
+```
+
 The compiler cannot see into C, so the declaration is taken on trust: it
 must say what the C code really does.
 
