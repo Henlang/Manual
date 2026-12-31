@@ -209,7 +209,7 @@ must match the real C function.
 A C struct is declared as a Hen struct with the same members in the same
 order. One of plain members is laid out the way C lays it out. For one
 with pointers or arrays, write
-[`Raw<struct { ... }>`](high_level_types.md#raw-structs-and-unions):
+[`Raw<struct> { ... }`](high_level_types.md#raw-structs-and-unions):
 
 ```hen
 # -- C: struct timespec { int64_t tv_sec; int64_t tv_nsec; };
@@ -219,10 +219,10 @@ type TimeSpec as struct {
 };
 
 # -- C: struct user { char name[32]; struct user *next; };
-type User as Raw<struct {
+type User as Raw<struct> {
     Raw<[32 data]> name;
     Raw<^User> next;
-}>;
+};
 
 # import label "clock_gettime": proc clock_gettime as @(.callconv("C")) (s032 clock, Raw<^TimeSpec> t) s032;
 
@@ -240,8 +240,9 @@ type Queue as struct {};    # -- C: typedef struct queue Queue;
 ```
 
 For a packed C struct, use [`@(.pack)`](struct.md#packing-and-alignment).
-For a C union, use [`@(.untag)`](union.md#tagged-by-default): a Hen union
-has a hidden tag unless told not to.
+For a C union, use
+[`Raw<union> { ... }`](high_level_types.md#raw-structs-and-unions): a plain
+Hen union has a hidden tag.
 
 ### Callbacks
 

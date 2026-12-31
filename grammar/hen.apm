@@ -127,6 +127,7 @@ kw_goto     = (name_chars => texvar k) {k == "goto"};
 kw_break    = (name_chars => texvar k) {k == "break"};
 kw_continue = (name_chars => texvar k) {k == "continue"};
 kw_type     = (name_chars => texvar k) {k == "type"};
+kw_raw      = (name_chars => texvar k) {k == "Raw"};
 kw_struct   = (name_chars => texvar k) {k == "struct"};
 # The words of compiler instructions. They follow `#`, so they are not
 # reserved: `import`, `run` or `test` is still a name anywhere else.
@@ -534,6 +535,7 @@ var_decl   := type_spec . bind (. "," . bind)*;
 # ==== types ===========================================================================
 #   ^sint   %sint   &Error   [10 sint]  [sint]  [? sint]  [_ sint]   Box<sint>
 #   proc<(sint) bool>   struct { ... }   union { ... }   enum u008 { ... }
+#   Raw<struct> { ... }   Raw<union> { ... }
 #
 # In an expression a type with arguments is an atom, `generic`, tried before a
 # plain name: `foo<real>()` is a template call, as is `a < b > (c)`
@@ -577,6 +579,10 @@ members     := "{" . (member_item .)* "}";
 opaque_body := "{" . "?" . "}";
 struct_type := kw_struct . (opaque_body / members);
 union_type  := kw_union . (opaque_body / members);
+# Raw<struct> { ... }, Raw<union> { ... }: the record as C has it. It comes
+# before `generic`, which is Raw<T> of a type there already is.
+raw_struct  := kw_raw . "<" . kw_struct . ">" . (opaque_body / members);
+raw_union   := kw_raw . "<" . kw_union . ">" . (opaque_body / members);
 
 # RED = 0,  BLUE,  8,  PURPLE or 3,  GREY or
 enum_eq     := name . "=" . expr;
@@ -593,7 +599,8 @@ enum_type   := kw_enum (. type_ref)? . "{" (. enum_match)?
 attr_type := attrs . type_ref;
 
 type_ref := attr_type / anon_template / ptr_type / res_type / err_type / array_type / proc_type
-          / typeof_type / struct_type / union_type / enum_type / type_kw / generic / path;
+          / typeof_type / struct_type / union_type / raw_struct / raw_union / enum_type / type_kw
+          / generic / path;
 
 # Template parameters: <type T>, <type T = sint>.
 # `type T`, or `T` alone: "type is assumed" (template.md).
