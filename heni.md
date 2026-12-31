@@ -112,7 +112,8 @@ a [`# export`](module.md#exporting-labels) list.
 |---|-----|
 | a function, variadic ones included | `# import label "f": proc f as @(.callconv("C")) (...) R;` |
 | a global | `# import label "g": T g;` |
-| a struct, union, enum | a struct, an `@(.untag)` union, an enum |
+| a struct, union | [`Raw<struct> { ... }`, `Raw<union> { ... }`](high_level_types.md#raw-structs-and-unions) |
+| an enum | an enum |
 | a struct, union or enum with no name | written in place, where it is used; [with no member name](struct.md#unnamed-members), its members are the outer struct's |
 | a typedef | a type alias; one with its record's name is that type |
 | a function pointer | `@(.callconv("C")) proc<(...) R>` |

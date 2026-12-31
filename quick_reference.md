@@ -76,7 +76,7 @@ bits.b = 1;                          # -- fields are reached directly
 No two members of a union share a type. A union auto-casts to any member's
 type (member name optional); a tagged union checks the tag and aborts on a
 wrong member, while `@(.untag)` still needs `@(.trust) cast`. A tagged
-union may hold a resource. `@(.untag)`, or `Raw<union { ... }>`, is the C
+union may hold a resource. `@(.untag)`, or `Raw<union> { ... }`, is the C
 layout.
 
 [Primitive Types](primitive_types.md) ·
@@ -330,7 +330,7 @@ number. For a foreign procedure that may or may not release, share with
 | `^sint` | `Raw<^sint>` |
 | `%sint` | `Raw<%sint>` |
 | `[10 sint]` | `Raw<[10 sint]>` |
-| `Hold`, a struct | `Raw<Hold>`, or declared `Raw<struct { ... }>` |
+| `Hold`, a struct | `Raw<Hold>`, or declared `Raw<struct> { ... }` |
 
 ```hen
 proc bar as () Raw<%^void> { return Raw(foo()); }    # -- exported: C layout, still tracked

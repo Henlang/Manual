@@ -152,17 +152,22 @@ Raw<%^void> r = Raw(foo());    # -- still a resource, still to be released
 
 ### Raw structs and unions
 
-`Raw<struct { ... }>` and `Raw<union { ... }>` declare a type in the C
+`Raw<struct> { ... }` and `Raw<union> { ... }` declare a type in the C
 layout. Every member must be plain or `Raw`: a high-level member is a
 compile error. A `Raw<union>` has no tag, as with
 [`@(.untag)`](union.md#leaving-the-tag-out).
 
 ```hen
-type Packet as Raw<struct {
+type Packet as Raw<struct> {
     u032 kind;
     Raw<[16 data]> name;    # -- char name[16]
     Raw<^void> user;        # -- void *user
-}>;
+};
+
+type Reading as Raw<union> {
+    s032 whole;
+    r032 part;
+};
 ```
 
 `Raw<Hold>`, of a struct that exists, is a new struct with the same
@@ -187,7 +192,7 @@ that C made is in the C layout: keep it `Raw`.
 | Where | Example |
 |-------|---------|
 | an exported signature | `proc bar as () Raw<%^void>` |
-| a struct whose layout is fixed: used by C, written to a file, or the registers of a chip | `Raw<struct { Raw<^Node> next; }>` |
+| a struct whose layout is fixed: used by C, written to a file, or the registers of a chip | `Raw<struct> { Raw<^Node> next; }` |
 | a variable of C's | `# import label "table": Raw<[8 s032]> table;` |
 | a [foreign procedure](resources.md#foreign-procedures)'s signature | `# import label "free": proc c_free as @(.callconv("C")) (Raw<%^void> p);` |
 

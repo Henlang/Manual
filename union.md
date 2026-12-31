@@ -157,7 +157,7 @@ largest member, like a C union, and keeping track is up to you.
 ```
 
 `@(.untag)` is the C layout, and an array in one has no count.
-`Raw<union { ... }>` is the same, and refuses
+`Raw<union> { ... }` is the same, and refuses
 [high-level](high_level_types.md#raw-structs-and-unions) members. A member is
 written as usual. An `@(.untag)` union follows the same rules as reading a
 member: it needs `@(.trust) cast`, so an implicit auto-cast without trust
