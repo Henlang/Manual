@@ -69,7 +69,8 @@ the cell just before it, so an address is always the address of the value.
 | `^T` | `Pointer<T>` | the kind of memory it points into, then the address |
 | `[n T]` | `Array<T>` | the count, then the elements |
 | `[n [m T]]` | `MultiArray<T>` | every count, then all the elements |
-| `^[n T]`, `^[? T]` | `ArrayPointer<T>` | the count, then the address of the first element |
+| `^[n T]`, `^[? T]` | `ArrayPointer<T>` | the kind, the count, then the address of the first element |
+| `^[n [m T]]`, `^[? [m T]]` | `MultiArrayPointer<T>` | the kind, every count, then the address of the first element |
 | a tagged union | `Tag<T>` | the tag, then the member |
 
 The state and the kind are one byte, with room up to the alignment of the
@@ -78,6 +79,7 @@ value. A count is a `uptr`. On a 64-bit target:
 ```hen
 sizeof(%sint);          # -- 8: the state, a sint
 sizeof(^sint);          # -- 16: the kind, an address
+sizeof(^[? sint]);      # -- 24: the kind, the count, an address
 sizeof([10 sint]);      # -- 48: the count, ten sint
 sizeof(Raw<%sint>);     # -- 4
 sizeof(Raw<^sint>);     # -- 8

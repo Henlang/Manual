@@ -8,7 +8,7 @@ them use the C runtime.
 | Module | Gives | Needs |
 |--------|-------|-------|
 | `heap` | `Heap<T>`: an object that owns a typed block of memory | C `malloc`, `calloc`, `realloc`, `free` |
-| `mem` | `alloc(size)`, `alloc_zero(count, size)`, `release(block)`: untyped memory; the size is [checked](cast.md#room-for-a-type-sizeof) against what it is cast to | C `malloc`, `calloc`, `free` |
+| `mem` | `alloc(size)`, `alloc_zero(count, size)`, `release(block)`: untyped memory, all zero; the size is [checked](cast.md#room-for-a-type-sizeof) against what it is cast to | C `malloc`, `calloc`, `free` |
 | `io` | `print`, `eprint`, `read`, `print_sint`, `print_s064`, `print_u064`, `print_real`, `print_fixed` | C `stdio` |
 | `process` | `run(command)` | C `system` |
 | `test` | `check(ok, what)`, `failed()`, `summary()` | `io` |
@@ -60,19 +60,17 @@ cannot be a resource.
 ```hen
 # import module "heap" as heap;
 
-heap.Heap a = heap.Heap<sint>(4);           # -- 4 sints, not cleared
+heap.Heap a = heap.Heap<sint>(4);           # -- 4 sints, all 0
 a.put(0, 7);
-a.resize(8);                                # -- 8 sints, the first 4 kept
+a.resize(8);                                # -- 8 sints: the first 4 kept, the rest 0
 sint x = a.get(0);                          # -- 7
 
-heap.Heap z = heap.Heap<u008>(16, true);    # -- 16 bytes, all zero
 ```
 
 | Member | Does |
 |--------|------|
-| `Heap<T>(n)` | `n` values of `T`, not cleared |
-| `Heap<T>(n, zero)` | `n` values of `T`; all bytes zero when `zero` is true |
-| `resize(n)` | grown or shrunk to `n` values; what fits is kept |
+| `Heap<T>(n)` | `n` values of `T`, all zero |
+| `resize(n)` | grown or shrunk to `n` values; what fits is kept, what is new is zero |
 | `get(i)` | the value at `i` |
 | `put(i, v)` | sets the value at `i` |
 | `count` | how many values the block holds (read-only) |

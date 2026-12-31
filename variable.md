@@ -40,17 +40,27 @@ sint x = # run foo();
 
 ## Uninitialized variables
 
-To leave a variable uninitialized, assign it `void{_}` when you declare it.
+To leave a variable unset, assign it `void{_}` when you declare it. Use it
+when the variable is written before it is read, for example a large buffer
+that is filled straight away.
 
 ```hen
 s032 x = void{_};
+x = 5;               # -- written first: fine
 ```
 
-:::{warning}
-An uninitialized variable holds whatever was already in memory. Use
-`void{_}` only when you are going to write the variable before you read it,
-for example a large buffer that is filled straight away.
-:::
+What was in memory before is never read:
+
+- A single value read before it is written, on any path, is a compile
+  error.
+- An array or a struct starts at zero after all, with a warning, unless the
+  compiler sees that every read comes after the writes.
+
+```hen
+s032 y = void{_};
+if ready then y = 1;
+show(y);             # -- compile error: y may be read before it is set
+```
 
 ## Type inference
 

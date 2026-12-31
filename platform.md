@@ -148,12 +148,8 @@ end of the line.
 The compiler command is `henc`. `-O0` is the default optimization level;
 `-O1`, `-O2` and `-O3` choose one, and a bare `-O` means `-O2`.
 
-`--release` selects the release check defaults: overflow stays checked
-(unless the optimizer proves it unnecessary), while division-by-zero and
-narrowing checks are off. Debug builds check all three. The flags
-`--overflow-check` / `--no-overflow-check`, `--div0-check` /
-`--no-div0-check` and `--narrow-check` / `--no-narrow-check` override the
-defaults. See [Checks in each build](operator.md#checks-in-each-build).
+Debug and release builds have the same checks. `--no-overflow-check`,
+`--no-div0-check`, `--no-narrow-check` and `--no-assert` leave one out. See [Checks in each build](operator.md#checks-in-each-build).
 
 :::{seealso}
 - [Primitive Types](primitive_types.md) for the sized types.

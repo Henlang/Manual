@@ -418,6 +418,17 @@ proc bad as () ^sint {
 }
 ```
 
+A variable of an inner scope is gone where that scope ends, so a pointer to
+it cannot be saved outside it:
+
+```hen
+^sint p = ptrof(a);
+if ready {
+    sint y = 9;
+    p = ptrof(y);         # -- compile error: p outlives y
+}
+```
+
 A pointer that a procedure returns, made from a pointer it was given,
 lives no longer than what that pointer points at. The compiler finds this
 in the body, and fills in [`!(.from)`](resources.md#what-a-result-depends-on):
@@ -460,11 +471,20 @@ q^ = 5;                      # -- fine: q is set
 ```
 
 A pointer the compiler knows is not null needs nothing: one from
-`ptrof`, from a [`# address`](#pointing-at-a-fixed-address) other than
-`0`, or from a procedure whose body it can read.
+`ptrof`, or from a [`# address`](#pointing-at-a-fixed-address) other than
+`0`.
 
-A pointer that **may** be null, such as one that comes from C, is
-**unknown**. Dereferencing it is a compile error. There are two ways to use
+Where it cannot know, for a parameter, a member, a module variable or what
+a Hen procedure returned, the pointer is compared with `0` when it is
+dereferenced, and the program [aborts](error_handling.md#aborts) if it is
+null, in every build. `ptr_notnull` says that it is not, and leaves the
+check out.
+
+```hen
+proc next as (^Node n) ^Node { return n^.next; }    # -- aborts if n is null
+```
+
+What a C procedure returns **may** be null: it is **unknown**. Dereferencing it is a compile error. There are two ways to use
 it, and a mark is needed only without the first:
 
 - **`!(.nullcheck)`** on the return value of a procedure: the

@@ -19,8 +19,8 @@ element type.
 | `= {1, 2, 3}` | the first three are given, the rest are `0` |
 | `= {.[4]=5}` | the fifth element is given, the rest are `0` |
 | `= 1..10` | filled from a [range](loop.md#ranges) |
-| `= void{_}` | every element is left uninitialized |
-| `= {1, 2, 3, ...void{_}}` | the first three are given, the rest are uninitialized |
+| `= void{_}` | every element is left [unset](variable.md#uninitialized-variables) |
+| `= {1, 2, 3, ...void{_}}` | the first three are given, the rest are unset |
 | `= {1, 2, 3, .[3..9]=void{_}}` | the same, written out explicitly |
 
 ```hen
@@ -28,9 +28,9 @@ element type.
 [10 sint] z = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};   # -- each element
 [10 sint] a = {1, 2, 3};                         # -- first 3, remaining 0
 [10 sint] b = {.[4]=5};                          # -- the 5th element, remaining 0
-[10 sint] c = void{_};                           # -- all uninitialized
+[10 sint] c = void{_};                           # -- all unset
 [10 sint] d = 1..10;                             # -- from a range
-[10 sint] e = {1, 2, 3, ...void{_}};             # -- first 3, remaining uninitialized
+[10 sint] e = {1, 2, 3, ...void{_}};             # -- first 3, remaining unset
 [10 sint] f = {1, 2, 3, .[3..9]=void{_}};        # -- the same, explicit
 ```
 
@@ -54,9 +54,10 @@ Elements you do not mention are zero-initialized, the same as any
 [variable](variable.md#zero-by-default).
 :::
 
-:::{warning}
-An uninitialized element holds whatever was already in memory. Write it
-before you read it.
+:::{note}
+An unset element is never read. When the compiler cannot see that each one
+is written before it is read, the array starts at `0` and it
+[warns](variable.md#uninitialized-variables).
 :::
 
 ### Letting the compiler count
@@ -118,6 +119,10 @@ An array can be copied into one of the **same or greater** length. Only the
 matching indexes are overwritten: in `a` above, elements 5 to 19 keep the
 values they had. Copying into a shorter array is a compile error, or an
 abort when the lengths are known only while the program runs.
+
+Through pointers it is the same, whether the length is written, `^[n T]`,
+or not, `^[? T]`: `q^ = p^` copies every element, and aborts when `q^` is
+shorter.
 
 An array of unknown length, `[? sint]`, goes into one of a fixed length
 only with a trusted cast: the compiler takes your word for the length.
@@ -189,15 +194,10 @@ proc foo as () {
 ## What the compiler tracks
 
 Whenever it has the information, the compiler keeps track of what an array
-is: its length, its element type, its binary type and so on. It uses that to
-report an error when code does something unsafe with the array. This tracking
-is where the [resource](resources.md) feature comes from.
-
-:::{important}
-`[10 sint]` is exactly `10 * sizeof(sint)` bytes. Nothing extra is stored
-next to it. The tracking happens inside the compiler, during compilation
-only. What you see is what you get.
-:::
+is: its length, its element type, what its elements hold and so on. It uses
+that to report an error when code does something unsafe with the array.
+What it cannot know while compiling is checked while the program runs, with
+the count that is [kept with the elements](#size-in-memory).
 
 ## One unit, one-element array
 
@@ -245,8 +245,21 @@ elements; without it, the array may take 64 KB, or what
 [n !(.max=1024) sint] a;    # -- aborts if n is more than 1024
 ```
 
-Such an array cannot hold resources, and cannot be declared in a
-coroutine. For more room, use the [heap](allocator.md).
+In a [coroutine](procedure.md#coroutines) the array is kept in the coroutine's state,
+so `!(.max)` must be given.
+
+Such an array can hold resources, except in a coroutine. It is made empty,
+then filled; its elements move one by one, not the whole array. What it
+still holds where it ends is [released or an abort](resources.md#arrays-and-structs):
+
+```hen
+type Port as @(.rel_proc=sclose) %sint;
+
+@(.auto_rel) [n Port] ports;
+for 0..<n -> sint i { ports[i] = sopen(); }
+```
+
+For more room, use the [heap](allocator.md).
 
 ## Size in memory
 

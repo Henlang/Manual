@@ -7,7 +7,7 @@ built-in linker.
 ```sh
 henc main.hen -o app                      # -- the program app (on Windows, -o app.exe)
 henc main.hen util.o libSDL3.a -o app     # -- link objects and libraries with it
-henc -O2 --release main.hen -o app        # -- optimized, release checks
+henc -O2 --release main.hen -o app        # -- optimized, for release
 henc --test main.hen                      # -- build and run the file's # test blocks
 henc --check main.hen                     # -- report problems only
 ```
@@ -27,11 +27,11 @@ A program has a `proc main as () s032`, or
 | `--owner=<name>`, `--project=<name>` | the project's [full name](module.md#naming-a-project) (default owner `_`, project: the file's name) |
 | `-O <level>` | optimization, 0 to 3 (`-O` is `-O2`; default `-O0`) |
 | `-g`, `--debug-info` | debug information: lines, procedures, parameters and locals |
-| `--release` | release checks: no division-by-zero or narrowing checks |
+| `--release` | a release build; it keeps [every check](operator.md#checks-in-each-build) |
 | `--overflow-check`, `--no-overflow-check` | integer overflow check (on in every build) |
-| `--div0-check`, `--no-div0-check` | division-by-zero check (on in a debug build) |
-| `--narrow-check`, `--no-narrow-check` | narrowing-cast check (on in a debug build) |
-| `--no-assert` | leave every `assert` out |
+| `--div0-check`, `--no-div0-check` | division-by-zero check (on in every build) |
+| `--narrow-check`, `--no-narrow-check` | narrowing-cast check (on in every build) |
+| `--no-assert` | leave every `assert` and `.require` check out |
 | `--stack-array-max=<bytes>` | the most room for an array whose [length is known only while running](array.md#a-length-known-only-while-running) and has no `!(.max)` (default 65536) |
 | `--test`, `--filter=<text>` | build the file's [tests](testing.md) and run them; only those whose names contain the text |
 | `--check` | check the file and what it imports; print only problems |

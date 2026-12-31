@@ -196,10 +196,12 @@ cannot carry on from. These all abort:
 |-------|-----|
 | an error nobody handles | [above](#handling-an-error-try) |
 | integer overflow, in any build, unless the optimizer proves it is not needed | [Operators](operator.md#integer-overflow) |
-| dividing by zero, when division checks are on (debug builds by default) | [Operators](operator.md#division) |
-| losing data in a `cast` to a smaller type, when narrowing checks are on (debug builds by default) | [Operators](operator.md#going-to-a-smaller-type) |
+| dividing by zero | [Operators](operator.md#division) |
+| losing data in a `cast` to a smaller type | [Operators](operator.md#going-to-a-smaller-type) |
 | a `which` that gives a value and matches nothing | [Control Flow](control_flow.md#choosing-a-value-set) |
 | an index outside an array | [Static Arrays](array.md#reading-elements) |
+| following a null pointer | [Pointers](pointer.md#null) |
+| a `.require` that does not hold | [Attributes](attribute.md#requirements-require) |
 | a resource that breaks a rule the compiler could not check, through its [hidden cell](high_level_types.md#the-hidden-cell): used after it is released or moved | [Resources](resources.md#how-hen-treats-ownership) |
 | an invalid cast | [Memory Safety](memory_safety.md) |
 

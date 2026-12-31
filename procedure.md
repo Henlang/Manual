@@ -677,7 +677,9 @@ record, a packed one, or one for which too few registers are left, is
 copied onto the stack, and returned through a hidden pointer. On
 WebAssembly a struct with one number or pointer in it travels as that
 number or pointer; any other record as on Windows, by a pointer to a copy
-and through a hidden pointer. Scalar and
+and through a hidden pointer. On ARM, 64-bit and 32-bit, records travel as
+the platform's C compiler passes them. On any other processor, a record by
+value to or from C is a compile error: pass a pointer. Scalar and
 pointer arguments already match C. Mark every C procedure you import
 `@(.callconv("C"))`: for numbers and pointers the two conventions agree
 today, but they part for records, and may for more later.

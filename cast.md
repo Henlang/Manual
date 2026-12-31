@@ -68,10 +68,9 @@ Pos r = Pos{.x = v};    # -- only x given; y is 0
 ### Narrowing is checked
 
 A cast to a smaller type is checked. If the value does not fit, the
-program [aborts](error_handling.md#aborts) in a debug build; a release
-build leaves the check off by default (`--narrow-check` turns it on,
-`--no-narrow-check` off). With a constant, it is a compile
-error. `@(.reduce)` says the loss is meant: the value is cut down
+program [aborts](error_handling.md#aborts), in every build
+(`--no-narrow-check` leaves the check out). With a constant, it is a
+compile error. `@(.reduce)` says the loss is meant: the value is cut down
 with no check.
 
 ```hen
@@ -79,6 +78,20 @@ s032 big = 300;
 s008 a = s008(big);              # -- aborts: 300 does not fit
 s008 b = @(.reduce) s008(big);   # -- keeps the low 8 bits: 44
 ```
+
+A real goes into an integer without its fraction. Too big for the integer,
+or not a number, it aborts. With `@(.reduce)` it becomes the nearest value
+the integer has, and `0` when it is not a number.
+
+```hen
+s008 c = s008(2.9);                 # -- 2
+r064 far = 300.7;
+s008 d = s008(far);                 # -- an error, or aborts: 300 does not fit
+s008 e = @(.reduce) s008(far);      # -- 127, the largest s008
+```
+
+A real put in a smaller real is rounded to the nearest one. It aborts only
+when it is too big for it.
 
 ### Between primitive types
 

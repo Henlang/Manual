@@ -205,6 +205,7 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 | Context | Value | Meaning |
 |---------|-------|---------|
 | `.from` | parameter names, or `_` | The result [depends on](resources.md#what-a-result-depends-on) these parameters; `_` for none. Filled in from the body when the compiler can tell; written when it cannot, and for a foreign procedure. |
+| `.kept_by` | parameter names | The pointer in this parameter is saved in what those parameters point at, so they [depend on it](resources.md#an-owner-that-keeps-a-pointer). Filled in from the body; written for a foreign procedure. |
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |
 | `.require` | code string | A condition checked at each call: on a parameter, what the caller must give; on the result, what the procedure gives back. See [Requirements](#requirements-require). |
@@ -217,7 +218,7 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 An attribute is about **what stands next to it**: `.ro`, `.share_rw`,
 `.lock`. A context is about **how
 a call relates its values**, so it exists only in a signature: `.from`,
-`.nullcheck`, `.mem_alias`, `.require`, `.sizeof`. The exceptions are
+`.kept_by`, `.nullcheck`, `.mem_alias`, `.require`, `.sizeof`. The exceptions are
 `.max`, on an array's length, and `.unprefix` and `.dissolve`, contexts of
 an import: they say how this file names the module's labels and whether
 submodules are flattened.
@@ -239,7 +240,8 @@ average(ptrof(list), n);    # -- checked while running: aborts if n is 0
 It is checked like an [`assert`](testing.md#assert): on a parameter at
 each call, on the result at each `return`. A compile error when the
 compiler can prove it fails, a check while running when it cannot tell,
-and nothing at all when it can prove it holds. Both are in the
+and nothing at all when it can prove it holds. `--no-assert` leaves the
+checks out. Both are in the
 signature, so the caller sees what is required on each side.
 
 ## What the compiler fills in
