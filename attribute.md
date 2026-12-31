@@ -117,7 +117,7 @@ a compile error. Only inside [`.C(...)`](#c-markers) may a name be unknown.
 | `.pack` | boolean | a struct | written | On a struct: [no padding](struct.md#packing-and-alignment) between members. |
 | `.align` | number | a struct; a pointer | written on a struct; filled in on a pointer | On a struct: the boundary it starts on, in bytes. On a pointer: the alignment of what it points at, filled in for a [packed member](pointer.md#past-the-end-and-misaligned); never removed. |
 | `.untag` | boolean | a union | written | On a union: [no hidden tag](union.md#tagged-by-default). |
-| `.distinct` | boolean | `type` | written | On `type`: a [new type](variable.md#distinct-types), not only a new name. |
+| `.distinct` | boolean | `type`, a union's member | written | On `type`: a [new type](variable.md#distinct-types), not only a new name. On a union's member: [a type of its own](union.md#two-members-of-one-type). |
 | `.LEnd` | boolean | `0c` | written | On `0c`: [little-endian](literal.md#text-as-numbers-0c) order. |
 | `.BEnd` | boolean | `0c` | written | On `0c`: big-endian order, the default. |
 

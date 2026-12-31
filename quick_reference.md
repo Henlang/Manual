@@ -69,11 +69,12 @@ typeof(v) is Value.void;      # -- nothing set yet
 [4 u008] parts = @(.trust) cast(bits);      # -- untagged: read a member on your word
 
 type Bits as struct { u032 { u003 b; u005 c; }; };    # -- bit-field block: 32-bit unit
+type Wide as struct { u032 { type(u016 u008) i; u008 m; }; };    # -- 24 bits and 8
 Bits bits;
 bits.b = 1;                          # -- fields are reached directly
 ```
 
-No two members of a union share a type. A union auto-casts to any member's
+No two members of a union share a type; `@(.distinct)` on one makes it its own. A union auto-casts to any member's
 type (member name optional); a tagged union checks the tag and aborts on a
 wrong member, while `@(.untag)` still needs `@(.trust) cast`. A tagged
 union may hold a resource. `@(.untag)`, or `Raw<union> { ... }`, is the C
