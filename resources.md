@@ -796,7 +796,7 @@ them: `!(.from={a, b})`.
 ```hen
 proc pick as (^[? sint] list, bool c) ^sint {
     if c then return ptr_offset(list, 0);
-    return c_global_item();          # -- a foreign procedure with !(.from=_): tied to nothing
+    return c_global_item();          # -- a foreign procedure with no .from: tied to nothing
 }                                    # -- fine: filled in as !(.from=list)
 ```
 
@@ -855,14 +855,12 @@ A [foreign procedure](#foreign-procedures) has no body to read. Its
 # import label "first_item": proc first as @(.callconv("C")) (Raw<^[4 sint]> a) Raw<^sint> !(.from=a);
 ```
 
-Without it, the compiler cannot tell what the result points into. Using
-the result is fine, but returning it from a Hen procedure is a compile
-error, unless that procedure's own `.from` says it. Write `!(.from=_)` when
-the result points into nothing that was passed in, as with C's `malloc`:
+Without it, the result depends on none of the parameters. So
+`c_alloc(64)`, imported from C's `malloc` with no `.from`, can be returned
+freely. `!(.from=_)` says the same outright.
 
-```hen
-# import label "malloc": proc c_alloc as @(.callconv("C")) (uptr n) Raw<%^void> !(.from=_, .nullcheck);
-```
+The compiler cannot check this: when a C procedure returns a pointer into
+something it was given, write its `.from`.
 
 ### Growing a resource
 

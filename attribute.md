@@ -204,7 +204,7 @@ proc first as (^[? sint] items) ^sint !(.from=items) { ... }
 
 | Context | Value | Meaning |
 |---------|-------|---------|
-| `.from` | parameter names, or `_` | The result [depends on](resources.md#what-a-result-depends-on) these parameters; `_` for none. Filled in from the body when the compiler can tell; written when it cannot, and for a foreign procedure. |
+| `.from` | parameter names, or `_` | The result [depends on](resources.md#what-a-result-depends-on) these parameters; `_` for none. Filled in from the body when the compiler can tell; written when it cannot. On a foreign procedure it is written by hand; without it, the result depends on none. |
 | `.kept_by` | parameter names | The pointer in this parameter is saved in what those parameters point at, so they [depend on it](resources.md#an-owner-that-keeps-a-pointer). Filled in from the body; written for a foreign procedure. |
 | `.nullcheck` | boolean | The result is [checked for null](pointer.md#null) as it comes back. |
 | `.mem_alias` | parameter name | On an `rw` share: it may be the same memory as the share in this parameter. See [Shares are aliases](resources.md#shares-are-aliases). |

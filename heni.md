@@ -334,3 +334,8 @@ annotation targets must be parameters or the return name, `nullcheck` and
 `release` must name an extracted C function. Errors report the context file
 with line and column. A resource parameter is already marked by `Raw<%T>`;
 `.rel_proc` is emitted on results and variables.
+
+A C header does not say what a returned pointer points into, so heni writes
+no `.from` by itself, and the result
+[depends on no parameter](resources.md#what-a-result-depends-on). Where it does,
+say so with `from {a}`; `from {_}` says outright that it does not.
