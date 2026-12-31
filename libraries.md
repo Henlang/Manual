@@ -52,7 +52,7 @@ at the top of a `.henc`; the details run to the end of the line, with no
 
 | Keyword | Details |
 |---------|---------|
-| `format_version` | the `.henc` format, now 2: a library in an older one is built again |
+| `format_version` | the `.henc` format, now 3: a library in an older one is built again |
 | `henc_version` | the henc that wrote it |
 | `module_name` | the module's name |
 | `hash_number` | a hash of the `.hen` it was made from |

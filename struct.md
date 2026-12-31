@@ -29,7 +29,7 @@ type Color as struct { real r, g, b, a; };
 ## Unnamed members
 
 A member can be left without a name, written `_` or with the type alone.
-It can only be reached through [destructuring](destructuring.md#unnamed-members).
+It is reached through [destructuring](destructuring.md#unnamed-members).
 
 ```hen
 struct {
@@ -38,6 +38,23 @@ struct {
     sint;      # -- the same, short form
 } n;
 ```
+
+A struct or union written in place is different: when it has no name, its
+members are reached as if they were the outer struct's.
+
+```hen
+type Event as struct {
+    s032 id;
+    struct { s032 x; s032 y; };
+    union { s032 key; r032 wheel; };
+};
+
+Event e;
+e.x = 3;       # -- in the struct with no name
+e.key = 27;    # -- in the union with no name
+```
+
+No two members may have the same name, those counted too.
 
 ## Packing and alignment
 

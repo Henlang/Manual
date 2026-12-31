@@ -403,5 +403,5 @@ value known only while running, is a compile error. See
 - [Static Arrays](array.md) for `{1, 2, 3}`.
 - [Primitive Types](primitive_types.md) for the integer, real and data types.
 - [Variables](variable.md#uninitialized-variables) for leaving a variable
-  uninitialized.
+  unset.
 :::

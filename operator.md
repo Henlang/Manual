@@ -231,10 +231,8 @@ s016 fits = cast(big);     # -- ok
 sint i = cast(2.7);        # -- a real into an integer
 ```
 
-In a debug build, the compiler adds a check that aborts if the cast loses
-data. A release build leaves the check off by default. `@(.reduce) cast(big)`
-says the loss is meant: the value is cut down
-with no check. See [Casting](cast.md#narrowing-is-checked).
+The program aborts if the cast loses data. `@(.reduce) cast(big)` says the
+loss is meant: the value is cut down with no check. See [Casting](cast.md#narrowing-is-checked).
 
 ## Division
 
@@ -246,17 +244,16 @@ sint b = -7 / 2;    # -- -3
 ```
 
 Dividing by zero is a compile error when the compiler can see it. When the
-divisor only turns out to be zero while the program runs, the debug build
-catches it and the program [aborts](error_handling.md).
+divisor only turns out to be zero while the program runs, the program
+[aborts](error_handling.md).
 
 ```hen
 sint c = 7 / 0;    # -- compile error
-sint d = 7 / y;    # -- aborts in a debug build if y is 0
+sint d = 7 / y;    # -- aborts if y is 0
 ```
 
-A release build does not check division by zero by default; there,
-dividing by zero does whatever the hardware does, which is usually a
-crash. The [build flags](#checks-in-each-build) turn the check on or off.
+`--no-div0-check` [leaves the check out](#checks-in-each-build); dividing by
+zero then does whatever the hardware does, which is usually a crash.
 
 To give a defined answer instead, `@(.ud0)` resolves anything undefined
 to `0`, dividing by zero included, in every build:
@@ -285,25 +282,27 @@ counter = @(.wrpv)(counter + 1);    # -- 0, in every build
 
 ### Checks in each build
 
-| Check | Debug build | Release build |
-|-------|-------------|---------------|
-| overflow | on; `--no-overflow-check` turns it off | on, unless the optimizer proves it is not needed; `--no-overflow-check` turns it off |
-| division by zero | on; `--no-div0-check` turns it off | off; `--div0-check` turns it on |
-| narrowing cast | on; `--no-narrow-check` turns it off | off; `--narrow-check` turns it on |
+Every check is on in every build, debug or release. The optimizer leaves
+one out where it proves it is not needed. These have a flag that turns
+them off:
 
-`--release` selects the release defaults. It is independent of `-O`:
-`-O0` is the default, `-O1` to `-O3` choose an optimization level, and a
-bare `-O` means `-O2`. The check flags override the defaults, and the last
-flag given wins.
+| Check | Turned off by |
+|-------|---------------|
+| overflow | `--no-overflow-check` |
+| division by zero | `--no-div0-check` |
+| narrowing cast | `--no-narrow-check` |
+| `assert` and [`.require`](attribute.md) | `--no-assert` |
+
+`-O0` is the default optimization level, `-O1` to `-O3` choose another, and
+a bare `-O` means `-O2`. It changes no check. The last flag given wins.
 
 `MIN / -1` on a signed integer overflows, so it belongs to overflow, not
 to division by zero.
 
-Every other check stays on in release builds too: unhandled errors, `which`
+The other checks have no flag: unhandled errors, `which`
 matches, indexes, `ptr_offset`, union members, null checks, shift widths,
 range steps, `Varg` types, `Anything` casts, short array copies,
-destructuring, and the resource rules. `@(.wrpv)`, `@(.ud0)`, `@(.reduce)`
-and `--no-assert` are unchanged.
+destructuring, and the resource rules.
 
 `@(.wrpv)` and `@(.ud0)` are not checks: they say what the answer is, so
 they are the same in every build, whatever the flags.

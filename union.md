@@ -34,6 +34,9 @@ union {    # -- short form
 } y;
 ```
 
+A struct or union [written in place](struct.md#unnamed-members) with no
+name gives its members to the union it is in.
+
 ## Tagged by default
 
 A union is **tagged**: the compiler adds a hidden `u016` tag that records

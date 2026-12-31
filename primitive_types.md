@@ -157,7 +157,7 @@ nothing to name.
 |------------|-------|
 | `() {}` | a procedure that takes nothing and returns nothing |
 | `^void` | a [pointer to something unknown](pointer.md#pointer-to-void) |
-| `void{_}` | leave a variable [uninitialized](variable.md#uninitialized-variables) |
+| `void{_}` | leave a variable [unset](variable.md#uninitialized-variables) |
 
 A procedure that takes no parameters, or returns nothing, does not need to
 say `void`. These two are the same:

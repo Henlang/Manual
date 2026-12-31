@@ -113,6 +113,7 @@ a [`# export`](module.md#exporting-labels) list.
 | a function, variadic ones included | `# import label "f": proc f as @(.callconv("C")) (...) R;` |
 | a global | `# import label "g": T g;` |
 | a struct, union, enum | a struct, an `@(.untag)` union, an enum |
+| a struct, union or enum with no name | written in place, where it is used; [with no member name](struct.md#unnamed-members), its members are the outer struct's |
 | a typedef | a type alias; one with its record's name is that type |
 | a function pointer | `@(.callconv("C")) proc<(...) R>` |
 | `#define N 7`, `#define S "x"` | `var N as 7;`, `[data] S as "x";` |
@@ -319,6 +320,7 @@ Context attributes:
 | `share {ro}`, `share {rw}` | `@(.share_ro)` / `@(.share_rw)` (implies resource); `rw` only on a pointer |
 | `nullcheck` | `!(.nullcheck)` on a return value |
 | `from {a, b}` or `from {_}` | `!(.from=...)` on a return value |
+| `kept_by {a, b}` | `!(.kept_by={a, b})` on a parameter: C saves it in what `a` and `b` point at |
 | `alias {b}` | `!(.mem_alias=b)` on a parameter |
 | `require {code}` | `!(.require=`code`)` on a parameter or return |
 | `restrict` | accepted hint; no Hen annotation |
@@ -327,7 +329,8 @@ Validation is strict: the label must exist as the right kind (function vs
 variable), the parameter count must match, return/value kind must match
 (`foo (...) d` for a value-returning function, `bar (...)` for `void`),
 annotation targets must be parameters or the return name, `nullcheck` and
-`from` belong to returns, `from`/`alias` names must be parameters, and
+`from` belong to returns, `kept_by` to a parameter and not to itself,
+`from`/`kept_by`/`alias` names must be parameters, and
 `release` must name an extracted C function. Errors report the context file
 with line and column. A resource parameter is already marked by `Raw<%T>`;
 `.rel_proc` is emitted on results and variables.

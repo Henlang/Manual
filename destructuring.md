@@ -82,6 +82,8 @@ struct {
 ```
 
 An unnamed member cannot be reached by name, only through destructuring.
+The members of an unnamed [struct or union written in place](struct.md#unnamed-members)
+can.
 It is still useful, for example as reserved space.
 
 ```hen

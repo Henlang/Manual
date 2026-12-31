@@ -184,7 +184,8 @@ what it holds:
   `.rel_proc`: the last first, and an inner container in the same way.
 - A resource with no `.rel_proc` must be released, passed on or leaked by
   hand before the scope ends. Otherwise it is a compile error, or an abort
-  when that is known only while running.
+  when that is known only while running, which says that there was no
+  `.rel_proc`.
 - Heap memory that holds resources is treated the same: what is in it goes
   first, then the memory.
 - A container with no resource at any level: `.auto_rel` does nothing.
@@ -389,6 +390,10 @@ for 0..<4 -> sint i { conns[i] = {sopen(), 0}; }
 for 0..<4 -> sint i { sclose(conns[i].fd); }    # -- each fd released once
 ```
 
+An array whose [length is known only while running](array.md#a-length-known-only-while-running)
+is made empty and then filled. What it still holds at the end of its scope
+is released with `.auto_rel`; without it, the program aborts.
+
 On a `Raw` array, a runtime index that moves a resource in or out is a
 compile error.
 
@@ -397,6 +402,10 @@ not declared as one: an **implicit resource**. This holds for every
 container: a struct, a struct inside a struct, an array. It needs no `%` of
 its own: write `Conn c;`, and release what it holds. `%Conn` would say that
 the struct itself must be given back too, besides the `%sint` in it.
+
+The states go where the container goes. Passed, returned or copied whole, a
+struct with an empty member still has it empty in its new place, and
+nothing releases it there.
 
 Releasing a container's memory does not release what it holds. Freeing
 memory whose members, or elements, still hold resources is a compile
@@ -995,6 +1004,53 @@ To share `y`, take a new pointer.
 procedure that makes a resource returns it, `%sint h = open_thing();`,
 rather than filling in a variable.
 
+### An owner that keeps a pointer
+
+A pointer saved in the memory of an owner must stay valid as long as the
+owner is there. So the owner depends on what the pointer points at, and is
+released first:
+
+```hen
+type Node as struct { sint v; ^Node parent; };
+
+proc child as (^Node p) %^Node {    # -- !(.from=p), filled in
+    %^Node c = make(p^.v + 1);
+    c^.parent = p;                  # -- p is kept in c
+    return c;
+}
+
+%^Node a = make(1);
+%^Node c = child(a);
+mem.release(a);    # -- compile error: c still depends on a
+```
+
+A procedure can also save a pointer in something it was given. That is
+`!(.kept_by)`, on the parameter that is saved; it names the parameters it is
+saved in. Two owners made side by side do not end in a known order, so
+neither may keep a pointer into the other:
+
+```hen
+proc link as (^Node c, ^Node p) { c^.parent = p; }    # -- p !(.kept_by=c), filled in
+
+%^Node a = make(1);
+%^Node c = make(2);
+link(c, a);        # -- compile error: c keeps a pointer into a, another owner
+```
+
+| Context | On | Says |
+|---------|----|------|
+| `!(.from=p)` | the result | the **result** points into what `p` points at |
+| `!(.kept_by=c)` | the parameter `p` | after the call, **`c`** points into what `p` points at |
+
+Both are filled in from the body and checked against it. For a foreign
+procedure they are written by hand, and so is the type of a procedure
+pointer:
+
+```hen
+# import label "node_link": proc c_link as @(.callconv("C")) (Raw<^Node> c, Raw<^Node> p !(.kept_by=c));
+type Link as proc<(^Node c, ^Node p !(.kept_by=c))>;
+```
+
 ## The hidden cell
 
 A resource, and a container that holds one, has a **hidden cell** just
@@ -1026,6 +1082,10 @@ has no `main`: what its module variables hold is for its users to release.
 
 The module is the outermost scope, so a module resource can be shared
 with every procedure below it.
+
+A [`Raw`](high_level_types.md#raw-the-c-layout) resource at module level has
+no cell to keep its state. The compiler follows it in `main` alone, and
+wherever it cannot tell whether it is held, it reports an error.
 
 ## When memory runs out
 

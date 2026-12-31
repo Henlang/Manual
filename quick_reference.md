@@ -25,7 +25,7 @@ pages are the ones to trust when the two differ.
 ```hen
 s032 x;              # -- zero by default
 s032 y = 10;
-s032 z = void{_};    # -- left uninitialized
+s032 z = void{_};    # -- left unset: it must be written before it is read
 var a = y;           # -- type inferred: s032
 sint MAX as 100;     # -- as: a constant, known while compiling
 sint N as # run size();             # -- a procedure, run while compiling
@@ -204,7 +204,7 @@ Attributes, `@( )`, go in front of a declaration or expression and say
 what a value is. A boolean attribute alone, like `.volatile`, means
 `.volatile=true`. A context, `!( )`, goes after a parameter or return type
 and says how a call relates its values: `.from`, `.nullcheck`,
-`.mem_alias`, `.require`, `.sizeof`. The compiler fills in what it can; `typeof` shows it all.
+`.kept_by`, `.mem_alias`, `.require`, `.sizeof`. The compiler fills in what it can; `typeof` shows it all.
 `!(.from)` is filled in from the body; where the compiler cannot tell, it
 is written: `!(.from=a)`, `!(.from={a, b})`, or `!(.from=_)` for none.
 [Attributes](attribute.md)
@@ -391,10 +391,8 @@ sint d = @(.ud0)(7 / y);           # -- 0 when y is 0
 `( )` runs something: a call, an `.init`, a conversion, grouping. `{ }`
 lists a value's parts, with no code run. `< >` makes a type from types.
 Signed and unsigned mix only where one type holds every value of both.
-Overflow is checked in every build, unless the optimizer proves it is not
-needed; division by zero and narrowing casts are checked in debug builds
-by default. `--release` selects the release defaults (division and
-narrowing checks off), and the build flags turn each check on or off.
+Overflow, division by zero and narrowing casts are checked in every build,
+unless the optimizer proves it is not needed. A flag leaves each check out.
 
 [Casting](cast.md)
 
