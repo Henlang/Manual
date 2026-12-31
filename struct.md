@@ -149,9 +149,9 @@ u032 {
     u003 b;
     u005 c;
 } x = { b = 2, c = 2 };
-# or: ... x = 0x2a;
-x = 0x12345678;   # the whole storage
-b = 1;            # a field; the other bits are kept
+# -- or: ... x = 0x2a;
+x = 0x12345678;   # -- the whole storage
+b = 1;            # -- a field; the other bits are kept
 ```
 
 A standalone block requires the storage name `x`; an unnamed standalone

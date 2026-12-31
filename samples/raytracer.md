@@ -41,19 +41,19 @@ proc sqrt as @(.pure) (real x) real { ... }
 proc tan  as @(.pure) (real x) real { ... }
 proc abs  as @(.pure) (real x) real { ... }
 proc min  as @(.pure) (real a, real b) real { ... }
-# export label { PI; INF; sqrt; tan; abs; min; };
+# export { PI; INF; sqrt; tan; abs; min; };
 
 # -- random
 proc unit    as () real { ... }                       # -- in [0, 1)
 proc between as (real lo, real hi) real { ... }       # -- in [lo, hi)
-# export label { unit; between; };
+# export { unit; between; };
 
 # -- io
 proc print  as (@(.ro) ^[? data] text) { ... }       # -- to the standard output
 proc eprint as (@(.ro) ^[? data] text) { ... }       # -- to the standard error
 proc print_sint  as (sint n) { ... }                 # -- n in decimal
 proc eprint_sint as (sint n) { ... }
-# export label { print; eprint; print_sint; eprint_sint; };
+# export { print; eprint; print_sint; eprint_sint; };
 ```
 
 The `random` procedures are not pure: each call moves the generator on.
