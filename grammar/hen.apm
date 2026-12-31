@@ -568,7 +568,9 @@ typeof_type := typeof_name . "(" . (args .)? ")";
 # Members: `sint x, y;`, or a type alone, `sint;`, for a member with no name.
 # `# inherit Pos;` places Pos's members here.
 # A bit-field block: `u032 { u003 b; u005 c; } x;` (the storage name x is optional).
-bf_entry    := type_ref . bind (. "," . bind)*;
+# type(u016 u008): an integer of 16 + 8 = 24 bits, for a bit field only.
+wide_int    := kw_type . "(" . path (. path)+ . ")";
+bf_entry    := (wide_int / type_ref) . bind (. "," . bind)*;
 bf_entries  := "{" . (bf_entry . semi .)* . "}";
 bf_block    := type_ref . bf_entries (. bind)?;
 member      := type_ref (. bind (. "," . bind)*)?;

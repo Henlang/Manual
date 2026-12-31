@@ -65,7 +65,8 @@ Base type
   [Structs](struct.md#naming-a-base-type).
 
 Bit field
-: A struct member smaller than a byte. The compiler packs neighbouring ones
+: A struct member smaller than a byte, or of any number of bits in a
+  bit-field block. The compiler packs neighbouring ones
   into as few bytes as it can. See
   [Structs](struct.md#bit-fields).
 

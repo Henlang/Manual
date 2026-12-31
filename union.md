@@ -8,7 +8,7 @@ wrong member aborts while running; for an `@(.untag)` union the rules are
 those of reading a member (see [Leaving the tag out](#leaving-the-tag-out)).
 
 No two members of a union may have the same type, tagged or not: a
-compile error. No member may be `void` either: `void` is how a tagged
+compile error, unless one is [`@(.distinct)`](#two-members-of-one-type). No member may be `void` either: `void` is how a tagged
 union says it holds nothing, so it is never a member. A tagged union can
 hold a
 [resource](resources.md#arrays-and-structs); an untagged one cannot.
@@ -36,6 +36,30 @@ union {    # -- short form
 
 A struct or union [written in place](struct.md#unnamed-members) with no
 name gives its members to the union it is in.
+
+## Two members of one type
+
+Write `@(.distinct)` on a member to give it a type of its own. It is stored
+the same way, but no longer counts as the same type:
+
+```hen
+type Bool32 as u032;
+
+type Value as Raw<union> {
+    u032 number;
+    @(.distinct) Bool32 flag;    # -- a u032 too, but its own type
+};
+
+Value v;
+v.flag = 1;                      # -- fine: a literal
+u032 n = u032(v.flag);           # -- to a u032, on purpose
+v.flag = cast(n);                # -- and back
+```
+
+It mixes with other types only through a conversion, as any
+[distinct type](variable.md#distinct-types) does. In a tagged union, the
+member is asked for by the name written there: `typeof(v) is Value.Bool32`.
+It is for a number, a bool or data.
 
 ## Tagged by default
 

@@ -123,7 +123,8 @@ type Reg as struct {
 
 - The outer type is the storage unit: an integer or data type of 8, 16, 32
   or 64 bits. It sets the unit's width and alignment.
-- Each entry is a sub-byte type (1 to 7 bits) and a name. The sum of widths
+- Each entry is a name and a type: a sub-byte type (1 to 7 bits), an integer
+  such as `u008`, or a [wider bit field](#wider-bit-fields). The sum of widths
   may be less than the outer width (the rest is padding); more is a compile
   error. Entries are laid out from the low bits up, in declaration order.
 - The `;` after the closing `}` and after each entry is required.
@@ -157,6 +158,36 @@ b = 1;            # -- a field; the other bits are kept
 A standalone block requires the storage name `x`; an unnamed standalone
 block is an error. A standalone block at the top of a module is not made
 yet.
+
+### Wider bit fields
+
+`type(...)` makes an integer of a size that has no name of its own. Its size
+is that of its parts **added** together:
+
+```hen
+type Instance as Raw<struct> {
+    u032 {
+        type(u016 u008) index;    # -- 16 + 8 = 24 bits
+        u008 mask;                # -- the other 8
+    };
+};
+
+type Color as Raw<struct> {
+    u032 {
+        type(u008 u003) r, g;     # -- 11 bits each
+        type(u008 u002) b;        # -- 10 bits
+    };
+};
+```
+
+- The parts are integers only, all signed or all unsigned.
+- The larger part comes first.
+- It is at most 64 bits, and must fit in the block.
+- A size that has a name is written with it: `u016`, not `type(u008 u008)`.
+- It is written only in a bit-field block.
+
+A value that does not fit is an error while compiling, or aborts while the
+program runs, as with any other integer.
 
 ## Naming a struct
 
