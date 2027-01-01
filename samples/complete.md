@@ -21,23 +21,23 @@ None.
 | F90 | a `which` over a tagged union that holds no member yet: `when is Value.void` | **Holds** |
 | F91 | a build flag of your own: `--define` | **Holds** |
 | F92 | `break` at the end of a `when` leaves the `which`: kept | **Holds** |
-| F93 | the standard library: a separate project | **Deferred** |
+| F93 | a standard library: not for now | **Deferred** |
 | F94 | ignoring the error of a call that returns nothing: `try;` | **Holds** |
 
 ## What it uses
 
 | Area | Used | Holds |
 |------|------|-------|
-| modules, `# import module` | `memory`, `io` | yes |
+| modules, `# import module` | `mem`, `io` of [CommonLibrary](../common_library.md) | yes |
 | distinct types | `@(.distinct) type Key as u064;`, `Key(1)`, `u064(k)` | yes |
 | enums, exhaustive `which` | `Op`, every value named | yes |
 | tagged union with a resource | `Value`, the `text` member released before it is written over | yes |
 | structs, constants | `Slot`, `Cmd`, `var SLOTS as 16;` | yes |
 | resources, `.rel_proc`, `.auto_rel` | `text_of`, `hello` | yes |
-| shares | `@(.share_rw) Slot s` in a `for`, `get` returning an `ro` share | yes |
+| shares | `@(.share_rw) Slot s` in a `for` | yes |
 | pointers, automatic dereference | `^Slot s^`, `ptrof`, `.wrpi` on an index | yes |
 | templates with kinds | `bigger` with `<@(.num) type T>` | yes |
-| objects | `Store`: private `drop` and `find`, public `put` and `get`, a `# .state` | yes |
+| objects | `Store`: private `drop` and `find`, public `put`, `show` and `get_num`, a `# .state` | yes |
 | errors | `&Error`, `try(Error e) { }`, `try;` | yes |
 | coroutines | `next_cmd`, run on its state `cmds` | yes |
 | loops, labels | `label run::loop`, `break run` | yes, see F92 |
@@ -46,15 +46,14 @@ None.
 
 ## F90: a tagged union that holds nothing
 
-`get` on a key never put returns an empty slot. Its `value` was never
+`show` on a key never put finds an empty slot. Its `value` was never
 assigned, so the tagged union holds no member:
 
 ```hen
-^Value v = store.get(Key(9));
-which typeof(v^)
-when is Value.sint then io.print_sint(v^.num);
-when is Value.Text then io.print(v^.text);
-when is Value.void then io.print(ptrof("none"));    # -- required: v may hold nothing
+which typeof(s.value)
+when is Value.sint then io.print_sint(s.value.num);
+when is Value.Text then io.print(s.value.text);
+when is Value.void then io.print(ptrof("none"));    # -- required: it may hold nothing
 ;
 ```
 
@@ -95,19 +94,16 @@ As the last statement of a `when`, it changes nothing at all.
 **Kept as it is.** The rule is written down, and a named loop says
 which one to leave: `break run;`.
 
-## F93: the standard library
+## F93: a standard library
 
-The program uses `io.print`, `io.print_sint`, `mem.alloc_zero` and
-`mem.release`. The
-manual names the `memory` and `io` modules, but does not say what is in
-them: how to read input, print a share of text, or write a number as text.
-[Format strings](../literal.md#format-strings) are made while compiling,
-so a number known only while running is printed by a procedure such as
-`io.print_sint`.
+Hen has none. The program uses `io.print`, `io.print_sint`, `mem.alloc`,
+`mem.alloc_zero` and `mem.release`, from the small modules of
+[CommonLibrary](../common_library.md).
 
-**Deferred.** The standard library is a project of its own, apart from
-the compiler and this manual. Until it exists, Hen programs use C
-libraries through [C import](../foreign.md).
+**Deferred.** A standard library is not being worked on. Hen programs use
+CommonLibrary, which includes C's standard library as
+[`C`](../common_library.md#c), and other C libraries through
+[heni](../heni.md).
 
 ## F94: ignoring an error
 

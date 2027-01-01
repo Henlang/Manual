@@ -46,11 +46,11 @@ labels to bring in: procedures, types, variables, anything the module
 exports. Only those are imported.
 
 ```hen
-# import module "math" { sin; tan; cos as cosine; };
+# import module "io" { print; print_sint; print_real as show; };
 
 main {
-    real a = sin(x);
-    real b = cosine(x);    # -- cos, under the name given with as
+    print(ptrof("half: "));
+    show(0.5);    # -- print_real, under the name given with as
 }
 ```
 
@@ -62,7 +62,7 @@ label renamed with `as` must end with `;`, so the rename stands out; the
 same holds in a `# export` list:
 
 ```hen
-# import module "math" { sin, tan, cos as cosine; };
+# import module "io" { print, print_sint, print_real as show; };
 # export { area, perimeter as edge; };
 ```
 
@@ -86,8 +86,8 @@ One module can be imported more than once, each import with its own
 local name and its own list. Every import reaches the same labels:
 
 ```hen
-# import module "math" { sin; cos; } as trig;
-# import module "math" { abs; } as calc;
+# import module "io" { print; eprint; } as text;
+# import module "io" { print_sint; } as num;
 ```
 
 ## Unprefixing names
@@ -240,12 +240,12 @@ The text after `# import module` says where the module is:
 
 | Written | Looked for |
 |---------|------------|
-| a path: `"./math"`, `"drivers/uart"`, `"math.hen"` | relative to the folder of the file that imports it |
+| a path: `"./shapes"`, `"drivers/uart"`, `"shapes.hen"` | relative to the folder of the file that imports it |
 | an absolute path | there |
-| a bare name: `"math"` | in the search paths only, in order |
+| a bare name: `"io"` | in the search paths only, in order |
 
-With no extension, a compiled module interface, `math.henc`, is taken
-first, then the source, `math.hen`. Writing `.hen` or `.henc` takes that
+With no extension, a compiled module interface, `shapes.henc`, is taken
+first, then the source, `shapes.hen`. Writing `.hen` or `.henc` takes that
 file. A `.henc` comes with a [library](libraries.md), which is linked
 without being named.
 
@@ -255,7 +255,7 @@ CommonLibrary. `--std-module-path=<dir>` puts another folder in its
 place, your own library; `--std-module-path` with no folder leaves it
 out, so only `--module-path` folders are searched. A file next
 to the importing one is **not** found by its bare name: write
-`"./math.hen"`. So a local file never hides a library module of the same
+`"./shapes.hen"`. So a local file never hides a library module of the same
 name by accident.
 
 ```text
@@ -339,7 +339,7 @@ turn.
 ```hen
 # -- A.hen
 # import module "B" as B;
-# import module "C" { g, h };
+# import module "F" { g, h };
 # import module "D" { i } as q;
 # import module "E";
 # export { B, g, h, q.i, };

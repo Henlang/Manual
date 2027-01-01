@@ -1,4 +1,4 @@
-# import module "memory" as mem;
+# import module "mem" as mem;
 # import module "io" as io;
 
 # -- ! A text buffer that owns its memory. It holds a resource, so it is
@@ -10,7 +10,7 @@ type Buffer as struct {
 };
 
 proc buffer_free as (Buffer b) {
-    mem.free(b.bytes);                      # -- the compiler checks this is here
+    mem.release(b.bytes);                      # -- the compiler checks this is here
 }
 
 proc buffer_make as () @(.rel_proc=buffer_free) Buffer {
