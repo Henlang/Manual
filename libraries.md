@@ -39,6 +39,17 @@ names it). It is Hen source, made from the module's own text:
   module's name;
 - the `# export` list.
 
+It is made from the module as it is once `# run` and `# code` are done. A
+label made by `# code`, or inserted with `# import file`, is like one typed in
+the file:
+
+```hen
+# run if IS_OS_WINDOWS {
+    # code `proc beep as () sint { return 4; }`;
+}
+# export beep;    # -- the .henc declares beep
+```
+
 A `.henc` belongs in the build folder, not beside the source. Never edit
 one: change the `.hen` and build again. An exported variable needs its type
 written (`var x = 3;` is a compile error with `--emit-henc`); a template
