@@ -1,9 +1,9 @@
-# import module "memory" as mem;
+# import module "mem" as mem;
 # import module "io" as io;
 
 # -- ! A new block of 64 bytes, all set to b. The caller owns it, and the
 # -- ! return type says how it is released.
-proc filled as (u008 b) @(.rel_proc=mem.free) %^[64 u008] {
+proc filled as (u008 b) @(.rel_proc=mem.release) %^[64 u008] {
     %^[64 u008] p = @(.trust) cast(mem.alloc(64));
     for 0..<64 -> sint i then p^[i] = b;
     return p;                               # -- ownership moves to the caller
@@ -20,13 +20,13 @@ proc total as (@(.share_ro) %^[64 u008] p) u064 {
 proc main as () s032 {
     %^[64 u008] a = filled(7);
     %^[64 u008] b = rsrc_share_ro(a);          # -- a second name, but only a owns it
-    io.print("total: "); io.print_u064(total(b));     # -- b is already a share
+    io.print(ptrof("total: ")); io.print_u064(total(b));     # -- b is already a share
 
     if total(rsrc_share_ro(a)) == 0 {          # -- shared for the call
-        mem.free(a);                        # -- every way out must release a
+        mem.release(a);                        # -- every way out must release a
         return 1;
     }
 
-    mem.free(a);                            # -- a moves into free: it is dead
+    mem.release(a);                            # -- a moves into release: it is dead
     return 0;
 }

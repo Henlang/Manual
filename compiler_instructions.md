@@ -50,9 +50,9 @@ The space between `#` and the command is optional. These are all the same
 instruction:
 
 ```hen
-# import module "math" as math;
-#import module "math" as math;
-#     import module "math" as math;
+# import module "io" as io;
+#import module "io" as io;
+#     import module "io" as io;
 ```
 
 
@@ -61,7 +61,7 @@ instruction:
 An instruction ends with `;`, like a statement.
 
 ```hen
-# import module "math" as math;
+# import module "io" as io;
 # line set 40;
 ```
 
@@ -82,8 +82,8 @@ Makes a module available, whole or only the labels chosen, and with or
 without a local name. See [Modules](module.md).
 
 ```hen
-# import module "math" as math;                        # -- all of it, as math
-# import module "math" { sin; tan; cos as cosine; };   # -- three labels
+# import module "C" as C;                              # -- all of it, as C
+# import module "io" { print; eprint; read as input; };   # -- three labels
 # import module "io" { read; } as io;                  # -- one label, as io.read
 # import module "SDL_init" !(.unprefix="SDL_") as sdl;  # -- SDL_Init as sdl.Init
 ```
@@ -116,7 +116,7 @@ The general form is:
 The binary to look in can be named with `from`:
 
 ```hen
-# import label "foo" from "math.lib": proc foo as @(.callconv("C")) (sint) sint;
+# import label "foo" from "foo.lib": proc foo as @(.callconv("C")) (sint) sint;
 ```
 
 `from`, like every word that belongs to one instruction, is not a keyword:

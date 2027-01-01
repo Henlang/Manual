@@ -21,7 +21,7 @@ that was checked and holds.
 ## To tackle
 
 Nothing open: every finding is settled, and F93, the standard library,
-is left to the compiler. All earlier findings were checked again against
+is put off. All earlier findings were checked again against
 the high-level memory model, with hidden cells and many shares in one
 thread; F17, F18, F25, F30, F31, F32, F37, F47 and F55 changed their
 reasoning, and all still hold.

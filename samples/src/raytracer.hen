@@ -1,9 +1,8 @@
 # -- ! A ray tracer: the final scene of "Ray Tracing in One Weekend",
 # -- ! written as a PPM image to the standard output.
-# -- ! Build and run: hen raytracer.henbuild raytracer.hen
+# -- ! Build and run: henc raytracer.hencompile raytracer.hen
 # -- !                ./raytracer > image.ppm
-# import module "math" as math;
-# import module "random" as rnd;
+# import module "C" as C;
 # import module "io" as io;
 
 # -- Vectors -------------------------------------------------------------
@@ -30,44 +29,47 @@ proc cross as @(.pure) (Vec3 a, Vec3 b) Vec3 {
 }
 
 proc len_sq as @(.pure) (Vec3 a) real { return dot(a, a); }
-proc len    as @(.pure) (Vec3 a) real { return math.sqrt(len_sq(a)); }
-proc unit   as @(.pure) (Vec3 a) Vec3 { return div(a, len(a)); }
+proc len    as (Vec3 a) real { return C.math.sqrt(len_sq(a)); }
+proc unit   as (Vec3 a) Vec3 { return div(a, len(a)); }
 
-proc near_zero as @(.pure) (Vec3 a) bool {
+proc near_zero as (Vec3 a) bool {
     real s = 1e-8;
-    return math.abs(a.x) < s and math.abs(a.y) < s and math.abs(a.z) < s;
+    return C.math.fabs(a.x) < s and C.math.fabs(a.y) < s and C.math.fabs(a.z) < s;
 }
 
 proc reflect as @(.pure) (Vec3 v, Vec3 n) Vec3 {
     return sub(v, mul(2.0 * dot(v, n), n));
 }
 
-proc refract as @(.pure) (Vec3 uv, Vec3 n, real ratio) Vec3 {
-    real cos_theta = math.min(dot(neg(uv), n), 1.0);
+proc refract as (Vec3 uv, Vec3 n, real ratio) Vec3 {
+    real cos_theta = C.math.fmin(dot(neg(uv), n), 1.0);
     Vec3 perp = mul(ratio, add(uv, mul(cos_theta, n)));
-    Vec3 para = mul(-math.sqrt(math.abs(1.0 - len_sq(perp))), n);
+    Vec3 para = mul(-C.math.sqrt(C.math.fabs(1.0 - len_sq(perp))), n);
     return add(perp, para);
 }
 
 proc to_real as @(.pure) (sint n) real { return cast(n); }
 
-# -- Random vectors: not pure, they read the generator --------------------
+# -- Random numbers and vectors: not pure, they read the generator ---------
+
+proc random_unit as () real { return to_real(C.lib.rand()) / (to_real(C.lib.RAND_MAX) + 1.0); }    # -- in [0, 1)
+proc random_between as (real lo, real hi) real { return lo + (hi - lo) * random_unit(); }          # -- in [lo, hi)
 
 proc random_vec as (real lo, real hi) Vec3 {
-    return {rnd.between(lo, hi), rnd.between(lo, hi), rnd.between(lo, hi)};
+    return {random_between(lo, hi), random_between(lo, hi), random_between(lo, hi)};
 }
 
 proc random_unit_vector as () Vec3 {
     loop {
         Vec3 p = random_vec(-1.0, 1.0);
         real l = len_sq(p);
-        if l > 1e-160 and l <= 1.0 then return div(p, math.sqrt(l));
+        if l > 1e-160 and l <= 1.0 then return div(p, C.math.sqrt(l));
     }
 }
 
 proc random_in_unit_disk as () Vec3 {
     loop {
-        Vec3 p = {rnd.between(-1.0, 1.0), rnd.between(-1.0, 1.0), 0.0};
+        Vec3 p = {random_between(-1.0, 1.0), random_between(-1.0, 1.0), 0.0};
         if len_sq(p) < 1.0 then return p;
     }
 }
@@ -133,11 +135,11 @@ proc scatter as (Ray r_in, @(.ro) ^HitRecord rec^) Scatter {
     when is Material.Dielectric {
         real ri = rec.front_face ? 1.0 / rec.mat.glass.index : rec.mat.glass.index;
         Vec3 u = unit(r_in.dir);
-        real cos_theta = math.min(dot(neg(u), rec.normal), 1.0);
-        real sin_theta = math.sqrt(1.0 - cos_theta * cos_theta);
+        real cos_theta = C.math.fmin(dot(neg(u), rec.normal), 1.0);
+        real sin_theta = C.math.sqrt(1.0 - cos_theta * cos_theta);
 
         bool cannot_refract = ri * sin_theta > 1.0;
-        Vec3 dir = cannot_refract or reflectance(cos_theta, ri) > rnd.unit()
+        Vec3 dir = cannot_refract or reflectance(cos_theta, ri) > random_unit()
                  ? reflect(u, rec.normal)
                  : refract(u, rec.normal, ri);
         return {true, {1.0, 1.0, 1.0}, {rec.p, dir}};
@@ -158,7 +160,7 @@ proc hit_sphere as (@(.ro) ^Sphere s^, Ray r, Interval ray_t, ^HitRecord rec^) b
     real disc = h * h - a * c;
     if disc < 0.0 then return false;
 
-    real sqrtd = math.sqrt(disc);
+    real sqrtd = C.math.sqrt(disc);
     real root = (h - sqrtd) / a;                     # -- the nearer root first
     if not surrounds(ray_t, root) {
         root = (h + sqrtd) / a;
@@ -205,7 +207,7 @@ proc ray_color as (Ray r, sint depth, @(.ro) ^World w) Color {
     if depth <= 0 then return {0.0, 0.0, 0.0};
 
     HitRecord rec;
-    if hit_world(w, r, Interval{0.001, math.INF}, ptrof(rec)) {
+    if hit_world(w, r, Interval{0.001, C.math.INFINITY}, ptrof(rec)) {
         Scatter s = scatter(r, ptrof(rec));
         if s.ok then return mul(s.attenuation, ray_color(s.ray, depth - 1, w));
         return {0.0, 0.0, 0.0};
@@ -216,7 +218,7 @@ proc ray_color as (Ray r, sint depth, @(.ro) ^World w) Color {
     return add(mul(1.0 - a, Color{1.0, 1.0, 1.0}), mul(a, Color{0.5, 0.7, 1.0}));
 }
 
-proc linear_to_gamma as @(.pure) (real x) real { return x > 0.0 ? math.sqrt(x) : 0.0; }
+proc linear_to_gamma as (real x) real { return x > 0.0 ? C.math.sqrt(x) : 0.0; }
 
 proc write_color as (Color c) {
     Interval intensity = {0.000, 0.999};
@@ -267,8 +269,8 @@ type View as struct {
             blur_angle = view.defocus_angle;
             center = view.look_from;
 
-            real theta = view.vfov * math.PI / 180.0;
-            real vp_h = 2.0 * math.tan(theta / 2.0) * view.focus_dist;
+            real theta = view.vfov * C.math.M_PI / 180.0;
+            real vp_h = 2.0 * C.math.tan(theta / 2.0) * view.focus_dist;
             real vp_w = vp_h * to_real(width) / to_real(height);
 
             Vec3 w = view.look_from | sub view.look_at | unit;    # -- the camera's own axes
@@ -286,7 +288,7 @@ type View as struct {
             Point3 upper_left = center | sub to_view | sub half_u | sub half_v;    # -- piped: all pure
             pixel00 = du | add dv | mul 0.5, $ | add upper_left;    # -- $: the value goes second
 
-            real radius = view.focus_dist * math.tan(blur_angle / 2.0 * math.PI / 180.0);
+            real radius = view.focus_dist * C.math.tan(blur_angle / 2.0 * C.math.M_PI / 180.0);
             disk_u = mul(radius, u);
             disk_v = mul(radius, v);
         }
@@ -296,8 +298,8 @@ type View as struct {
 
     # -- ! A ray from the lens to a random point inside pixel (i, j).
     proc get_ray as (sint i, sint j) Ray {
-        real ox = rnd.unit() - 0.5;
-        real oy = rnd.unit() - 0.5;
+        real ox = random_unit() - 0.5;
+        real oy = random_unit() - 0.5;
         Point3 sample = add(pixel00, add(mul(to_real(i) + ox, du), mul(to_real(j) + oy, dv)));
 
         Point3 origin = center;
@@ -312,7 +314,7 @@ type View as struct {
         io.print(ptrof("P3\n")); io.print_sint(width); io.print(ptrof(" ")); io.print_sint(height); io.print(ptrof("\n255\n"));
 
         for 0..<height -> sint j {
-            io.eprint(ptrof("\rScanlines remaining: ")); io.eprint_sint(height - j); io.eprint(ptrof(" "));
+            C.io.fprintf(C.io.stderr(), @(.direct) ptrof("\rScanlines remaining: %d \0"), height - j);
             for 0..<width -> sint i {
                 Color pixel = {0.0, 0.0, 0.0};
                 for 0..<samples {
@@ -334,15 +336,15 @@ proc main as () sint {
 
     for -11..<11 -> sint a {
         for -11..<11 -> sint b {
-            real choose = rnd.unit();
-            Point3 c = {to_real(a) + 0.9 * rnd.unit(), 0.2, to_real(b) + 0.9 * rnd.unit()};
+            real choose = random_unit();
+            Point3 c = {to_real(a) + 0.9 * random_unit(), 0.2, to_real(b) + 0.9 * random_unit()};
             if len(sub(c, {4.0, 0.2, 0.0})) <= 0.9 then continue;
 
             Material m;
             if choose < 0.8 {
                 m = {.lam = {mul(random_vec(0.0, 1.0), random_vec(0.0, 1.0))}};    # -- diffuse
             } else if choose < 0.95 {
-                m = {.metal = {random_vec(0.5, 1.0), rnd.between(0.0, 0.5)}};    # -- metal
+                m = {.metal = {random_vec(0.5, 1.0), random_between(0.0, 0.5)}};    # -- metal
             } else {
                 m = {.glass = {1.5}};                                         # -- glass
             }

@@ -8,7 +8,7 @@ The Hen code assumes:
 
 ```hen
 # import module "mem" as mem;    # -- CommonLibrary
-# import module "math" as math;
+# import module "C" as C;        # -- CommonLibrary
 # import label "print_int": proc print_int as @(.callconv("C")) (sint n);
 # import label "copy_bytes": proc copy_bytes as @(.callconv("C")) (@(.share_rw) Raw<^void> dst, @(.ro) Raw<^void> src, u064 n);
 ```
@@ -166,7 +166,7 @@ type ConnMap as struct {
 
 proc map_put as (@(.share_rw) ConnMap m, u064 key, %sint conn) {
     for 0..<64 -> u064 n {
-        u064 i = math.modulus(key + n, 64);
+        u064 i = C.modulus(key + n, 64);
         if m.keys[i] == 0 {
             m.keys[i] = key;
             m.conns[i] = conn;      # -- a runtime index: checked while running
@@ -406,7 +406,7 @@ free_all(context.temp_allocator)
 :::{tab-item} Hen
 ```hen
 () {
-    var tmp = make_arena(4096);                        # -- an allocator from the standard library
+    var tmp = make_arena(4096);                        # -- an allocator of your own
     %^[? data] s = format(rsrc_share_rw(tmp), name, id);
     # -- ...
 }    # -- tmp quits: everything from it, freed here

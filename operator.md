@@ -172,20 +172,23 @@ u032 size = asm.LEnd(raw_size);    # -- raw_size came from a file stored little 
 u016 len = asm.BEnd(length);       # -- ready to send: network order is big endian
 ```
 
-## Modulus and other math: the math module
+## Modulus and other math: the C module
 
-The `math` module gives built-in maths, such as the modulus (the remainder
-after division).
+Hen has no `%` operator. `C.modulus` gives the remainder after division,
+and `C.math` the procedures of C's `<math.h>`. Both are in the `C` module
+of [CommonLibrary](common_library.md#c).
 
 ```hen
-# import module "math" as m;
+# import module "C" as C;
 
 main {
-    sint x = 5;
-
-    m.modulus(x, 5);    # -- 0
+    sint left = C.modulus(17, 5);    # -- 2
+    r064 root = C.math.sqrt(2.0);    # -- 1.414...
 }
 ```
+
+As in C, the remainder has the sign of the first number: `C.modulus(-7, 2)`
+is `-1`.
 
 ## Mixing number types
 

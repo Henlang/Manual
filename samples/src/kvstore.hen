@@ -1,6 +1,6 @@
 # -- ! A small key-value store. It runs a list of commands and prints the
 # -- ! answers. It is written to touch as much of the language as it can.
-# import module "memory" as mem;
+# import module "mem" as mem;
 # import module "io" as io;
 
 @(.distinct) type Key as u064;               # -- a key is not just any number
@@ -20,10 +20,10 @@ type Cmd as struct { Op op; Key key; sint num; };
 
 var SLOTS as 16;
 
-# -- ! Gives a copy of the text in a new block, released with mem.free.
-proc text_of as (@(.ro) ^[? data] s) @(.rel_proc=mem.free) %^[? data] {
+# -- ! Gives a copy of the text in a new block, released with mem.release.
+proc text_of as (@(.ro) ^[? data] s) @(.rel_proc=mem.release) %^[? data] {
     u064 n = countof(s^);
-    %^[n data] t = @(.trust) cast(mem.alloc(n));
+    %^[n data] t = @(.trust) cast(mem.alloc(n * sizeof(data)));
     for 0..<n -> u064 i then t^[i] = s^[i];
     return t;
 }
@@ -45,12 +45,12 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
             for slots^ -> @(.share_rw) Slot s {
                 if s.used then drop(ptrof(s));
             }
-            mem.free(slots);
+            mem.release(slots);
         }
     }
 
     proc drop as (^Slot s^) {
-        if typeof(s.value) is Value.Text then mem.free(s.value.text);    # -- the text moves out
+        if typeof(s.value) is Value.Text then mem.release(s.value.text);    # -- the text moves out
         s.used = false;
     }
 
@@ -66,7 +66,7 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
     # .public proc put as (Key k, Value v) &Error {
         u064 at = find(k);
         if at == SLOTS {
-            if typeof(v) is Value.Text then mem.free(v.text);            # -- every path releases v
+            if typeof(v) is Value.Text then mem.release(v.text);            # -- every path releases v
             return Error{1};
         }
         ^Slot s^ = ptrof(@(.wrpi) slots^[at]);
@@ -74,10 +74,25 @@ proc bigger as <@(.num) type T> (T a, T b) T { return a > b ? a : b; }
         s = {k, true, v};                                        # -- v moves in
     }
 
-    # .public proc get as (Key k) @(.share_ro) ^Value {
+    # -- ! Prints the value. It stays inside: an object never hands out its own.
+    # .public proc show as (Key k) {
         u064 at = find(k);
-        assert(at < SLOTS, "get on a full table");
-        return ptrof(@(.wrpi) slots^[at].value);                 # -- !(.from) filled in
+        if at == SLOTS { io.print(ptrof("none")); return; }
+        ^Slot s^ = ptrof(@(.wrpi) slots^[at]);
+        which typeof(s.value)
+        when is Value.sint then io.print_sint(s.value.num);
+        when is Value.Text then io.print(s.value.text);
+        when is Value.void then io.print(ptrof("none"));         # -- a key never put
+        ;                                                        # -- every case named
+    }
+
+    # -- ! The number of a key, or other when it holds none.
+    # .public proc get_num as (Key k, sint other) sint {
+        u064 at = find(k);
+        if at == SLOTS then return other;
+        ^Slot s^ = ptrof(@(.wrpi) slots^[at]);
+        if typeof(s.value) is Value.sint then return s.value.num;
+        return other;
     }
 }
 
@@ -103,14 +118,7 @@ proc main as () s032 {
         Cmd c = cmds();
         which c.op
         when PUT then store.put(c.key, {.num = bigger(c.num, 1)}) try(Error e) { io.print(ptrof("full")); };
-        when GET {
-            ^Value v = store.get(c.key);
-            which typeof(v^)
-            when is Value.sint then io.print_sint(v^.num);
-            when is Value.Text then io.print(v^.text);
-            when is Value.void then io.print(ptrof("none"));            # -- a key never put
-            ;                                              # -- every case named
-        }
+        when GET then store.show(c.key);
         when DEL then store.put(c.key, {.text = text_of(@(.direct) ptrof("gone"))}) try;
         when QUIT then break run;                          # -- a plain break would leave the which
         ;                                                  # -- every Op named
@@ -121,5 +129,5 @@ proc main as () s032 {
 # test "put then get" {
     Store s = Store();
     s.put(Key(7), {.num = 3});                     # -- an error here aborts the test
-    assert(s.get(Key(7))^.num == 3);
+    assert(s.get_num(Key(7), 0) == 3);
 }
