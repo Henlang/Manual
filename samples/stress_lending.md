@@ -23,7 +23,10 @@ None.
 
 ```hen
 proc keep as (sint n) { saved = n; }    # -- a plain parameter
-keep(rsrc_share_ro(h));                 # -- compile error: keep is a Hen procedure
+
+main {
+    keep(rsrc_share_ro(h));                 # -- compile error: keep is a Hen procedure
+}
 ```
 
 The plain number is for foreign procedures only; anywhere else it
@@ -45,9 +48,11 @@ of them `rw`, need `!(.mem_alias)` on the procedure
 ```hen
 proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
 
-@(.auto_rel) %Lock g = lock(rsrc_share_rw(m));
-destroy(m);        # -- m released: g ends
-                   # -- compile error at the end of the scope: .auto_rel would unlock g
+main {
+    @(.auto_rel) %Lock g = lock(rsrc_share_rw(m));
+    destroy(m);        # -- m released: g ends
+                       # -- compile error at the end of the scope: .auto_rel would unlock g
+}
 ```
 
 A result made from a share depends on its owner. The compiler fills in
@@ -96,12 +101,6 @@ proc fill as (@(.share_rw) %sint h) {}
 ## Also checked
 
 ```hen
-copy(rsrc_share_rw(a), rsrc_share_ro(a));     # -- compile error: overlap, and copy has no .mem_alias (C: memcpy)
-
-%sint v = rsrc_share_ro(b);
-sclose(b);
-read(v);                                      # -- compile error: b was released
-
 proc peek as (@(.share_ro) %sint h) %sint {
     return h;                                 # -- compile error: returns a share as an owner
 }
@@ -110,19 +109,27 @@ proc look as (@(.share_ro) %sint h) @(.share_ro) %sint {
     return h;                                 # -- fine: !(.from=h), filled in
 }
 
-%^[? sint] list = make_list(n);
-^sint third = ptr_offset(list, 3);            # -- an rw share of list
-grow(rsrc_share_rw(list), 2 * n);             # -- fine: third follows the new block
-third^ = 1;
+main {
+    copy(rsrc_share_rw(a), rsrc_share_ro(a));     # -- compile error: overlap, and copy has no .mem_alias (C: memcpy)
 
-u064 n2 = countof(list^);
-grow(rsrc_share_rw(list), 2 * n);
-use(n2);                                      # -- compile error: n2 may be stale; @(.snap) if meant
+    %sint v = rsrc_share_ro(b);
+    sclose(b);
+    read(v);                                      # -- compile error: b was released
 
-%sint x = sopen();
-^%sint p = ptrof(x);                          # -- an rw share of x
-sclose(x);                                    # -- released: p ends
-p^;                                           # -- compile error: p is used after the release
+    %^[? sint] list = make_list(n);
+    ^sint third = ptr_offset(list, 3);            # -- an rw share of list
+    grow(rsrc_share_rw(list), 2 * n);             # -- fine: third follows the new block
+    third^ = 1;
+
+    u064 n2 = countof(list^);
+    grow(rsrc_share_rw(list), 2 * n);
+    use(n2);                                      # -- compile error: n2 may be stale; @(.snap) if meant
+
+    %sint x = sopen();
+    ^%sint p = ptrof(x);                          # -- an rw share of x
+    sclose(x);                                    # -- released: p ends
+    p^;                                           # -- compile error: p is used after the release
+}
 ```
 
 **Holds.**

@@ -48,8 +48,10 @@ The compiler fills in `.align`, as it does `.ro`, and nothing removes it
 ```hen
 type Pair as @(.rel_proc=pair_close) struct { %sint log; %sint data; };
 
-@(.auto_rel) Conn c = {sopen(), 0};    # -- sclose(c.fd)
-@(.auto_rel) Pair p = make_pair();     # -- pair_close(p)
+main {
+    @(.auto_rel) Conn c = {sopen(), 0};    # -- sclose(c.fd)
+    @(.auto_rel) Pair p = make_pair();     # -- pair_close(p)
+}
 ```
 
 The container's own `.rel_proc` if its type has one; otherwise each
@@ -62,8 +64,10 @@ is a compile error. With no resource at any level, nothing runs
 ```hen
 type Pair as struct { %sint log; %sint data; };
 
-copy(rsrc_share_rw(p.log), rsrc_share_ro(p.data));    # -- fine: two members, no overlap
-send(p);                                               # -- fine: the shares ended with the call
+main {
+    copy(rsrc_share_rw(p.log), rsrc_share_ro(p.data));    # -- fine: two members, no overlap
+    send(p);                                               # -- fine: the shares ended with the call
+}
 ```
 
 The compiler follows each member's shares. While any is shared, the
@@ -103,8 +107,10 @@ type Parser as struct {
     ^data cursor;               # -- points into text
 };
 
-Parser a;
-a.cursor = ptrof(a.text[0]);    # -- compile error: points into a
+main {
+    Parser a;
+    a.cursor = ptrof(a.text[0]);    # -- compile error: points into a
+}
 ```
 
 `Parser` is plain, so it is copied, and a copy would point at the
@@ -156,31 +162,33 @@ proc make as () View {
     [4 sint] a;
     return {ptrof(a), 4};                 # -- compile error: in a struct, still outlives a
 }
-
-ptrof(flags.mode);                        # -- compile error: a bit field has no address
-
-Conn a = {sopen(), 0};
-Conn b = a;                  # -- moved: a is dead (C: the struct-copy double free)
-b = {sopen(), 0};            # -- compile error: b still holds fd
-Conn c = {x, x};             # -- compile error: x moved twice
 proc bye as (Conn c) { }     # -- compile error: c.fd not released
 
-Session s = {{sopen(), 0}, 7};
-typeof(s);                   # -- (%)Session: implicit through every level
-
 type TlsConn as Conn { u008 mode; };
-TlsConn t = {sopen(), 0, 1};
-Conn d = cast(t);            # -- moves t: mode dropped, fd goes to d (F10)
 
-[4 %sint] ports;
-for 0..<4 -> sint i { ports[i] = sopen(); }    # -- each filled once
-sclose(ports[i]);                               # -- i known only while running: checked through the cell
-sclose(ports[2]);                               # -- a literal index: followed
-ports[2] = sopen();                             # -- full again
-^%sint p = ptrof(ports[1]);                     # -- a share of ports[1]
-sclose(ports[1]);                               # -- released: p ends
-p^;                                             # -- compile error: p is used after the release
-for 0..<4 -> sint i { sclose(ports[i]); }      # -- each released once
+main {
+    ptrof(flags.mode);                        # -- compile error: a bit field has no address
+
+    Conn a = {sopen(), 0};
+    Conn b = a;                  # -- moved: a is dead (C: the struct-copy double free)
+    b = {sopen(), 0};            # -- compile error: b still holds fd
+    Conn c = {x, x};             # -- compile error: x moved twice
+
+    Session s = {{sopen(), 0}, 7};
+    typeof(s);                   # -- (%)Session: implicit through every level
+    TlsConn t = {sopen(), 0, 1};
+    Conn d = cast(t);            # -- moves t: mode dropped, fd goes to d (F10)
+
+    [4 %sint] ports;
+    for 0..<4 -> sint i { ports[i] = sopen(); }    # -- each filled once
+    sclose(ports[i]);                               # -- i known only while running: checked through the cell
+    sclose(ports[2]);                               # -- a literal index: followed
+    ports[2] = sopen();                             # -- full again
+    ^%sint p = ptrof(ports[1]);                     # -- a share of ports[1]
+    sclose(ports[1]);                               # -- released: p ends
+    p^;                                             # -- compile error: p is used after the release
+    for 0..<4 -> sint i { sclose(ports[i]); }      # -- each released once
+}
 ```
 
 **Holds.**

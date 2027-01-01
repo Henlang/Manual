@@ -11,8 +11,10 @@ proc foo as () Pos {
     return {7.5, 2.2};
 }
 
-Pos p = foo();
-real sum = p.x + p.y;
+main {
+    Pos p = foo();
+    real sum = p.x + p.y;
+}
 ```
 
 ## With destructuring
@@ -65,7 +67,9 @@ proc foo as () struct { real x; real y; } {
     return {7.5, 2.2};
 }
 
-var { real x; real y } = foo();
+main {
+    var { real x; real y } = foo();
+}
 ```
 
 ## Unnamed members
@@ -91,8 +95,10 @@ proc foo as () struct { real; real; } {
     return {7.5, 2.2};
 }
 
-var { real r; real s } = foo();
-real sum = r + s;
+main {
+    var { real r; real s } = foo();
+    real sum = r + s;
+}
 ```
 
 ## Skipping members
@@ -160,8 +166,10 @@ takes, with `:`:
 ```hen
 type Pos as struct { bool a; bool b; real x; real y; sint z; };
 
-var ${ real r:x; real s:y } = foo();    # -- r from x, s from y
-real sum = r + s;
+main {
+    var ${ real r:x; real s:y } = foo();    # -- r from x, s from y
+    real sum = r + s;
+}
 ```
 
 The order does not matter:

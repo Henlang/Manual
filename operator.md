@@ -180,9 +180,11 @@ after division).
 ```hen
 # import module "math" as m;
 
-sint x = 5;
+main {
+    sint x = 5;
 
-m.modulus(x, 5);    # -- 0
+    m.modulus(x, 5);    # -- 0
+}
 ```
 
 ## Mixing number types

@@ -210,16 +210,18 @@ A `^` follows the pointer first. An index or a member name then works on
 the value it reaches:
 
 ```hen
-[5 sint] a;
-^[5 sint] px = ptrof(a);
-px^[2] = 10;          # -- the third element of a
-px[2] = 10;           # -- compile error: px is a pointer, not an array
-
 type Book as struct { sint pages; };
-Book b;
-^Book pb = ptrof(b);
-pb^.pages = 300;      # -- the member of b
-pb.pages = 300;       # -- compile error: pb is a pointer, not a struct
+
+main {
+    [5 sint] a;
+    ^[5 sint] px = ptrof(a);
+    px^[2] = 10;          # -- the third element of a
+    px[2] = 10;           # -- compile error: px is a pointer, not an array
+    Book b;
+    ^Book pb = ptrof(b);
+    pb^.pages = 300;      # -- the member of b
+    pb.pages = 300;       # -- compile error: pb is a pointer, not a struct
+}
 ```
 
 To leave the `^` out, use [automatic dereference](#automatic-dereference):
@@ -449,8 +451,10 @@ still point at the original:
 ```hen
 type Parser as struct { [64 data] text; ^data cur; };
 
-Parser p;
-p.cur = ptrof(p.text[0]);    # -- compile error: points into p
+main {
+    Parser p;
+    p.cur = ptrof(p.text[0]);    # -- compile error: points into p
+}
 ```
 
 Keep an index instead, `u064 cur;`.
@@ -499,17 +503,19 @@ it, and a mark is needed only without the first:
 # import label "getenv": proc getenv as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> name) @(.ro) Raw<^[data]>;
 # import label "malloc": proc c_alloc as @(.callconv("C")) (u064 n) Raw<^void> !(.nullcheck);
 
-^void m = c_alloc(64);       # -- checked: aborts if null
+main {
+    ^void m = c_alloc(64);       # -- checked: aborts if null
 
-@(.ro) ^[data] home = getenv(@(.direct) ptrof("HOME" 0));
-home^[0];                    # -- compile error: home is unknown
+    @(.ro) ^[data] home = getenv(@(.direct) ptrof("HOME" 0));
+    home^[0];                    # -- compile error: home is unknown
 
-if home == 0 {
-    ptr_isnull(home);
-    home^[0];                # -- compile error: marked null
-} else {
-    ptr_notnull(home);
-    home^[0];                # -- fine
+    if home == 0 {
+        ptr_isnull(home);
+        home^[0];                # -- compile error: marked null
+    } else {
+        ptr_notnull(home);
+        home^[0];                # -- fine
+    }
 }
 ```
 
@@ -751,8 +757,10 @@ error:
 ```hen
 proc keep as (@(.heap) ^[? data] p) { ... }
 
-[8 data] buf;
-keep(ptrof(buf));    # -- compile error: buf is on the stack
+main {
+    [8 data] buf;
+    keep(ptrof(buf));    # -- compile error: buf is on the stack
+}
 ```
 
 A `^T` also carries the kind of memory it points into while the program

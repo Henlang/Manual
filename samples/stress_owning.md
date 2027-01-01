@@ -94,7 +94,10 @@ Holds, since `sclose` cannot fail. A release that can fail cannot be
 
 ```hen
 proc twice as <type T> (T x) Pair<T> { return {x, x}; }
-twice<%sint>(h);    # -- compile error, inside the template: x moved twice
+
+main {
+    twice<%sint>(h);    # -- compile error, inside the template: x moved twice
+}
 ```
 
 Holds as it is: the error inside the template is clear. A template can
@@ -104,22 +107,24 @@ then at the call ([Limiting a placeholder](../template.md#limiting-a-placeholder
 ## Also checked
 
 ```hen
-%sint a = sopen();
-%sint b = a;                         # -- moved
-sclose(a);                           # -- compile error: a is dead (C++: use after std::move)
-a = sopen();                         # -- fine: a was dead
-a = sopen();                         # -- compile error: the first is lost
-both(a, a);                          # -- compile error: moved twice
-
 proc early as () {
     %sint x = sopen();
     if bad() then return;            # -- compile error: x not released on this path
     sclose(x);
 }
 
-%sint t = a;                         # -- swap two variables: fine
-a = b;
-b = t;
+main {
+    %sint a = sopen();
+    %sint b = a;                         # -- moved
+    sclose(a);                           # -- compile error: a is dead (C++: use after std::move)
+    a = sopen();                         # -- fine: a was dead
+    a = sopen();                         # -- compile error: the first is lost
+    both(a, a);                          # -- compile error: moved twice
+
+    %sint t = a;                         # -- swap two variables: fine
+    a = b;
+    b = t;
+}
 ```
 
 **Holds.**

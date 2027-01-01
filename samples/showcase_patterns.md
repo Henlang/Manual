@@ -115,8 +115,10 @@ type Pick  as proc<(^[? sint] a) ^sint !(.from=a)>;    # -- a declaration: writt
 
 proc first as (^[? sint] a) ^sint { return ptr_offset(a, 0); }    # -- a definition: filled in
 
-Pick p = first;
-^sint r = p(ptrof(list));    # -- tied to list, from the type
+main {
+    Pick p = first;
+    ^sint r = p(ptrof(list));    # -- tied to list, from the type
+}
 ```
 :::
 
@@ -156,7 +158,9 @@ proc sort as <T> (^[? T] items, u064 n, proc<(@(.ro) ^T, @(.ro) ^T) sint> cmp) {
 
 proc by_age as (@(.ro) ^Person a, @(.ro) ^Person b) sint { return a^.age - b^.age; }
 
-sort<Person>(ptrof(people), n, by_age);
+main {
+    sort<Person>(ptrof(people), n, by_age);
+}
 ```
 :::
 
@@ -203,7 +207,9 @@ proc show as (Value v) {
     ;
 }
 
-if typeof(v) is Value.real then print_real(v.r);
+main {
+    if typeof(v) is Value.real then print_real(v.r);
+}
 ```
 :::
 
@@ -388,8 +394,10 @@ let mut g = m.lock().unwrap();
 ```hen
 proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock { ... }    # -- !(.from=m), filled in
 
-@(.auto_rel) %Lock g = lock(rsrc_share_rw(m));
-count_up(rsrc_share_rw(g));          # -- the data is reached through the lock
+main {
+    @(.auto_rel) %Lock g = lock(rsrc_share_rw(m));
+    count_up(rsrc_share_rw(g));          # -- the data is reached through the lock
+}
 ```
 :::
 
@@ -460,7 +468,9 @@ fn int average(int* values, int len) { ... }
 ```hen
 proc average as (^[? sint] values, u064 len !(.require=`len > 0`)) sint { ... }
 
-average(ptrof(list), 0);    # -- compile error: len > 0 does not hold
+main {
+    average(ptrof(list), 0);    # -- compile error: len > 0 does not hold
+}
 ```
 :::
 

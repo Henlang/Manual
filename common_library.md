@@ -111,11 +111,12 @@ cannot be a resource.
 ```hen
 # import module "heap" as heap;
 
-heap.Heap a = heap.Heap<sint>(4);           # -- 4 sints, all 0
-a.put(0, 7);
-a.resize(8);                                # -- 8 sints: the first 4 kept, the rest 0
-sint x = a.get(0);                          # -- 7
-
+main {
+    heap.Heap a = heap.Heap<sint>(4);           # -- 4 sints, all 0
+    a.put(0, 7);
+    a.resize(8);                                # -- 8 sints: the first 4 kept, the rest 0
+    sint x = a.get(0);                          # -- 7
+}
 ```
 
 | Member | Does |

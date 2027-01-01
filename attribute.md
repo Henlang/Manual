@@ -233,8 +233,10 @@ what the procedure promises back, and `$0` is the result:
 proc average as (^[? sint] values, u064 len !(.require=`len > 0`)) sint { ... }
 proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
 
-average(ptrof(list), 0);    # -- compile error: len > 0 does not hold
-average(ptrof(list), n);    # -- checked while running: aborts if n is 0
+main {
+    average(ptrof(list), 0);    # -- compile error: len > 0 does not hold
+    average(ptrof(list), n);    # -- checked while running: aborts if n is 0
+}
 ```
 
 It is checked like an [`assert`](testing.md#assert): on a parameter at
@@ -263,7 +265,9 @@ body:
 ```hen
 proc first as (^[4 sint] a) ^sint { return ptrof(a^[0]); }
 
-typeof(first);    # -- proc (^[4 sint] a) ^sint !(.from=a)
+main {
+    typeof(first);    # -- proc (^[4 sint] a) ^sint !(.from=a)
+}
 ```
 
 This is for variables. A parameter, a result and a struct's member are read

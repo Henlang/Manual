@@ -53,17 +53,19 @@ if q == 0 {               # -- 0 is null
 ### F3: following null
 
 ```hen
-^sint p;
-p^ = 5;                         # -- compile error: p is null
-
-@(.ro) ^[data] home = getenv(@(.direct) ptrof("HOME" 0));
-home^[0];                       # -- compile error: unknown
-
-if home == 0 { ptr_isnull(home); return; }
-ptr_notnull(home);              # -- your word
-home^[0];                       # -- fine
-
 proc c_alloc as (u064 n) ^void !(.nullcheck);    # -- checked as it comes back
+
+main {
+    ^sint p;
+    p^ = 5;                         # -- compile error: p is null
+
+    @(.ro) ^[data] home = getenv(@(.direct) ptrof("HOME" 0));
+    home^[0];                       # -- compile error: unknown
+
+    if home == 0 { ptr_isnull(home); return; }
+    ptr_notnull(home);              # -- your word
+    home^[0];                       # -- fine
+}
 ```
 
 [Null](../pointer.md#null).
@@ -124,15 +126,17 @@ proc bad as () ^sint {
     return ptrof(x);                      # -- compile error: x is gone after the return
 }
 
-^[data] py = @(.direct) ptrof("Hello");
-py^[0] = 0c"h";                           # -- compile error: binary, read-only
-write_all(@(.reduce) cast(py));           # -- compile error: read-only to writable, never
+main {
+    ^[data] py = @(.direct) ptrof("Hello");
+    py^[0] = 0c"h";                           # -- compile error: binary, read-only
+    write_all(@(.reduce) cast(py));           # -- compile error: read-only to writable, never
 
-[5 sint] a;
-a[7] = 1;                                 # -- compile error: past the end
+    [5 sint] a;
+    a[7] = 1;                                 # -- compile error: past the end
 
-^real pr = ptrof(r);
-^sint pi = pr;                            # -- compile error: the wrong type
+    ^real pr = ptrof(r);
+    ^sint pi = pr;                            # -- compile error: the wrong type
+}
 ```
 
 **Holds.** Module storage (binary, read-write) lives as long as the

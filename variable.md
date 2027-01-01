@@ -123,7 +123,10 @@ surprise the reader further down the file.
 ```hen
 type byte as u008;    # -- a constant name for u008
 type float = r032;    # -- a type name that can change later
-float = r064;
+
+main {
+    float = r064;
+}
 ```
 
 Structs, unions and enums are named the same way, and the name is then
@@ -134,8 +137,10 @@ type Pos as struct { sint x; sint y; };
 type Number as union { sint i; real r; };
 type Color as enum sint { RED, BLUE, GREEN };
 
-Pos p;
-p.x = 10;
+main {
+    Pos p;
+    p.x = 10;
+}
 ```
 
 `sint`, `real` and the other [type defaults](platform.md#type-defaults)

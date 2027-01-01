@@ -13,7 +13,7 @@ setting it up to taking it down. It is declared with `# macro object`.
     }
 }
 
-() {
+main {
     Booking b = Booking();                # -- set up
     b.foo();
 }                                  # -- end of the scope: taken down
@@ -103,11 +103,13 @@ them. `# .public` in front of one lets code outside use it too.
     }
 }
 
-Booking b = Booking();
-b.foo();          # -- fine
-b.seats = 2;      # -- fine
-b.x = 1;          # -- compile error: x is private
-b.check();        # -- compile error: check is private
+main {
+    Booking b = Booking();
+    b.foo();          # -- fine
+    b.seats = 2;      # -- fine
+    b.x = 1;          # -- compile error: x is private
+    b.check();        # -- compile error: check is private
+}
 ```
 
 A public field marked `@(.ro)` can be read outside, but written only by

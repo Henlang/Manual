@@ -11,9 +11,11 @@ proc bar3 as (sint, sint) {};
 
 # macro procedure bar { bar1, bar2, bar3 };
 
-bar();        # -- calls bar1
-bar(5);       # -- calls bar2
-bar(5, 6);    # -- calls bar3
+main {
+    bar();        # -- calls bar1
+    bar(5);       # -- calls bar2
+    bar(5, 6);    # -- calls bar3
+}
 ```
 
 It is a name only: the compiler picks the procedure while compiling, and
@@ -34,8 +36,10 @@ proc baz1 as (s032) {};
 proc baz2 as (s064) {};
 # macro procedure baz { baz1, baz2 };
 
-baz(5);           # -- compile error: 5 could be either
-baz(s032(5));     # -- calls baz1
+main {
+    baz(5);           # -- compile error: 5 could be either
+    baz(s032(5));     # -- calls baz1
+}
 ```
 
 :::{important}
@@ -73,8 +77,10 @@ type Color as struct { real r, g, b, a; };
 
 proc white as (^Color c^) { c.r = 1; c.g = 1; c.b = 1; }
 
-Color c = {.a = 1};
-white(ptrof(c));
+main {
+    Color c = {.a = 1};
+    white(ptrof(c));
+}
 ```
 
 Nothing runs that is not written, and which procedure a call runs is

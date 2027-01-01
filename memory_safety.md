@@ -68,8 +68,10 @@ read-only, is a compile error:
 ```hen
 proc write_all as (^[data] p) {}
 
-@(.ro) ^[data] text = ptrof(message);
-write_all(@(.reduce) cast(text));    # -- compile error: read-only to writable
+main {
+    @(.ro) ^[data] text = ptrof(message);
+    write_all(@(.reduce) cast(text));    # -- compile error: read-only to writable
+}
 ```
 
 Nor can a [resource](resources.md) be turned into a plain value with

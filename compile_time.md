@@ -36,10 +36,12 @@ type Foo as struct {
     sint c;
 };
 
-offsetof(Foo.a);       # -- 0
+main {
+    offsetof(Foo.a);       # -- 0
 
-[10 sint] a;
-offsetof(a.[3]);       # -- 3 * sizeof(sint)
+    [10 sint] a;
+    offsetof(a.[3]);       # -- 3 * sizeof(sint)
+}
 ```
 
 Members (`.name`), elements (`.[3]`) and inherited types (`.Pos`) chain as
@@ -52,9 +54,11 @@ type Bar as struct {
     [8 sint] list;
 };
 
-offsetof(Bar.foo.c);       # -- c inside the member foo
-offsetof(Bar.list.[5]);    # -- element 5 of the member list
-offsetof(Dim.Pos.x);       # -- x, through the inherited Pos
+main {
+    offsetof(Bar.foo.c);       # -- c inside the member foo
+    offsetof(Bar.list.[5]);    # -- element 5 of the member list
+    offsetof(Dim.Pos.x);       # -- x, through the inherited Pos
+}
 ```
 
 `offsetof` is worked out while compiling and gives a `u064`, in bytes. For
@@ -78,13 +82,16 @@ different places never match:
 
 ```hen
 type Apple as struct {};
-sint x;
-Apple a;
 
-strof(sint);     # -- "hen.sint"
-strof(Apple);    # -- "com.example.graphics.shapes.Apple"
-strof(x);        # -- "com.example.graphics.shapes.x"
-strof(a);        # -- "com.example.graphics.shapes.a"
+main {
+    sint x;
+    Apple a;
+
+    strof(sint);     # -- "hen.sint"
+    strof(Apple);    # -- "com.example.graphics.shapes.Apple"
+    strof(x);        # -- "com.example.graphics.shapes.x"
+    strof(a);        # -- "com.example.graphics.shapes.a"
+}
 ```
 
 A string from `strof` carries the `.strof` attribute. Only `strof` can
@@ -117,12 +124,14 @@ matches only itself:
 type Point3 as Vec3;
 @(.distinct) type Meters as r064;
 
-Point3 p;
-Meters m;
+main {
+    Point3 p;
+    Meters m;
 
-typeof(p) is Vec3;        # -- true: Point3 is Vec3
-typeof(m) is Meters;      # -- true
-typeof(m) is r064;        # -- false: Meters is distinct
+    typeof(p) is Vec3;        # -- true: Point3 is Vec3
+    typeof(m) is Meters;      # -- true
+    typeof(m) is r064;        # -- false: Meters is distinct
+}
 ```
 
 [Type defaults](platform.md#type-defaults) are names too: where `sint` is
@@ -177,20 +186,23 @@ that scope count.
 
 ```hen
 # import module "io" as io;
-sint x;
-
-declareof(x);             # -- true
-defineof(x);              # -- true: x is defined here
-declareof(io.print);      # -- true: imported
-defineof(io.print);       # -- false: defined in another module
-defineof(LOG);            # -- true when the build has --define LOG
-not declareof(w);         # -- true: there is no w
 
 proc foo as () {
     sint y;
     declareof(y);         # -- true
 }
-declareof(y);             # -- false: y is not visible here
+
+main {
+    sint x;
+
+    declareof(x);             # -- true
+    defineof(x);              # -- true: x is defined here
+    declareof(io.print);      # -- true: imported
+    defineof(io.print);       # -- false: defined in another module
+    defineof(LOG);            # -- true when the build has --define LOG
+    not declareof(w);         # -- true: there is no w
+    declareof(y);             # -- false: y is not visible here
+}
 ```
 
 ### Attributes: attrof and consistof
@@ -212,9 +224,12 @@ An attribute that comes with a named type is there too:
 
 ```hen
 type Tick as @(.atomic) u032;
-Tick t;
 
-consistof(attrof(t), ".atomic");   # -- true
+main {
+    Tick t;
+
+    consistof(attrof(t), ".atomic");   # -- true
+}
 ```
 
 In short:

@@ -260,11 +260,13 @@ proc first_mut as (@(.share_rw) %^[? sint] list) @(.share_rw) %^sint { return pt
 
 proc whole as (@(.share_rw) %^[? sint] list) @(.share_rw) %^[? sint] { return list; }
 
-%^[? sint] s = rsrc_share_rw(l);
-%^[? sint] t = whole(s);
-s^[0] = 1;                                # -- fine: s and t are aliases
-t^[0] = 2;
-sint v = s^[0];                           # -- 2: what t wrote
+main {
+    %^[? sint] s = rsrc_share_rw(l);
+    %^[? sint] t = whole(s);
+    s^[0] = 1;                                # -- fine: s and t are aliases
+    t^[0] = 2;
+    sint v = s^[0];                           # -- 2: what t wrote
+}
 ```
 
 In one thread, `s` and `t` are two names for the same memory. What the
@@ -300,14 +302,16 @@ type Conn as struct { %sint fd; u032 sent; };
 proc send_a as (@(.share_rw) Conn c)    { c.sent += 1; }
 proc send_b as (@(.share_rw) ^Conn c^)  { c.sent += 1; }    # -- the same as send_a, written out
 proc send_c as (@(.share_rw) ^Conn c)   { c^.sent += 1; }
-
-Conn x = {sopen(), 0};
-send_a(rsrc_share_rw(x));
-send_b(ptrof(x));
-send_c(ptrof(x));
-u032 n = x.sent;                          # -- 3: every call changed x itself
 proc keep as (Conn c) {}
-keep(x);                                  # -- x moved: a resource is never copied
+
+main {
+    Conn x = {sopen(), 0};
+    send_a(rsrc_share_rw(x));
+    send_b(ptrof(x));
+    send_c(ptrof(x));
+    u032 n = x.sent;                          # -- 3: every call changed x itself
+    keep(x);                                  # -- x moved: a resource is never copied
+}
 ```
 
 A share is passed as a pointer to a wrapper that leads to the owner, so
@@ -322,9 +326,11 @@ proc reopen as (@(.share_rw) %sint port) {
     port = sopen();                       # -- the caller's variable gets the new one
 }
 
-%sint p = sopen();
-reopen(rsrc_share_rw(p));
-sclose(p);                                # -- fine: closes the new one
+main {
+    %sint p = sopen();
+    reopen(rsrc_share_rw(p));
+    sclose(p);                                # -- fine: closes the new one
+}
 ```
 
 A `%sint` follows the same rule as a container. Passed by value, the new

@@ -8,7 +8,9 @@ proc sum as (sint a, sint b) sint {
     return a + b;
 }
 
-sint x = sum(3, 4);    # -- x is 7
+main {
+    sint x = sum(3, 4);    # -- x is 7
+}
 ```
 
 ## The core procedure
@@ -88,7 +90,9 @@ parameter out.
 ```hen
 proc foo as (sint x = 1, sint y) {}
 
-foo(2);    # -- x is 1, y is 2
+main {
+    foo(2);    # -- x is 1, y is 2
+}
 ```
 
 As with [templates](template.md#default-values), the values in a call fill
@@ -108,8 +112,10 @@ so `.$0` is a compile error.
 ```hen
 proc bar as (sint x, sint y = 2, sint z) {}
 
-bar(.x=4, .z=0);       # -- y is 2
-bar(.$1=4, .$3=0);     # -- the same call, by number
+main {
+    bar(.x=4, .z=0);       # -- y is 2
+    bar(.$1=4, .$3=0);     # -- the same call, by number
+}
 ```
 
 Defaults and parameter names work the same in a `proc<...>` type, and
@@ -185,8 +191,10 @@ proc show as ([? data] text) {}                   # -- compile error: the length
 proc show as <@(.array) type T> (@(.ro) T text) {}    # -- fine: one show for each length
 proc show as (@(.ro) ^[? data] text) {}           # -- fine: a pointer, with its length in its cell
 
-show("hello");          # -- the template: made for a [5 data]
-show(ptrof(buf));       # -- the pointer
+main {
+    show("hello");          # -- the template: made for a [5 data]
+    show(ptrof(buf));       # -- the pointer
+}
 ```
 
 A template is made while compiling, once for each length it meets.
@@ -201,7 +209,9 @@ program. A procedure a module exports for others to call, such as
 ```hen
 proc print as (@(.ro) ^[? data] text) { ... }
 
-io.print(ptrof("done"));
+main {
+    io.print(ptrof("done"));
+}
 ```
 
 Through a pointer, as in C, the procedure can change what the caller
@@ -599,8 +609,10 @@ type Pick as proc<(^[? sint] a) ^sint !(.from=a)>;    # -- a declaration: writte
 
 proc first as (^[? sint] a) ^sint { return ptr_offset(a, 0); }    # -- a definition: filled in
 
-Pick p = first;                # -- fine: first's filled-in .from matches
-^sint r = p(ptrof(list));      # -- tied to list, from the type
+main {
+    Pick p = first;                # -- fine: first's filled-in .from matches
+    ^sint r = p(ptrof(list));      # -- tied to list, from the type
+}
 ```
 
 Assigning a procedure whose own differ from the type's is a compile
@@ -635,9 +647,11 @@ type FileOps as struct {
     proc<(^[data], sint) sint> write;
 };
 
-FileOps uart = {.read = uart_read, .write = uart_write};
+main {
+    FileOps uart = {.read = uart_read, .write = uart_write};
 
-uart.read(buffer, 16);
+    uart.read(buffer, 16);
+}
 ```
 
 ## Calling conventions
@@ -712,7 +726,9 @@ proc say as (Varg v) {
     for 0..<v.count -> uint i then io.print(v.get<@(.ro) ^[? data]>(i));
 }
 
-say(@(.direct) ptrof("hello"), @(.direct) ptrof(" hen"));    # -- ^[5 data] and ^[4 data]
+main {
+    say(@(.direct) ptrof("hello"), @(.direct) ptrof(" hen"));    # -- ^[5 data] and ^[4 data]
+}
 ```
 
 `Raw<Varg>` is C's `...`: write it in a C import declaration or a C
@@ -787,7 +803,9 @@ proc double as @(.pure) (sint) sint { return $1 * 2; }
 proc add25  as @(.pure) (sint) sint { return $1 + 25; }
 proc sum    as @(.pure) (sint, sint) sint { return $1 + $2; }
 
-sint x = sum(add25(double(4)), 7);    # -- 40
+main {
+    sint x = sum(add25(double(4)), 7);    # -- 40
+}
 ```
 
 ### Piping
@@ -809,7 +827,9 @@ another place, mark that place with `$`:
 ```hen
 proc scale as @(.pure) (real t, Vec3 a) Vec3 { ... }
 
-Vec3 v = w | add u | scale 0.5, $;    # -- scale(0.5, add(w, u))
+main {
+    Vec3 v = w | add u | scale 0.5, $;    # -- scale(0.5, add(w, u))
+}
 ```
 
 `$` is only for a procedure with two or more parameters, and only to
@@ -849,9 +869,11 @@ proc count as coroutine (sint a, sint b) sint {
     return 4;
 }
 
-count c;          # -- a state, empty: the next call starts at the top
-c(5, 6);          # -- 1
-c(5, 6);          # -- 2
+main {
+    count c;          # -- a state, empty: the next call starts at the top
+    c(5, 6);          # -- 1
+    c(5, 6);          # -- 2
+}
 ```
 
 | Call | Gives | Then |
@@ -923,12 +945,14 @@ do not rewrite the code.
 ```hen
 proc foo as coroutine () sint { yield 1; yield 2; return 3; };
 
-foo f;
-foo g;
+main {
+    foo f;
+    foo g;
 
-f();    # -- 1
-f();    # -- 2
-g();    # -- 1: g has its own state
+    f();    # -- 1
+    f();    # -- 2
+    g();    # -- 1: g has its own state
+}
 ```
 
 A coroutine's name is its type; declare another state with the same

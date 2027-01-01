@@ -13,8 +13,10 @@ var LIMIT as 100;     # -- compile-time constant
 @(.volatile)
 u008 status;          # -- zero-initialized by default
 
-if status < LIMIT {
-    status += 1;
+main {
+    if status < LIMIT {
+        status += 1;
+    }
 }
 ```
 

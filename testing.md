@@ -75,10 +75,12 @@ fails. An `assert` that may not be reached is left for the program to
 check:
 
 ```hen
-assert(sizeof(sint) == 8);       # -- known while compiling: checked now
-
 proc pick as (bool c) {
     if c then assert(false, "c must be false");    # -- reached only if c: checked while running
+}
+
+main {
+    assert(sizeof(sint) == 8);       # -- known while compiling: checked now
 }
 ```
 

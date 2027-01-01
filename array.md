@@ -255,8 +255,10 @@ still holds where it ends is [released or an abort](resources.md#arrays-and-stru
 ```hen
 type Port as @(.rel_proc=sclose) %sint;
 
-@(.auto_rel) [n Port] ports;
-for 0..<n -> sint i { ports[i] = sopen(); }
+main {
+    @(.auto_rel) [n Port] ports;
+    for 0..<n -> sint i { ports[i] = sopen(); }
+}
 ```
 
 For more room, use the [heap](allocator.md).

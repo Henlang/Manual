@@ -161,10 +161,12 @@ type Dim2 as struct {
     sint w;
 };
 
-Dim2 d2;
-Pos a = Pos(d2);              # -- compile error: the types are not related
-Pos b = cast(d2);             # -- compile error: say .map
-Pos c = @(.map) cast(d2);     # -- works: x and y are mapped by name and type
+main {
+    Dim2 d2;
+    Pos a = Pos(d2);              # -- compile error: the types are not related
+    Pos b = cast(d2);             # -- compile error: say .map
+    Pos c = @(.map) cast(d2);     # -- works: x and y are mapped by name and type
+}
 ```
 
 `.map` looks for each member of the target in this order:
