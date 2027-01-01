@@ -81,8 +81,10 @@ proc sclose as (%sint h) {
     os_close(rsrc_release(h));    # -- h is marked released; the OS gets the number
 }
 
-%sint x = sopen();
-sclose(x);              # -- moved in: x is dead
+main {
+    %sint x = sopen();
+    sclose(x);              # -- moved in: x is dead
+}
 ```
 
 A procedure that releases a resource is one that takes it and does not give
@@ -124,10 +126,12 @@ on the variable:
 ```hen
 proc sopen as () @(.rel_proc=sclose) %sint { ... }
 
-@(.auto_rel) %sint port = sopen();    # -- sclose runs at the end of the scope
+main {
+    @(.auto_rel) %sint port = sopen();    # -- sclose runs at the end of the scope
 
-%sint fd = rsrc_acquire(n);
-@(.auto_rel, .rel_proc=sclose) %sint log = fd;    # -- given here instead
+    %sint fd = rsrc_acquire(n);
+    @(.auto_rel, .rel_proc=sclose) %sint log = fd;    # -- given here instead
+}
 ```
 
 `.auto_rel` with no `.rel_proc` on either is a compile error.
@@ -144,9 +148,11 @@ another one. Call it yourself, and handle the error there:
 ```hen
 proc fclose as (%File f) &Error { ... }
 
-@(.auto_rel) %File f = fopen("log");    # -- compile error: fclose can fail
-%File g = fopen("log");
-fclose(g) try(Error e) { ... };         # -- fine: handled where it is called
+main {
+    @(.auto_rel) %File f = fopen("log");    # -- compile error: fclose can fail
+    %File g = fopen("log");
+    fclose(g) try(Error e) { ... };         # -- fine: handled where it is called
+}
 ```
 
 The same holds when a procedure leaves early, for example with an error:
@@ -194,9 +200,11 @@ what it holds:
 type Conn as struct { %sint fd; u032 sent; };
 type Pair as @(.rel_proc=pair_close) struct { %sint log; %sint data; };
 
-@(.auto_rel) Conn c = {sopen(), 0};    # -- sclose(c.fd): sopen gives fd its .rel_proc
-@(.auto_rel) Pair p = make_pair();     # -- pair_close(p): the type's own
-@(.auto_rel) View v = {items, 4};      # -- no resource: nothing runs
+main {
+    @(.auto_rel) Conn c = {sopen(), 0};    # -- sclose(c.fd): sopen gives fd its .rel_proc
+    @(.auto_rel) Pair p = make_pair();     # -- pair_close(p): the type's own
+    @(.auto_rel) View v = {items, 4};      # -- no resource: nothing runs
+}
 ```
 
 Each `.rel_proc` it calls must be one that cannot fail, as for any
@@ -354,8 +362,10 @@ proc reader as coroutine () sint {
     sclose(f);
 }
 
-reader r;    # -- the state: f lives in it
-r();
+main {
+    reader r;    # -- the state: f lives in it
+    r();
+}
 ```
 
 ### Arrays and structs
@@ -420,11 +430,13 @@ the owner never finds a hole.
 ```hen
 type Conn as struct { %sint fd; u032 sent; };
 
-%sint fd = c.fd;      # -- fine: c is partly moved
-send(c);              # -- compile error: c.fd is empty
-u032 n = c.sent;      # -- fine: a plain member can still be read
-c.fd = sopen();       # -- filled again
-send(c);              # -- fine
+main {
+    %sint fd = c.fd;      # -- fine: c is partly moved
+    send(c);              # -- compile error: c.fd is empty
+    u032 n = c.sent;      # -- fine: a plain member can still be read
+    c.fd = sopen();       # -- filled again
+    send(c);              # -- fine
+}
 ```
 
 This works at every level: `t.conn.fd` leaves both `t` and `t.conn`
@@ -438,10 +450,12 @@ ended:
 ```hen
 type Pair as struct { %sint log; %sint data; };
 
-%sint s = rsrc_share_rw(p.log);     # -- p partly shared while s is used
-send(p);                            # -- compile error: p is partly shared
-sclose(p.data);                     # -- fine: p.data is not shared
-use(s);
+main {
+    %sint s = rsrc_share_rw(p.log);     # -- p partly shared while s is used
+    send(p);                            # -- compile error: p is partly shared
+    sclose(p.data);                     # -- fine: p.data is not shared
+    use(s);
+}
 ```
 
 A [destructure swap](destructuring.md#destructure-swap) swaps resources.
@@ -466,8 +480,10 @@ type Foo as struct {
     sint b;
 };
 
-Foo f;        # -- f is a resource
-typeof(f);    # -- (%)Foo: implicit
+main {
+    Foo f;        # -- f is a resource
+    typeof(f);    # -- (%)Foo: implicit
+}
 ```
 
 `typeof` shows an implicit resource with its `%` in brackets, `(%)Foo`. A
@@ -480,9 +496,11 @@ type Buffer as struct {
     u064 used;
 };
 
-Buffer a = {filled(0), 0};
-Buffer b = a;              # -- moved: a is dead
-mem.release(b.bytes);         # -- the member must still be released
+main {
+    Buffer a = {filled(0), 0};
+    Buffer b = a;              # -- moved: a is dead
+    mem.release(b.bytes);         # -- the member must still be released
+}
 ```
 
 ## Sharing
@@ -530,8 +548,10 @@ where the value came from:
 proc show as (@(.share_ro) %sint port) {}    # -- reads it
 proc fill as (@(.share_rw) %sint port) {}    # -- may write to it
 
-show(rsrc_share_ro(x));
-show(x);                     # -- compile error: show expects a share
+main {
+    show(rsrc_share_ro(x));
+    show(x);                     # -- compile error: show expects a share
+}
 ```
 
 `.share_rw` and `.share_ro` are short for `.rsrc(.share_rw)` and
@@ -651,9 +671,11 @@ procedure that is written for that says so with `!(.mem_alias)`, as
 proc copy_bytes as (@(.share_rw) %^[? data] dst, @(.share_ro) %^[? data] src, u064 n) { ... }
 proc move_bytes as (@(.share_rw) %^[? data] dst !(.mem_alias=src), @(.share_ro) %^[? data] src, u064 n) { ... }
 
-%^[? data] s = rsrc_share_rw(buf);
-move_bytes(s, rsrc_share_ro(s), n);     # -- fine: move_bytes handles overlap
-copy_bytes(s, rsrc_share_ro(s), n);     # -- compile error: copy_bytes does not
+main {
+    %^[? data] s = rsrc_share_rw(buf);
+    move_bytes(s, rsrc_share_ro(s), n);     # -- fine: move_bytes handles overlap
+    copy_bytes(s, rsrc_share_ro(s), n);     # -- compile error: copy_bytes does not
+}
 ```
 
 Without `.mem_alias`, the compiler may assume an `rw` share never overlaps
@@ -681,9 +703,11 @@ assigned a share and passed on to a `.share_rw` parameter:
 ```hen
 type Holder as struct { @(.share_rw) ^Conn p; };
 
-Holder h;
-h.p = rsrc_share_rw(a);
-send(h.p);    # -- forwarded to a .share_rw parameter
+main {
+    Holder h;
+    h.p = rsrc_share_rw(a);
+    send(h.p);    # -- forwarded to a .share_rw parameter
+}
 ```
 
 ```hen
@@ -769,11 +793,13 @@ owner cannot be moved or released while it lives. This ties a lock to its mutex:
 ```hen
 proc lock as (@(.share_rw) %Mutex m) @(.rel_proc=unlock) %Lock !(.from=m) { ... }
 
-@(.auto_rel) %Mutex m = mutex_make();
-@(.auto_rel) %Lock  g = lock(rsrc_share_rw(m));    # -- g depends on m
+main {
+    @(.auto_rel) %Mutex m = mutex_make();
+    @(.auto_rel) %Lock  g = lock(rsrc_share_rw(m));    # -- g depends on m
 
-mutex_free(m);    # -- m released: g can no longer be used
-                  # -- compile error at the end of the scope: .auto_rel would unlock g
+    mutex_free(m);    # -- m released: g can no longer be used
+                      # -- compile error at the end of the scope: .auto_rel would unlock g
+}
 ```
 
 Without the `mutex_free`, the end of the scope releases `g` first, then
@@ -812,13 +838,15 @@ proc first_item as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
     return ptr_offset(list, 0);                 # -- !(.from=list), filled in
 }
 
-%^[? sint] l = make_list(4);
-%^sint f = first_item(rsrc_share_ro(l));        # -- a share of l: fine
-mem.release(l);                                    # -- l released: f ends
-f^;                                             # -- compile error: f is used after l was released
-
 proc pass as (@(.share_ro) %^[? sint] list) @(.share_ro) %^sint {
     return first_item(list);                    # -- fine: tied to pass's own parameter
+}
+
+main {
+    %^[? sint] l = make_list(4);
+    %^sint f = first_item(rsrc_share_ro(l));        # -- a share of l: fine
+    mem.release(l);                                    # -- l released: f ends
+    f^;                                             # -- compile error: f is used after l was released
 }
 ```
 
@@ -874,7 +902,9 @@ proc grow as (@(.share_rw) %^[? sint] list, u064 n) {
     list = bigger;            # -- the owner now holds the new block
 }
 
-grow(rsrc_share_rw(list), 2 * n);    # -- list still owns, now the bigger block
+main {
+    grow(rsrc_share_rw(list), 2 * n);    # -- list still owns, now the bigger block
+}
 ```
 
 A share that releases must put a resource back on every path, so the owner
@@ -1021,9 +1051,11 @@ proc child as (^Node p) %^Node {    # -- !(.from=p), filled in
     return c;
 }
 
-%^Node a = make(1);
-%^Node c = child(a);
-mem.release(a);    # -- compile error: c still depends on a
+main {
+    %^Node a = make(1);
+    %^Node c = child(a);
+    mem.release(a);    # -- compile error: c still depends on a
+}
 ```
 
 A procedure can also save a pointer in something it was given. That is
@@ -1034,9 +1066,11 @@ neither may keep a pointer into the other:
 ```hen
 proc link as (^Node c, ^Node p) { c^.parent = p; }    # -- p !(.kept_by=c), filled in
 
-%^Node a = make(1);
-%^Node c = make(2);
-link(c, a);        # -- compile error: c keeps a pointer into a, another owner
+main {
+    %^Node a = make(1);
+    %^Node c = make(2);
+    link(c, a);        # -- compile error: c keeps a pointer into a, another owner
+}
 ```
 
 | Context | On | Says |
@@ -1133,8 +1167,10 @@ like calls to any Hen procedure:
 ```hen
 # import label "close": proc os_close as @(.callconv("C")) (Raw<%sint> fd) sint;    # -- releases fd
 
-%sint h = sopen();
-os_close(h);    # -- h moves in, and is released
+main {
+    %sint h = sopen();
+    os_close(h);    # -- h moves in, and is released
+}
 ```
 
 C gets what the declaration says, with no pointer added. An `ro` share
@@ -1172,14 +1208,16 @@ open. Leaving either out is a compile error.
 ```hen
 # import label "ff": proc ff as @(.callconv("C")) (sint) sint;
 
-%sint x = sopen();
-sint r = ff(rsrc_share_rw_releasable(x));    # -- x is unknown from here
+main {
+    %sint x = sopen();
+    sint r = ff(rsrc_share_rw_releasable(x));    # -- x is unknown from here
 
-if r == 1 {
-    rsrc_release(x);    # -- ff released it
-} else {
-    rsrc_acquire(x);    # -- still open: x holds it again
-    sclose(x);
+    if r == 1 {
+        rsrc_release(x);    # -- ff released it
+    } else {
+        rsrc_acquire(x);    # -- still open: x holds it again
+        sclose(x);
+    }
 }
 ```
 

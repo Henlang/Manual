@@ -12,11 +12,13 @@ object is taken down.
 # import module "heap" as heap;
 # import module "mem" as mem;
 
-heap.Heap list = heap.Heap<sint>(10);     # -- ten sints; every index checked
-list.put(0, 5);                           # -- freed at the end of the scope
+main {
+    heap.Heap list = heap.Heap<sint>(10);     # -- ten sints; every index checked
+    list.put(0, 5);                           # -- freed at the end of the scope
 
-%^void p = mem.alloc(64);                  # -- 64 bytes, untyped
-mem.release(p);
+    %^void p = mem.alloc(64);                  # -- 64 bytes, untyped
+    mem.release(p);
+}
 ```
 
 To write your own, return a resource with `.rel_proc` naming the procedure

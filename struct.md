@@ -49,9 +49,11 @@ type Event as struct {
     union { s032 key; r032 wheel; };
 };
 
-Event e;
-e.x = 3;       # -- in the struct with no name
-e.key = 27;    # -- in the union with no name
+main {
+    Event e;
+    e.x = 3;       # -- in the struct with no name
+    e.key = 27;    # -- in the union with no name
+}
 ```
 
 No two members may have the same name, those counted too.
@@ -87,10 +89,12 @@ type Flags as struct {
     s004 level;
 };
 
-sizeof(Flags);    # -- 1 byte
+main {
+    sizeof(Flags);    # -- 1 byte
 
-Flags f;
-f.ready = true;    # -- masking and shifting done under the hood
+    Flags f;
+    f.ready = true;    # -- masking and shifting done under the hood
+}
 ```
 
 The **first member goes in the lowest bits**. In `Flags`, `ready` is bit 0,
@@ -196,10 +200,12 @@ program runs, as with any other integer.
 ```hen
 type Pos as struct { sint x; sint y; };
 
-Pos p;
-p.x = 10;
+main {
+    Pos p;
+    p.x = 10;
 
-Pos q = {5};    # -- too few values: y is 0
+    Pos q = {5};    # -- too few values: y is 0
+}
 ```
 
 ## Opaque types

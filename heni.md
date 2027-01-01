@@ -84,7 +84,10 @@ through it, at any depth:
 
 ```hen
 # import module "SDL" as sdl;
-sdl.SDL_render.SDL_RenderClear(renderer);
+
+main {
+    sdl.SDL_render.SDL_RenderClear(renderer);
+}
 ```
 
 An include guard (`#define VULKAN_H_ 1`) is not part of the API, so it

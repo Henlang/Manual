@@ -45,8 +45,10 @@ type TreeNode as struct {
     @(.share_ro) %^TreeNode parent;    # -- the node that owns this one
 };
 
-c^.parent^.value;                      # -- fine: read through the share
-%^TreeNode d = p^.first_child;         # -- compile error: d holds a share of p, and would be above it
+main {
+    c^.parent^.value;                      # -- fine: read through the share
+    %^TreeNode d = p^.first_child;         # -- compile error: d holds a share of p, and would be above it
+}
 ```
 
 A child is owned by its parent, so it is below it, and can keep a share

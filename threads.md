@@ -116,8 +116,10 @@ It may use atomic and guarded module variables, and what it owns.
 
 proc beat as @(.callconv("C"), .thread) (Raw<^void>) s032 { loop { beats++; } }
 
-thrd_create(ptrof(t), beat, 0);
-thrd_detach(t);
+main {
+    thrd_create(ptrof(t), beat, 0);
+    thrd_detach(t);
+}
 ```
 
 ### What a thread may call
@@ -212,8 +214,10 @@ these attributes in place:
 ```hen
 # import module "threads" as threads;
 
-threads.Thread t = threads.start<Work>(add, ptrof(work)) try(Error e) { return 1; };
-threads.join(t);
+main {
+    threads.Thread t = threads.start<Work>(add, ptrof(work)) try(Error e) { return; };
+    threads.join(t);
+}
 ```
 
 `threads.Thread` is a [resource](resources.md), so a thread that is neither

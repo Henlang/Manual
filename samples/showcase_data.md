@@ -74,12 +74,14 @@ proc vec_push as (@(.share_rw) IntVec v, sint x) {
     v.len++;
 }
 
-%^[? sint] view = rsrc_share_ro(v.items);    # -- an ro share of the block
-vec_push(rsrc_share_rw(v), 1);               # -- fine: view follows the new block
-print_int(view^[0]);
+main {
+    %^[? sint] view = rsrc_share_ro(v.items);    # -- an ro share of the block
+    vec_push(rsrc_share_rw(v), 1);               # -- fine: view follows the new block
+    print_int(view^[0]);
 
-for v.items^ -> sint x {
-    if x == 0 then vec_push(rsrc_share_rw(v), 1);    # -- compile error: v.items changes shape under the loop
+    for v.items^ -> sint x {
+        if x == 0 then vec_push(rsrc_share_rw(v), 1);    # -- compile error: v.items changes shape under the loop
+    }
 }
 ```
 :::
@@ -310,13 +312,15 @@ type Link as <type T> struct {
 };
 type Task as struct { sint pid; Link<Task> link; };
 
-%^[? Task] tasks = @(.trust) cast(mem.alloc(3 * sizeof(Task)));    # -- the common owner
+main {
+    %^[? Task] tasks = @(.trust) cast(mem.alloc(3 * sizeof(Task)));    # -- the common owner
 
-tasks^[0].link.next = ptrof(tasks^[1]);    # -- an rw share made from tasks
-tasks^[1].link.prev = ptrof(tasks^[0]);
+    tasks^[0].link.next = ptrof(tasks^[1]);    # -- an rw share made from tasks
+    tasks^[1].link.prev = ptrof(tasks^[0]);
 
-^Task t = tasks^[0].link.next;             # -- already the task: no container_of
-print_int(t^.pid);
+    ^Task t = tasks^[0].link.next;             # -- already the task: no container_of
+    print_int(t^.pid);
+}
 ```
 :::
 
@@ -359,9 +363,11 @@ proc arena_alloc as (@(.share_rw) Arena a, u064 n) ^[? u008] {
     return p;                                     # -- !(.from=a), filled in
 }
 
-^[? u008] x = arena_alloc(rsrc_share_rw(arena), 16);
-^[? u008] y = arena_alloc(rsrc_share_rw(arena), 16);    # -- fine: shares are aliases
-x^[0] = 1;                                              # -- fine: x is an rw share
+main {
+    ^[? u008] x = arena_alloc(rsrc_share_rw(arena), 16);
+    ^[? u008] y = arena_alloc(rsrc_share_rw(arena), 16);    # -- fine: shares are aliases
+    x^[0] = 1;                                              # -- fine: x is an rw share
+}
 ```
 :::
 

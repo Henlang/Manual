@@ -177,9 +177,11 @@ and moves the resources in it. `cast` turns it back:
 ```hen
 type Hold as struct { sint n; %sint fd; };
 
-Hold h = {1, sopen()};
-Raw<Hold> r = Raw(h);    # -- h.fd moved into r
-Hold back = cast(r);     # -- and back
+main {
+    Hold h = {1, sopen()};
+    Raw<Hold> r = Raw(h);    # -- h.fd moved into r
+    Hold back = cast(r);     # -- and back
+}
 ```
 
 A pointer to one layout does not become a pointer to the other. Memory

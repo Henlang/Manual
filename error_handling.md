@@ -13,18 +13,20 @@ parameter, and the caller checks it by hand.
 # -- the error code is returned
 proc foo as (^[data]) sint {};
 
-sint e1 = foo(0);
-if e1 {
-    # -- check the error
-}
-
 # -- the error code is written through a pointer
 proc bar as (^sint) ^[data] {};
 
-sint e2;
-bar(ptrof(e2));
-if e2 {
-    # -- check the error
+main {
+    sint e1 = foo(0);
+    if e1 != 0 {
+        # -- check the error
+    }
+
+    sint e2;
+    bar(ptrof(e2));
+    if e2 != 0 {
+        # -- check the error
+    }
 }
 ```
 
@@ -160,9 +162,11 @@ error that comes back is that type or [inherits](#custom-errors) from it:
 ```hen
 proc find_book as () &LibraryError {}
 
-find_book() try(LibraryError e) { }    # -- the same type
-find_book() try(BookError e) { }       # -- LibraryError inherits BookError
-find_book() try(Error e) { }           # -- every error inherits Error
+main {
+    find_book() try(LibraryError e) { }    # -- the same type
+    find_book() try(BookError e) { }       # -- LibraryError inherits BookError
+    find_book() try(Error e) { }           # -- every error inherits Error
+}
 ```
 
 A type the error does not inherit from is a compile error.

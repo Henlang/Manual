@@ -88,8 +88,10 @@ filled in.
 ```hen
 proc foo as <type T = sint> () {}
 
-foo();          # -- T is sint
-foo<real>();    # -- T is real
+main {
+    foo();          # -- T is sint
+    foo<real>();    # -- T is real
+}
 ```
 
 Placeholders are filled **in order**. When a placeholder with a default
@@ -99,9 +101,11 @@ and leave the other empty: a compile error. Name the one meant:
 ```hen
 proc foo as <type T = sint, type K> () {}
 
-foo<real>();          # -- compile error: K has no type
-foo<.K=real>();       # -- K is real, T is sint
-foo<real, real>();    # -- both are real
+main {
+    foo<real>();          # -- compile error: K has no type
+    foo<.K=real>();       # -- K is real, T is sint
+    foo<real, real>();    # -- both are real
+}
 ```
 
 ### Naming the placeholder
@@ -111,8 +115,10 @@ To say exactly which placeholder is being set, name it:
 ```hen
 proc foo as <T = sint, K = sint> () {}
 
-foo<.T=real>();
-foo<.K=real>();
+main {
+    foo<.T=real>();
+    foo<.K=real>();
+}
 ```
 
 ## Limiting a placeholder

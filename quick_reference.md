@@ -173,8 +173,6 @@ sint x = # run sum(3, 4);    # -- at the top of a module: run while compiling
 | thread | `@(.thread) () {}` | run on a thread; everything it touches keeps to [the one rule](threads.md#the-one-rule) |
 
 ```hen
-sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
-sint z = x | clamp lo, hi | scale 0.5, $;    # -- commas; $ moves the value
 proc<(sint) bool> check = is_even;      # -- a procedure pointer
 proc sum_pair as @(.callconv("C")) (Pair p) s032;    # -- C calling convention
 type AddFn as @(.callconv("C")) proc<(s032, s032) s032>;
@@ -183,8 +181,13 @@ proc show as (Varg v) { v.count; }      # -- any number of arguments, inspected 
 
 proc root as (sint n !(.require=`n >= 0`)) sint !(.require=`$0 >= 0`) { ... }
 
-sint q = divide(5, 0) try 0;            # -- a value instead of the error
-save(path) try;                         # -- ignore it: only when nothing is returned
+main {
+    sint y = 4 | double | add25 | sum 7;    # -- piping pure procedures
+    sint z = x | clamp lo, hi | scale 0.5, $;    # -- commas; $ moves the value
+
+    sint q = divide(5, 0) try 0;            # -- a value instead of the error
+    save(path) try;                         # -- ignore it: only when nothing is returned
+}
 ```
 
 A `proc` variable must be given a procedure before it is called: a
@@ -195,10 +198,12 @@ compile error otherwise.
 ## Attributes
 
 ```hen
-@(.volatile) u008 status;
-@(.auto_rel) %sint port = sopen();    # -- released at the end of the scope
-
 proc first as (^[4 sint] a) ^sint { ... }    # -- typeof: ... ^sint !(.from=a)
+
+main {
+    @(.volatile) u008 status;
+    @(.auto_rel) %sint port = sopen();    # -- released at the end of the scope
+}
 ```
 
 Attributes, `@( )`, go in front of a declaration or expression and say
@@ -280,16 +285,18 @@ proc sclose as (%sint h) {                      # -- takes it: moved in
 proc show as (@(.share_ro) %sint h) {}          # -- reads it
 proc fill as (@(.share_rw) %sint h) {}          # -- may change it
 
-%sint a = sopen();
-%sint b = a;                       # -- moved: a is dead
-show(rsrc_share_ro(b));            # -- shared to read
-fill(rsrc_share_rw(b));            # -- shared to change
-sclose(b);                         # -- released, exactly once
+main {
+    %sint a = sopen();
+    %sint b = a;                       # -- moved: a is dead
+    show(rsrc_share_ro(b));            # -- shared to read
+    fill(rsrc_share_rw(b));            # -- shared to change
+    sclose(b);                         # -- released, exactly once
 
-@(.auto_rel) %sint c = sopen();    # -- sclose runs at the end of the scope
-%^void block = alloc(64);          # -- heap memory is a resource too
-%uptr bits = cast(block);          # -- still owned: cast back before release
-n = @(.snap) s1^.len;              # -- a copy kept on purpose, even if an alias changes it
+    @(.auto_rel) %sint c = sopen();    # -- sclose runs at the end of the scope
+    %^void block = alloc(64);          # -- heap memory is a resource too
+    %uptr bits = cast(block);          # -- still owned: cast back before release
+    n = @(.snap) s1^.len;              # -- a copy kept on purpose, even if an alias changes it
+}
 ```
 
 `%` marks a resource. Assigning and passing move it; every resource must
@@ -499,12 +506,14 @@ type Dim as struct {
     # .public @(.ro) sint size;      # -- read outside, written inside
 }
 
-Page p = Page(64);                       # -- the .init that takes a sint
-p.clear();                           # -- an rw share of p, made for you
-use(Page(32));                     # -- made inside an expression
-
 # macro object <type T> Box { T n; }    # -- a template object
-Box b = Box<sint>();                     # -- its placeholders taken from the value
+
+main {
+    Page p = Page(64);                       # -- the .init that takes a sint
+    p.clear();                           # -- an rw share of p, made for you
+    use(Page(32));                     # -- made inside an expression
+    Box b = Box<sint>();                     # -- its placeholders taken from the value
+}
 ```
 
 An object is a resource: its `.quit` runs at the end of the scope, or on

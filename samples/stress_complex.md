@@ -41,15 +41,17 @@ type GNode as struct {
     u008 n_edges;
 };
 
-[64 %^GNode] nodes;                    # -- each place owns one node
-nodes[0] = make_node(1);
-nodes[1] = make_node(2);
-nodes[0]^.edges[0] = ptrof(nodes[1]^);
-nodes[1]^.edges[0] = ptrof(nodes[0]^);     # -- a cycle: fine, both are shares
+main {
+    [64 %^GNode] nodes;                    # -- each place owns one node
+    nodes[0] = make_node(1);
+    nodes[1] = make_node(2);
+    nodes[0]^.edges[0] = ptrof(nodes[1]^);
+    nodes[1]^.edges[0] = ptrof(nodes[0]^);     # -- a cycle: fine, both are shares
 
-mem.release(nodes[1]);                    # -- node 1 removed
-nodes[1] = make_node(9);               # -- and its place filled again
-sint v = nodes[0]^.edges[0]^.value;    # -- 9: the edge reaches the new node
+    mem.release(nodes[1]);                    # -- node 1 removed
+    nodes[1] = make_node(9);               # -- and its place filled again
+    sint v = nodes[0]^.edges[0]^.value;    # -- 9: the edge reaches the new node
+}
 ```
 
 The edge from node 0 is a share of node 1. While place 1 is empty, using
@@ -158,11 +160,13 @@ type Reader as struct {
     @(.share_ro) ^[? u008] at;             # -- a share of bytes, inside the owner
 };
 
-Reader r = {load(), 0};
-r.at = ptr_offset(rsrc_share_ro(r.bytes), 4);
-Reader s = r;                              # -- r moved: every share of it ends, r.at too
-u008 b = s.at^[0];                         # -- compile error: s.at ended with the move
-s.at = ptr_offset(rsrc_share_ro(s.bytes), 4);    # -- fine: set again
+main {
+    Reader r = {load(), 0};
+    r.at = ptr_offset(rsrc_share_ro(r.bytes), 4);
+    Reader s = r;                              # -- r moved: every share of it ends, r.at too
+    u008 b = s.at^[0];                         # -- compile error: s.at ended with the move
+    s.at = ptr_offset(rsrc_share_ro(s.bytes), 4);    # -- fine: set again
+}
 ```
 
 A share stored inside its owner is allowed, and moving the owner ends it
@@ -181,11 +185,13 @@ proc worker as coroutine (@(.share_rw) %Log log, sint id) sint {
     return 0;
 }
 
-@(.auto_rel) %Log log = log_open();
-worker a;
-worker b;
-a(rsrc_share_rw(log), 1);
-b(rsrc_share_rw(log), 2);                  # -- two shares in one thread: aliases
+main {
+    @(.auto_rel) %Log log = log_open();
+    worker a;
+    worker b;
+    a(rsrc_share_rw(log), 1);
+    b(rsrc_share_rw(log), 2);                  # -- two shares in one thread: aliases
+}
 ```
 
 Parameters are passed in fresh on every call, so the coroutine keeps no

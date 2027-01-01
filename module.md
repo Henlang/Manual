@@ -9,12 +9,14 @@ Give the module a local name with `as`. Everything the module exports is
 reached through that name, with a dot.
 
 ```hen
-# import module "math" as math;
+# import module "C" as C;
 # import module "io" as io;
 
-sint x = math.random_sint();
+main {
+    sint x = C.lib.rand();
 
-io.print(ptrof("done"));
+    io.print_sint(x);
+}
 ```
 
 ## Without a name
@@ -25,7 +27,9 @@ space as your own code, and are used without a prefix.
 ```hen
 # import module "io";
 
-print(ptrof("done"));
+main {
+    print(ptrof("done"));
+}
 ```
 
 :::{warning}
@@ -44,8 +48,10 @@ exports. Only those are imported.
 ```hen
 # import module "math" { sin; tan; cos as cosine; };
 
-real a = sin(x);
-real b = cosine(x);    # -- cos, under the name given with as
+main {
+    real a = sin(x);
+    real b = cosine(x);    # -- cos, under the name given with as
+}
 ```
 
 Inside the list, `as` renames a label, as `# export` does. Naming a
@@ -66,8 +72,10 @@ list:
 ```hen
 # import module "io" { read; } as io;
 
-io.read(buffer);
-io.print(ptrof("done"));    # -- compile error: print was not imported
+main {
+    io.read(buffer);
+    io.print(ptrof("done"));    # -- compile error: print was not imported
+}
 ```
 
 Without a local name, the chosen labels join your own code's names, and
@@ -91,7 +99,9 @@ tag is said twice. The context `!(.unprefix)` on an import takes it away:
 ```hen
 # import module "SDL_init" !(.unprefix="SDL_") as sdl;
 
-sdl.Init(sdl.INIT_VIDEO);    # -- SDL_Init(SDL_INIT_VIDEO)
+main {
+    sdl.Init(sdl.INIT_VIDEO);    # -- SDL_Init(SDL_INIT_VIDEO)
+}
 ```
 
 Its value is one prefix or a list of them. The prefixes go down the whole
@@ -100,8 +110,10 @@ chain of modules the import reaches, submodules included:
 ```hen
 # import module "SDL" !(.unprefix="SDL_") as sdl;
 
-sdl.init.Init();             # -- SDL_init / SDL_Init, both stripped
-sdl.render.RenderClear();    # -- SDL_render / SDL_RenderClear
+main {
+    sdl.init.Init();             # -- SDL_init / SDL_Init, both stripped
+    sdl.render.RenderClear();    # -- SDL_render / SDL_RenderClear
+}
 ```
 
 To strip the prefixes only up to a depth, use `.level(N, ...)`: depth 1
@@ -111,7 +123,14 @@ The level counts the original module chain, before `.dissolve` runs.
 ```hen
 # import module "SDL" !(.unprefix = .level(1, "SDL_")) as sdl;
 
-sdl.init.SDL_Init();         # -- top level stripped, submodules keep their names
+main {
+    sdl.init.SDL_Init();     # -- top level stripped, submodules keep their names
+}
+```
+
+A list strips several prefixes:
+
+```hen
 # import module "SDL" !(.unprefix = .level(2, {"SDL_", "IMG_"})) as sdl;
 ```
 
@@ -329,8 +348,11 @@ turn.
 
 ```hen
 # import module "A" as A;
-A.B.malloc();  A.g();  A.h = 5;  A.i = 7;
-A.q.i = 7;     A.malloc();  A.free();
+
+main {
+    A.B.malloc();  A.g();  A.h = 5;  A.i = 7;
+    A.q.i = 7;     A.malloc();  A.free();
+}
 ```
 
 `q.i` exports the label `i` of the module named `q`, under its own name; a

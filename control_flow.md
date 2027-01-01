@@ -14,19 +14,21 @@
 Braces hold any number of statements.
 
 ```hen
-# import module "math" as math;
+# import module "C" as C;
 # import module "io" as io;
 
-sint x = math.random_sint();
+main {
+    sint x = C.lib.rand();
 
-if x == 5 {
-    io.print(ptrof("x is 5"));
-}
-else if x == 12 {
-    io.print(ptrof("x is 12"));
-}
-else {
-    io.print(ptrof("x is unknown"));
+    if x == 5 {
+        io.print(ptrof("x is 5"));
+    }
+    else if x == 12 {
+        io.print(ptrof("x is 12"));
+    }
+    else {
+        io.print(ptrof("x is unknown"));
+    }
 }
 ```
 
@@ -35,17 +37,19 @@ else {
 `then` is followed by exactly one statement. No braces are needed.
 
 ```hen
-# import module "math" as math;
+# import module "C" as C;
 # import module "io" as io;
 
-sint x = math.random_sint();
+main {
+    sint x = C.lib.rand();
 
-if x == 5 then
-    io.print(ptrof("x is 5"));
-else if x == 12 then
-    io.print(ptrof("x is 12"));
-else then
-    io.print(ptrof("x is unknown"));
+    if x == 5 then
+        io.print(ptrof("x is 5"));
+    else if x == 12 then
+        io.print(ptrof("x is 12"));
+    else then
+        io.print(ptrof("x is unknown"));
+}
 ```
 
 It also fits on one line:
@@ -70,17 +74,19 @@ already visible, nested blocks and nested procedures included. Two `x`
 that cannot be told apart are a compile error:
 
 ```hen
-if ready {
-    sint x;
-    if ready {
-        sint x;      # -- compile error: the same name as the x above
-    }
-}
-
 proc foo as () {
     sint x;
     () {
         sint x;      # -- compile error
+    }
+}
+
+main {
+    if ready {
+        sint x;
+        if ready {
+            sint x;      # -- compile error: the same name as the x above
+        }
     }
 }
 ```
@@ -155,10 +161,12 @@ value later shows every `which` that has to handle it:
 ```hen
 type State as enum u008 { IDLE, CONNECTING, OPEN, CLOSED };
 
-which s
-when IDLE then go();
-when CONNECTING, OPEN then wait();
-;                                  # -- compile error: CLOSED is not handled
+main {
+    which s
+    when IDLE then go();
+    when CONNECTING, OPEN then wait();
+    ;                                  # -- compile error: CLOSED is not handled
+}
 ```
 
 A tagged union may also hold no member yet, so `Value.void` counts as

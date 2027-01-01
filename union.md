@@ -50,10 +50,12 @@ type Value as Raw<union> {
     @(.distinct) Bool32 flag;    # -- a u032 too, but its own type
 };
 
-Value v;
-v.flag = 1;                      # -- fine: a literal
-u032 n = u032(v.flag);           # -- to a u032, on purpose
-v.flag = cast(n);                # -- and back
+main {
+    Value v;
+    v.flag = 1;                      # -- fine: a literal
+    u032 n = u032(v.flag);           # -- to a u032, on purpose
+    v.flag = cast(n);                # -- and back
+}
 ```
 
 It mixes with other types only through a conversion, as any
@@ -84,19 +86,21 @@ member:
 ```hen
 type Value as union { sint i; real r; bool b; };
 
-typeof(v) is Value;         # -- true
-typeof(v) is Value.sint;    # -- true, if sint was the last member set
-typeof(v) is Value.void;    # -- true, if nothing has been set yet
-typeof(v) is sint;          # -- false: v is a Value
+main {
+    typeof(v) is Value;         # -- true
+    typeof(v) is Value.sint;    # -- true, if sint was the last member set
+    typeof(v) is Value.void;    # -- true, if nothing has been set yet
+    typeof(v) is sint;          # -- false: v is a Value
 
-if typeof(v) is Value.real then print_real(v.r);
+    if typeof(v) is Value.real then print_real(v.r);
 
-which typeof(v)
-when is Value.sint then print_int(v.i);
-when is Value.real then print_real(v.r);
-when is Value.bool then print_int(if v.b then set 1 else set 0);
-when is Value.void then;                 # -- no member yet
-;
+    which typeof(v)
+    when is Value.sint then print_int(v.i);
+    when is Value.real then print_real(v.r);
+    when is Value.bool then print_int(if v.b then set 1 else set 0);
+    when is Value.void then;                 # -- no member yet
+    ;
+}
 ```
 
 A tagged union starts with **no member**, as every variable starts at
@@ -116,11 +120,13 @@ proc find as (Key k) Optional<sint> {
     return {};                                     # -- holds nothing: Optional<sint>.void
 }
 
-Optional<sint> found = find(k);
-which typeof(found)
-when is Optional<sint>.sint then use(found.value);
-when is Optional<sint>.void then missing();
-;
+main {
+    Optional<sint> found = find(k);
+    which typeof(found)
+    when is Optional<sint>.sint then use(found.value);
+    when is Optional<sint>.void then missing();
+    ;
+}
 ```
 
 `{}` lists no parts, so the union holds no member: that is how a
@@ -137,7 +143,9 @@ once its type has a name:
 type Add as struct { %^Expr left; %^Expr right; };
 type Expr as union { sint num; Add add; };
 
-typeof(e) is Expr.Add;    # -- e holds its Add
+main {
+    typeof(e) is Expr.Add;    # -- e holds its Add
+}
 ```
 
 `typeof(v) is Value` is known while compiling. Which member it holds is
@@ -155,11 +163,13 @@ known only while running. Move it out first:
 type Add as struct { %^Expr left; %^Expr right; };
 type Expr as union { sint num; Add add; };
 
-Expr e = {.add = {make_num(1), make_num(2)}};
-e.num = 3;                       # -- compile error: e.add still holds resources
-free_expr(e.add.left);
-free_expr(e.add.right);
-e.num = 3;                       # -- fine: e.add is empty
+main {
+    Expr e = {.add = {make_num(1), make_num(2)}};
+    e.num = 3;                       # -- compile error: e.add still holds resources
+    free_expr(e.add.left);
+    free_expr(e.add.right);
+    e.num = 3;                       # -- fine: e.add is empty
+}
 ```
 
 Through a pointer, only the tag tells what the union holds. Moving the

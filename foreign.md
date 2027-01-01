@@ -167,8 +167,10 @@ The simplest import is the C declaration, written in Hen:
 # import label "abs": proc abs as @(.callconv("C")) (s032 n) s032;
 # import label "puts": proc puts as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> text) s032;
 
-s032 a = abs(-5);                      # -- 5
-puts(@(.direct) ptrof("hello\0"));
+main {
+    s032 a = abs(-5);                      # -- 5
+    puts(@(.direct) ptrof("hello\0"));
+}
 ```
 
 The name in Hen does not have to be the C name:
@@ -189,7 +191,9 @@ The library can be named with `from`:
 ```hen
 # import label "printf": proc printf as @(.callconv("C")) (@(.ro, .nullterm) Raw<^[data]> format, Raw<Varg>) s032;
 
-printf(@(.direct) ptrof("%d items\n\0"), s032(3));
+main {
+    printf(@(.direct) ptrof("%d items\n\0"), s032(3));
+}
 ```
 
 Write `Raw<Varg>` for C's `...` in a C import declaration or a C procedure
@@ -226,8 +230,10 @@ type User as Raw<struct> {
 
 # import label "clock_gettime": proc clock_gettime as @(.callconv("C")) (s032 clock, Raw<^TimeSpec> t) s032;
 
-TimeSpec now;
-clock_gettime(0, ptrof(now));
+main {
+    TimeSpec now;
+    clock_gettime(0, ptrof(now));
+}
 ```
 
 A struct that C keeps private, used only through a pointer, is an empty
@@ -259,8 +265,10 @@ proc by_value as @(.callconv("C")) (@(.ro) Raw<^void> a, @(.ro) Raw<^void> b) s0
     return x^ - y^;
 }
 
-[5 s032] values = {4, 1, 5, 2, 3};
-qsort(@(.reduce) cast(ptrof(values)), countof(values), sizeof(s032), by_value);
+main {
+    [5 s032] values = {4, 1, 5, 2, 3};
+    qsort(@(.reduce) cast(ptrof(values)), countof(values), sizeof(s032), by_value);
+}
 ```
 
 `@(.reduce)` gives up the array's length on purpose, since `qsort` takes a
@@ -290,7 +298,9 @@ proc sclose as (%s032 h) {
     os_close(rsrc_release(h));    # -- h is marked released; C gets the number
 }
 
-sclose(file);
+main {
+    sclose(file);
+}
 ```
 :::
 
@@ -298,7 +308,9 @@ sclose(file);
 ```hen
 # import label "close": proc os_close as @(.callconv("C")) (Raw<%s032> fd) s032;    # -- releases fd
 
-os_close(file);    # -- file moves in, and is released
+main {
+    os_close(file);    # -- file moves in, and is released
+}
 ```
 :::
 
@@ -407,13 +419,15 @@ the item when it returns `0`, and leaves it with the caller otherwise:
 ```hen
 # import label "queue_push": proc queue_push as @(.callconv("C")) (Raw<^Queue> q, Raw<^void> item) s032;
 
-%^void item = mem.alloc(64);
+main {
+    %^void item = mem.alloc(64);
 
-if queue_push(q, rsrc_share_rw_releasable(item)) == 0 {
-    rsrc_release(item);    # -- the queue has it now
-} else {
-    rsrc_acquire(item);    # -- still ours
-    mem.release(item);
+    if queue_push(q, rsrc_share_rw_releasable(item)) == 0 {
+        rsrc_release(item);    # -- the queue has it now
+    } else {
+        rsrc_acquire(item);    # -- still ours
+        mem.release(item);
+    }
 }
 ```
 
