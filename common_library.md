@@ -13,7 +13,7 @@ them use the C runtime.
 | `process` | `run(command)` | C `system` |
 | `test` | `check(ok, what)`, `failed()`, `summary()` | `io` |
 | `threads` | `start`, `join`, `detach`, `sleep`, `init`, `quit`, `lock`, `unlock`, and C11's `thrd_*`, `mtx_*` and `cnd_*` | TinyCThread, in the same folder |
-| `C` | `modulus`: C's `%`, for code [heni](heni.md) translates | nothing |
+| `C` | [the C standard library](#c), a module for each header; `modulus`: C's `%`, for code [heni](heni.md) translates | the C library, for what is used |
 
 Put the CommonLibrary folder on `--module-path` (in CMake,
 `HEN_MODULE_PATH`), and import modules by name:
@@ -27,6 +27,57 @@ proc main as () s032 {
     return test.summary();
 }
 ```
+
+## C
+
+The C standard library, for when you want C itself. Each header is a module
+inside `C`, named as the header is, without `std`:
+
+```hen
+# import module "C" as C;
+
+main {
+    C.io.printf(@(.direct) ptrof("%d %d\n\0"), 3, 4);
+    r064 x = C.math.pow(2.0, 10.0);
+    C.io.printf(@(.direct) ptrof("%g\n\0"), x);
+}
+```
+
+| Module | C header |
+|--------|----------|
+| `C.io`, `C.lib`, `C.def`, `C.int` | `<stdio.h>`, `<stdlib.h>`, `<stddef.h>`, `<stdint.h>` |
+| `C.string`, `C.ctype`, `C.math`, `C.time` | `<string.h>`, `<ctype.h>`, `<math.h>`, `<time.h>` |
+| `C.errno`, `C.signal`, `C.locale`, `C.fenv` | `<errno.h>`, `<signal.h>`, `<locale.h>`, `<fenv.h>` |
+| `C.float`, `C.limits`, `C.inttypes`, `C.complex` | `<float.h>`, `<limits.h>`, `<inttypes.h>`, `<complex.h>` |
+| `C.wchar`, `C.wctype`, `C.uchar` | `<wchar.h>`, `<wctype.h>`, `<uchar.h>` |
+
+Names and arguments are C's, and so are the dangers: nobody checks that
+`%d` is given an integer. What differs:
+
+- **Files and blocks are [resources](resources.md).** What `fopen`,
+  `malloc`, `calloc` and `realloc` give is tracked: a
+  missing `fclose` or `free` is a compile error. When the result is null
+  there is nothing to release, and `rsrc_leak` says so:
+
+  ```hen
+  Raw<%^C.io.FILE> f = C.io.fopen(ptrof("a.txt\0"), ptrof("r\0"));
+  if f == 0 {
+      rsrc_leak(f);
+      return;
+  }
+  C.io.fclose(f);
+  ```
+
+- `stdin`, `stdout` and `stderr` are procedures: `C.io.stdout()`.
+- `errno` is `C.errno.get()`, and `C.errno.put(n)` sets it.
+- C's `long` is `C.def.long`: 32 bits on Windows, 64 on 64-bit Linux and macOS.
+- `strchr` and the other searches give a read-only pointer.
+
+Left out: everything with `long double` or `va_list`, the `_fast` and
+`_least` integers, `<assert.h>` (Hen has [`assert`](error_handling.md)),
+`<stdarg.h>` ([`Varg`](procedure.md#variable-arguments)), `<threads.h>`
+([`threads`](#threads)), and the headers that are macros or need the C
+compiler: `<setjmp.h>`, `<stdatomic.h>`, `<stdbool.h>`, `<tgmath.h>`.
 
 ## threads
 
