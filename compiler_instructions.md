@@ -378,7 +378,7 @@ report the problem and return.
 ## unused
 
 Says a parameter or a local variable is left unused on purpose. Without
-it, the compiler warns about one that is never used.
+it, one that is never used is a compile error.
 
 ```hen
 proc on_event as (sint id, ^Event e) {
@@ -388,7 +388,7 @@ proc on_event as (sint id, ^Event e) {
 ```
 
 A parameter can also be left [unnamed](procedure.md#unnamed-parameters):
-then there is nothing to warn about. `# unused` is for one whose name
+then there is nothing to mark. `# unused` is for one whose name
 still says something, or that is used on only some platforms. Using a
 name marked `# unused` is a compile error.
 

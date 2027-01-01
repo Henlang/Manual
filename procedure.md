@@ -228,7 +228,7 @@ proc foo as (sint, real, data) {
 }
 ```
 
-A named parameter that is never used gets a warning. Leave its name out,
+A named parameter that is never used is a compile error. Leave its name out,
 or say it is meant with [`# unused`](compiler_instructions.md#unused):
 
 ```hen

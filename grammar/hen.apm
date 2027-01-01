@@ -266,7 +266,7 @@ undef := "void" . "{" . "_" . "}";
 
 # ==== expressions =================================================================
 # For now a value is one literal or one name. Operators come with P3.
-value := text_num / real_lit / int_lit / true_lit / false_lit / undef / str_lit / code / name;
+value := text_num / real_lit / int_lit / true_lit / false_lit / undef / str_lit / code / name / type_kw;
 
 # ==== expressions ===================================================================
 # C's operators and precedence (operator.md), parsed by binding power. From
