@@ -377,6 +377,28 @@ proc fopen as (@(.ro, .nullterm) ^[data] path) @(.rel_proc=sclose) %s032 &Error 
 
 The same goes for `malloc`, which returns null when memory runs out: check it, or declare it with [`!(.nullcheck)`](pointer.md#null).
 
+### When null comes back as a resource
+
+C uses one return value for the result and the failure. Hen keeps them
+apart: a procedure returns a value `&Error`. So when a C procedure declared
+to return a resource gives null, Hen sees a resource like any other. It does
+not take `0` to mean "none": on an embedded system, address `0` can be a
+real place. On the path where it failed, say that nothing will be released,
+with `rsrc_leak`:
+
+```hen
+# import module "C" as C;
+
+proc work as () {
+    Raw<%^void> m = C.lib.malloc(64);
+    if m == 0 {
+        rsrc_leak(m);    # -- malloc failed: there is nothing to free
+        return;
+    }
+    C.lib.free(m);
+}
+```
+
 ### When C may or may not release it
 
 Some C functions take ownership only when they succeed. This queue keeps

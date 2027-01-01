@@ -392,6 +392,22 @@ then there is nothing to mark. `# unused` is for one whose name
 still says something, or that is used on only some platforms. Using a
 name marked `# unused` is a compile error.
 
+Only reading a variable is using it. Setting it is not, so one that is set
+and never read is unused too:
+
+```hen
+sint total = 0;
+total = 5;                 # -- compile error: 'total' is never used
+total++;                   # -- this only sets it too
+```
+
+Setting through a pointer (`^sint p^`), a share or a `.volatile` variable
+is a use: something else sees it. So is `ptrof(total)`. A variable marked
+`# unused` may still be set.
+
+An [import](#import-module) that the module never uses gets a warning, not
+an error. One that the module exports is used.
+
 :::{seealso}
 - [Comments](comment.md)
 - [Compile-Time Code](compile_time.md)
