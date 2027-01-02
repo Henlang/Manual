@@ -228,7 +228,7 @@ Compile the wrappers file with the C library, and link it.
 ## The C standard library
 
 `heni --std-c` makes the C standard library from the headers of this system,
-as [CommonLibrary's `C`](common_library.md#c) is laid out: `C.hen`, and a
+laid out as [CommonLibrary's `C`](common_library.md#c): `C.hen`, and a
 module for each header in `C/`.
 
 ```text
@@ -259,8 +259,10 @@ With `--layout=single`, `C.errno.get()` is `C.errno()`, and `C.errno.put(n)` is
 The functions, types and constants are what the headers give in strict C. What
 Hen cannot call is left out, and `report.txt` names it: `long double`, and
 `va_list`. Who owns what is built in; a [`.hencontext`](#hencontext-files) file
-given with `--context` changes it, a function at a time. The modules are for
-this system: `C` in CommonLibrary is for all.
+given with `--context` changes it, a function at a time.
+
+The modules are for the system they were made on. CommonLibrary's `C` was made
+this way on 64-bit Windows; on another system, make your own.
 
 ## Command line
 

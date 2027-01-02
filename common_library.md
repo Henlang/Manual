@@ -73,6 +73,10 @@ Names and arguments are C's, and so are the dangers: nobody checks that
 - C's `long` is `C.def.long`: 32 bits on Windows, 64 on 64-bit Linux and macOS.
 - `strchr` and the other searches give a read-only pointer.
 
+These modules are what [`heni --std-c`](heni.md#the-c-standard-library) makes
+on 64-bit Windows. For another system, run it there, and put its folder on
+`--module-path`.
+
 Left out: everything with `long double` or `va_list`, the `_fast` and
 `_least` integers, `<assert.h>` (Hen has [`assert`](error_handling.md)),
 `<stdarg.h>` ([`Varg`](procedure.md#variable-arguments)), `<threads.h>`
