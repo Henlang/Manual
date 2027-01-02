@@ -181,6 +181,7 @@ The types follow [Types that match](foreign.md#types-that-match):
 | `void *` | `Raw<^void>` |
 | `T[n]` | `Raw<[n T]>` |
 | `struct`, `union` | `Raw<struct>`, `Raw<union>` |
+| a `struct stat` beside a function `stat` | `struct_stat` and `stat`; the same for `union_` and `enum_` |
 | a bit field, `unsigned x : 24` | [`type(u016 u008) x;`](struct.md#wider-bit-fields) in a bit-field block |
 | a union's member of the type another has | [`@(.distinct)`](union.md#two-members-of-one-type) before its type |
 | `...` | `Raw<Varg>` |
