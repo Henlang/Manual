@@ -144,7 +144,7 @@ A quick reference to every reserved word and symbol in this manual.
 | `.x=4` in a call | set a parameter by name | [Procedures](procedure.md#default-values) |
 | `@( )` | attributes | [Attributes](attribute.md) |
 | `!( )` | context, after a parameter or return type | [Attributes](attribute.md#context) |
-| `void{_}` | unset value | [Variables](variable.md#uninitialized-variables) |
+| `void {}` | no value: a variable left unset, a tagged union that holds nothing | [Variables](variable.md#uninitialized-variables), [Unions](union.md#a-value-that-may-be-missing) |
 | `0x` `0b` `0o` `0u` | number prefixes | [Literals](literal.md) |
 | `0c"A"`, `0c(s008)"AB"` | text as numbers | [Literals](literal.md#text-as-numbers-0c) |
 | `_` in a number | digit separator | [Literals](literal.md#underscores) |

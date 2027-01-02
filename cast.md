@@ -63,7 +63,13 @@ Braces are different: they list a value's parts, and convert nothing:
 ```hen
 Pos q = Pos{1, 2};      # -- a Pos, with its members given
 Pos r = Pos{.x = v};    # -- only x given; y is 0
+Pos s = Pos {};         # -- nothing given: all 0
+Pos t = Pos({});        # -- the same
 ```
+
+`Pos {}` is not read as a value right after `if`, `loop`, `for` or `which`:
+there, a name and empty braces are a condition and its block, as in
+`if ready {}`. Write `Pos({})` there.
 
 ### Narrowing is checked
 

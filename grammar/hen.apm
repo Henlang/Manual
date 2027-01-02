@@ -261,8 +261,9 @@ bad_code_fmt_block := "\\f```" char*;
 true_lit  := kw_true;
 false_lit := kw_false;
 
-# `void{_}` (with optional spaces): leave a variable uninitialized.
-undef := "void" . "{" . "_" . "}";
+# `void {}`: no value was given. A variable is left unset; a tagged union
+# holds nothing.
+undef := "void" . "{" . "}";
 
 # ==== expressions =================================================================
 # For now a value is one literal or one name. Operators come with P3.
@@ -412,24 +413,24 @@ semvar builtin =
 builtin_name := (name_chars => texvar k) {builtin::is(k)};
 
 # f(1, .y = 2): an argument may name its parameter; `.$1 = 3` names it by number.
-arg          := field_init / expr;
+arg          := field_init / typed_empty / expr;
 args         := arg (. "," . arg)*;
 # sizeof(%sint), sizeof([4 r032]): a type no expression starts like.
 type_x       := ptr_type / res_type / err_type / array_type;
 builtin_call := builtin_name (. type_args)? . "(" . (type_x . ")" / (args .)? ")");
-group        := "(" . expr . ")";
+group        := "(" . (typed_empty / expr) . ")";
 
 # {1, 2, 3}   {.x = 1, .y = 2}   {.[4] = 5}   {}   a trailing comma is fine
-field_init := "." . (member_name / placeholder) . "=" . expr;
-bare_field_init := (member_name / placeholder) . "=" . expr;
-index_init := "." "[" . expr . "]" . "=" . expr;
-# {1, 2, ...void{_}}: the rest of the elements, all given by one value
-init_rest  := "..." . expr;
+field_init := "." . (member_name / placeholder) . "=" . (typed_empty / expr);
+bare_field_init := (member_name / placeholder) . "=" . (typed_empty / expr);
+index_init := "." "[" . expr . "]" . "=" . (typed_empty / expr);
+# {1, 2, ...void {}}: the rest of the elements, all given by one value
+init_rest  := "..." . (typed_empty / expr);
 # An element may not start with `if`: `ready { if x then f(); }` is a name
 # and a block, not the value ready{...} (an `if` value in a list goes in
 # parentheses). The `if` below is APM's lookahead: it fails the element when
 # `if` comes first, and matches nothing itself.
-init_elem  := index_init / field_init / bare_field_init / init_rest / if (kw_if) [{1 == 0} | expr];
+init_elem  := index_init / field_init / bare_field_init / init_rest / if (kw_if) [{1 == 0} | (typed_empty / expr)];
 init_list  := "{" . (init_elem (. "," . init_elem)* (. ",")? .)? "}";
 
 # -x   not ready   ++x   --x
@@ -440,9 +441,13 @@ prefix_expr := prefix_op . unary;
 # Not a postfix operator: in `if ready { ... }` the `{` starts the block, and
 # an operator arm that fails after its `{` would fail the whole expression
 # (APM HEN-5). As an atom it is only an alternative, and at least one element
-# is needed, so `if ready {}` is never read as `ready{}`. `void{_}` is undef,
+# is needed, so `if ready {}` is never read as `ready{}`. `void {}` is undef,
 # tried first.
-typed_init := (array_type / generic / path) . "{" . init_elem (. "," . init_elem)* (. ",")? . "}";
+typed_init := if ("void" . "{") [{1 == 0} | (array_type / generic / path) . "{" . init_elem (. "," . init_elem)* (. ",")? . "}"];
+
+# Pos {}: with no parts, only where a value is given and no block can follow:
+# after `=`, `return` and `yield`, in ( ), in arguments and in lists.
+typed_empty := if ("void" . "{") [{1 == 0} | (array_type / generic / path) . "{" . "}"];
 
 # A procedure is a value: `(sint a) sint { ... }`. After a group, so that
 # `(x)` stays a group; where a procedure is expected (after `proc f as`,
@@ -523,7 +528,7 @@ expr       := val (. op_pipe . pipe_stage)*;
 # The type is a name for now; pointer, array and other types come with P5.
 infer      := kw_var;
 type_spec  := infer / type_ref;
-init_eq    := "=" . (proc_lit / expr);
+init_eq    := "=" . (proc_lit / typed_empty / expr);
 bound      := proc_lit / expr;
 init_as    := (kw_as . bound) -> ([bound]);
 # `^sint p^ = ...`: a pointer read through without writing `^` (pointer.md).
@@ -628,7 +633,7 @@ type_decl := kw_type . name . (kw_as / type_eq) (. tparams)? . type_ref (. membe
 # A parameter: a type, then `as` (constant), a name and a default, each
 # optional: (sint), (sint x = 1), (sint as f), (sint as).
 param_const   := kw_as;
-param_default := "=" . expr;
+param_default := "=" . (typed_empty / expr);
 param         := type_ref (. param_const)? (. (deref_name / name))? (. context)? (. param_default)?;
 params        := "(" . (param (. "," . param)* .)? ")";
 # sint &Error: a value, and an error that may come back instead
@@ -668,10 +673,10 @@ assign_op := op_add_assign / op_sub_assign / op_mul_assign / op_div_assign / op_
 
 # The target is a `unary`, which has no `+`, so `x += 1` never tries `+`
 # before `+=` (APM HEN-5).
-assign := unary . assign_op . (proc_lit / expr);
+assign := unary . assign_op . (proc_lit / typed_empty / expr);
 
-return_stmt := kw_return (. expr)?;
-yield_stmt  := kw_yield (. expr)?;
+return_stmt := kw_return (. (typed_empty / expr))?;
+yield_stmt  := kw_yield (. (typed_empty / expr))?;
 
 # defer f();   defer check f();   defer { ... }   defer check { ... }
 defer_label := name (spc / nl / comment);    # a label is followed by a space: `defer f(x)` is a call (ST3)
