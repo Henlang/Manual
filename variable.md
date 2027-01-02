@@ -40,12 +40,12 @@ sint x = # run foo();
 
 ## Uninitialized variables
 
-To leave a variable unset, assign it `void{_}` when you declare it. Use it
+To leave a variable unset, assign it `void {}` when you declare it. Use it
 when the variable is written before it is read, for example a large buffer
 that is filled straight away.
 
 ```hen
-s032 x = void{_};
+s032 x = void {};
 x = 5;               # -- written first: fine
 ```
 
@@ -57,10 +57,14 @@ What was in memory before is never read:
   compiler sees that every read comes after the writes.
 
 ```hen
-s032 y = void{_};
+s032 y = void {};
 if ready then y = 1;
 show(y);             # -- compile error: y may be read before it is set
 ```
+
+`void {}` means that no value is given. A [tagged union](union.md#a-value-that-may-be-missing)
+can hold nothing, so it may also be assigned, returned or passed `void {}`.
+Any other type needs a value there: it is a compile error.
 
 ## Type inference
 

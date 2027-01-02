@@ -116,8 +116,8 @@ or nothing. Hen needs no separate optional type; a
 type Optional as <type T> union { T value; };
 
 proc find as (Key k) Optional<sint> {
-    if has(k) then return {.value = lookup(k)};    # -- holds a sint
-    return {};                                     # -- holds nothing: Optional<sint>.void
+    if has(k) then return lookup(k);    # -- holds a sint
+    return void {};                     # -- holds nothing: Optional<sint>.void
 }
 
 main {
@@ -129,11 +129,57 @@ main {
 }
 ```
 
-`{}` lists no parts, so the union holds no member: that is how a
-procedure returns "nothing" while still returning a value. The member is
-named by the type filled in, `Optional<sint>.sint`, as
+`void {}` says that no value is given, so the union holds no member: that
+is how a procedure returns "nothing" while still returning a value. The
+member is named by the type filled in, `Optional<sint>.sint`, as
 `typeof(found)` is `Optional<sint>`. The compiler makes sure the empty
 case is handled, and the value cannot be read without asking first.
+
+Declared alone or with `void {}`, an optional holds nothing. Its tag is
+always set, so this is never a read of unset memory:
+
+```hen
+Optional<sint> x;              # -- holds nothing; the value part is 0
+Optional<sint> y = void {};    # -- holds nothing; the value part is not set
+```
+
+### Giving it a value
+
+A value goes into a tagged union by itself. Its type picks the member, as no
+two members share one:
+
+```hen
+type Color as struct { u008 r, g, b, a; };
+type Pos as struct { sint x, y; };
+type Shape as union { Color color; Pos pos; };
+
+proc paint as (Color c) Shape {
+    return c;                   # -- holds a Color, as {.color = c} does
+}
+
+main {
+    Shape s = Pos{1, 2};        # -- holds a Pos
+    s = paint({255, 0, 0, 255});
+    s = void {};                # -- holds nothing
+    assert(typeof(s) is Shape.void);
+}
+```
+
+A number without a type must fit one member only. When it fits several, give
+its type, as `s064(5)`, or name the member, as `{.count = 5}`.
+
+Empty braces give a union with **one** member that member, empty, when it is
+a struct, an array or a union:
+
+```hen
+proc blank as () Optional<Color> {
+    return {};                  # -- holds a Color, all 0; void {} holds nothing
+}
+```
+
+With several members, say which: `Color {}` or `{.color = {}}`. Braces with
+something in them, such as `{.color = c}`, always list the union's own
+members.
 
 A member is always named by its type, which is never shared. A member
 whose type is long, such as a struct written in place, is easier to test

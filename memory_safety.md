@@ -17,7 +17,7 @@ The categories follow a
 |------|------------------|-----------------|
 | Spatial | reading or writing past the end | checked at compile time when the size and index are known; otherwise a runtime check is done; an index outside the array [aborts](error_handling.md#aborts) |
 | Type | treating memory as the wrong type | strongly typed; an invalid cast aborts; an explicit [`cast`](cast.md) is allowed and marked |
-| Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with [`void{_}`](variable.md#uninitialized-variables), and it is still never read before it is written |
+| Initialization | reading memory that was never set | every variable starts at [zero](variable.md#zero-by-default); leaving one unset is explicit, with [`void {}`](variable.md#uninitialized-variables), and it is still never read before it is written |
 | Temporal | using memory after it is freed | every [resource](resources.md) has one owner, and shares never reach above it; proved while compiling, or checked through the hidden cell while running |
 | Data race | two threads touching the same memory | data that two threads can reach must be read-only, `@(.atomic)`, guarded by a lock or lent to one of them, checked while compiling ([Threads and Locks](threads.md)); [interrupts](#interrupts) are covered too |
 

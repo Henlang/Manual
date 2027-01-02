@@ -19,19 +19,19 @@ element type.
 | `= {1, 2, 3}` | the first three are given, the rest are `0` |
 | `= {.[4]=5}` | the fifth element is given, the rest are `0` |
 | `= 1..10` | filled from a [range](loop.md#ranges) |
-| `= void{_}` | every element is left [unset](variable.md#uninitialized-variables) |
-| `= {1, 2, 3, ...void{_}}` | the first three are given, the rest are unset |
-| `= {1, 2, 3, .[3..9]=void{_}}` | the same, written out explicitly |
+| `= void {}` | every element is left [unset](variable.md#uninitialized-variables) |
+| `= {1, 2, 3, ...void {}}` | the first three are given, the rest are unset |
+| `= {1, 2, 3, .[3..9]=void {}}` | the same, written out explicitly |
 
 ```hen
 [10 sint] y;                                     # -- default to 0s
 [10 sint] z = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};   # -- each element
 [10 sint] a = {1, 2, 3};                         # -- first 3, remaining 0
 [10 sint] b = {.[4]=5};                          # -- the 5th element, remaining 0
-[10 sint] c = void{_};                           # -- all unset
+[10 sint] c = void {};                           # -- all unset
 [10 sint] d = 1..10;                             # -- from a range
-[10 sint] e = {1, 2, 3, ...void{_}};             # -- first 3, remaining unset
-[10 sint] f = {1, 2, 3, .[3..9]=void{_}};        # -- the same, explicit
+[10 sint] e = {1, 2, 3, ...void {}};             # -- first 3, remaining unset
+[10 sint] f = {1, 2, 3, .[3..9]=void {}};        # -- the same, explicit
 ```
 
 ### Picking out elements
@@ -39,11 +39,11 @@ element type.
 Inside the braces, a dot and an index in brackets names the element to set.
 
 - `.[4]=5` sets one element. Indexes start at `0`, so this is the fifth.
-- `.[3..9]=void{_}` sets a [range](loop.md#ranges) of elements. Its ends
+- `.[3..9]=void {}` sets a [range](loop.md#ranges) of elements. Its ends
   may be known only while running, as `{ .[lo..hi] = v }`; bounds are
   checked while running.
 - `...` stands for **all the remaining elements**. It takes a value, here
-  `void{_}`.
+  `void {}`.
 
 An array can be filled from a range whose ends are known only while the
 program runs, as `[n sint] a = lo..hi`; its bounds are checked at run
@@ -293,5 +293,5 @@ proc get as (Raw<^u064> n) Raw<^[? sint]> {
 - [High-Level Types](high_level_types.md) for `Raw`.
 - [Pointers](pointer.md) for pointing at an array.
 - [Ranges](loop.md#ranges)
-- [Variables](variable.md#uninitialized-variables) for `void{_}`.
+- [Variables](variable.md#uninitialized-variables) for `void {}`.
 :::

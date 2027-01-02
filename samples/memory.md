@@ -94,7 +94,7 @@ check happens then, and a bad index [aborts](../error_handling.md#aborts).
 | Double free | not caught | compile error | compile error |
 | Using freed memory through another name | not caught | compile error, with lifetimes | compile error: a share never reaches above its owner, in scope or in ownership; `!(.from)` ties a returned one, filled in by the compiler; an abort where only the running program can tell |
 | Index past the end | not caught | runtime panic | compile error when known; otherwise an abort |
-| Reading memory never set | not caught | compile error | zero by default; `void{_}` to opt out |
+| Reading memory never set | not caught | compile error | zero by default; `void {}` to opt out |
 | Returning a pointer to a local | not caught (a warning at best) | compile error | compile error |
 | Changing memory while others read it | not caught | compile error: many readers or one writer | allowed in one thread: shares are aliases; a copy an alias may have made stale is a compile error, unless `@(.snap)` |
 | Resizing while others look at it | not caught | compile error | allowed: other shares follow the new block; one past its new end aborts; inside a `for` over it, a compile error |

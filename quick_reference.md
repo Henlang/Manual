@@ -25,7 +25,7 @@ pages are the ones to trust when the two differ.
 ```hen
 s032 x;              # -- zero by default
 s032 y = 10;
-s032 z = void{_};    # -- left unset: it must be written before it is read
+s032 z = void {};    # -- left unset: it must be written before it is read
 var a = y;           # -- type inferred: s032
 sint MAX as 100;     # -- as: a constant, known while compiling
 sint N as # run size();             # -- a procedure, run while compiling
@@ -63,6 +63,8 @@ type Mode as enum { READ, WRITE };    # -- enum sint by default
 type Value as union { sint i; real r; };    # -- tagged by default (a hidden u016 tag)
 typeof(v) is Value.sint;      # -- which member it holds, read from the tag
 typeof(v) is Value.void;      # -- nothing set yet
+v = 1.5;                      # -- its type picks the member: a real
+v = void {};                  # -- holds nothing
 @(.untag) union { s032 a; s064 b; };        # -- untagged: no resources
 
 @(.untag) union { u032 word; [4 u008] bytes; } bits;
@@ -386,6 +388,7 @@ with a signature); several together accept any of them. Inside,
 ```hen
 Pos p = Pos(d);                    # -- ( ): converts related types
 Pos q = Pos{1, 2};                 # -- { }: a value from its parts
+Pos z = Pos {};                    # -- all 0; also Pos({})
 Pos m = @(.map) cast(d2);          # -- map unrelated structs by name and type
 r032 r = @(.bits) cast(x);         # -- keep the bits
 ^[10 sint] n = @(.trust) cast(p);  # -- state what unknown memory is
