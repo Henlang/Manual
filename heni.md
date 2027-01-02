@@ -225,6 +225,45 @@ CommonLibrary on `--module-path`.
 
 Compile the wrappers file with the C library, and link it.
 
+## The C standard library
+
+`heni --std-c` makes the C standard library from the headers of this system,
+laid out as [CommonLibrary's `C`](common_library.md#c): `C.hen`, and a
+module for each header in `C/`.
+
+```text
+heni --std-c              # into the folder gen
+henc --module-path=gen main.hen -o main
+```
+
+```hen
+# import module "C" as C;
+
+main {
+    C.io.printf(ptrof("%d\n\0"), 5);
+}
+```
+
+On Windows it takes the headers of the newest MinGW it finds, on `PATH` or in
+`C:/msys64`. `--include-dir` names another: the folder with `stdio.h`, or the
+compiler's. On other systems Clang knows where they are.
+
+| Option | Effect |
+|--------|--------|
+| `--names=exact` | the headers' own names: `C.stdio.printf`, not `C.io.printf` |
+| `--layout=single` | one file, and no module for each header: `C.printf` |
+
+With `--layout=single`, `C.errno.get()` is `C.errno()`, and `C.errno.put(n)` is
+`C.set_errno(n)`.
+
+The functions, types and constants are what the headers give in strict C. What
+Hen cannot call is left out, and `report.txt` names it: `long double`, and
+`va_list`. Who owns what is built in; a [`.hencontext`](#hencontext-files) file
+given with `--context` changes it, a function at a time.
+
+The modules are for the system they were made on. CommonLibrary's `C` was made
+this way on 64-bit Windows; on another system, make your own.
+
 ## Command line
 
 ```text
@@ -245,6 +284,7 @@ heni [options] [file.henimport] <entry.h|entry.c>...
 | `--no-umbrella` | no [umbrella](#umbrella-headers) modules |
 | `--per-header`, `--no-per-header`, `--module-header`, `--skip-header` | see [One module per header](#one-module-per-header) |
 | `--c-wrappers`, `--brute`, `--cc` | see [C wrappers](#c-wrappers) |
+| `--std-c`, `--names`, `--layout` | see [The C standard library](#the-c-standard-library) |
 | `--check` | exit 1 if a generated file is out of date; write nothing |
 | `--diff` | print a diff of out-of-date generated files; write nothing |
 | `-h`, `--help`, `--version` | help and version |
@@ -271,7 +311,7 @@ brute       = false
 The keys are the long option names: `entry`, `include-dir`, `define`,
 `undef`, `clang-arg`, `target`, `library`, `context`, `output`,
 `per-header`, `module-header`, `skip-header`, `c-wrappers`, `brute`, `cc`,
-`no-docs`, `no-umbrella`.
+`no-docs`, `no-umbrella`, `std-c`, `names`, `layout`.
 `import = other.henimport` reads another option file. Options on the
 command line come after the file: a single value replaces it, a list adds
 to it.
@@ -330,6 +370,38 @@ Context attributes:
 | `alias {b}` | `!(.mem_alias=b)` on a parameter |
 | `require {code}` | `!(.require=`code`)` on a parameter or return |
 | `restrict` | accepted hint; no Hen annotation |
+| `returned` | on a parameter C fills in: it is the [Hen procedure's result](#a-hen-procedure-around-a-c-function) |
+| `error {code}` | on a return value: when this C code holds, the call failed |
+
+### A Hen procedure around a C function
+
+Many C functions give their result through a parameter, and return whether it
+worked. `returned` and `error` make one a Hen procedure, with a result and an
+[error](error_handling.md):
+
+```text
+vkCreateDevice (gpu, info, allocator, device) code
+{
+    device : {returned, resource},
+    code   : error {code != VK_SUCCESS},
+}
+```
+
+```hen
+var device = vk.vkCreateDevice(gpu, ptrof(info), 0) try(Error e) { return; };
+defer vk.vkDestroyDevice(device, 0);
+```
+
+heni imports the C function under a private name, `c_vkCreateDevice`, and
+writes the procedure that calls it. `e.code` is the number C returned, or 1 when
+C returned a `bool` or a pointer.
+
+- One parameter can be `returned`. `resource`, `from` and the others on it then
+  say what the result is.
+- In `error { }` the names are the line's own, and the header's constants.
+- `error` without `returned` is for a function that only says whether it worked.
+- A function that returns a value as well as filling in a parameter needs
+  `error`, or the value would be lost.
 
 Validation is strict: the label must exist as the right kind (function vs
 variable), the parameter count must match, return/value kind must match
